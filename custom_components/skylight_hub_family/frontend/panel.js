@@ -768,15 +768,6 @@ ${this._themeCss()}</style>
       /* Paramètres du studio : ?onboarding=1&step=3&scenario=famille
          — permet de juger un écran précis sans traverser tout le parcours. */
       const params = new URLSearchParams(location.search || '');
-      const scen = String(params.get('scenario') || '').toLowerCase();
-      if (scen === 'famille' || scen === 'family') {
-        this._ob.family = 'Camaille';
-        this._ob.people = [
-          { name: 'Maxime', color: OB_COLORS[4], cal: true },
-          { name: 'Matéo', color: OB_COLORS[0], cal: true },
-          { name: 'Noémie', color: OB_COLORS[6], cal: true },
-        ];
-      }
       const asked = Number(params.get('step'));
       if (Number.isFinite(asked) && asked >= 0 && asked <= 5) this._ob.step = asked;
       const exit = this.shadowRoot.getElementById('o-preview-exit');
