@@ -502,7 +502,9 @@
     const push = (t, temp, code) => { if (typeof temp === 'number' && isFinite(t)) { h.push(t); v.push(temp); c.push(code); } };
     try {
       let list = null;
+      const sf = +((((host._hass.states || {})[ent] || {}).attributes || {}).supported_features) || 0;
       for (const type of ['hourly', 'daily']) {
+        if (!(sf & (type === 'hourly' ? 2 : 1))) continue;
         try {
           const r = await host._hass.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', service_data: { type }, target: { entity_id: ent }, return_response: true });
           const f = r && r.response && r.response[ent] && r.response[ent].forecast;
@@ -537,6 +539,7 @@
       <button class="row" data-a="hatheme">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</button>
       <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
+      ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
     </div><p class="gf">Le style Skylight affiche les mêmes données avec l’apparence d’origine. Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
     ${cfg.has_backup ? `<section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="harestore"><b style="color:var(--blue,#007AFF)">Récupérer mes anciennes données</b></button></div>
     <p class="gf">Avant la mise à jour 0.6, vos données ont été mises de côté pour repartir à neuf. Vous pouvez les retrouver : ce que vous avez créé depuis sera remplacé.</p></section>` : ''}`;
@@ -602,12 +605,13 @@
       const t = e.target.closest && e.target.closest('[data-a^="ha"]');
       if (!t) return;
       const a = t.dataset.a;
-      if (!/^ha(theme|kiosk|tour|restore|cal|wx)$/.test(a)) return;
+      if (!/^ha(theme|kiosk|tour|restore|cal|wx|menu)$/.test(a)) return;
       e.stopPropagation(); e.preventDefault();
       try {
         if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
         else if (a === 'hatheme') { if (window.SHF && SHF.setTheme) await SHF.setTheme('skylight'); }
         else if (a === 'hakiosk') { const on = !(HA.cfg && HA.cfg.kiosk); await ws({ type: 'settings', kiosk: on }); HA.cfg.kiosk = on; if (window.SHF) SHF.refresh(); draw(); toast(on ? 'Plein écran activé' : 'Plein écran désactivé'); }
+        else if (a === 'hamenu') { SHF.toggleMenu(); }
         else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
         else if (a === 'harestore') {
           const m = await firstrun();
