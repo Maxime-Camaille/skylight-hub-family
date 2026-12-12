@@ -131,6 +131,7 @@
         id: it.uid, t: it.summary || '', who: key(m.o), pool: !!m.grab, per: m.p || 'afternoon', em: m.e || '',
         done: it.status === 'completed', dd: it.status === 'completed' ? (m.done || localDay()) : null,
         st: Number(m.s) || HA.starsPer, ln: m.ln || undefined, rep: m.rep || undefined,
+        s: m.rs ? new Date(m.rs + 'T00:00:00').getTime() : undefined,
       };
     });
 
@@ -255,7 +256,7 @@
     for (const t of S.tasks || []) {
       now.add(t.id);
       const o = before.get(t.id);
-      const fields = { t: 'chore', o: t.who ? pid(t.who) : null, grab: t.pool || !t.who ? 1 : null, e: t.em || null, s: t.st || null, p: t.per || null, ln: t.ln || null, rep: t.rep || null };
+      const fields = { t: 'chore', o: t.who ? pid(t.who) : null, grab: t.pool || !t.who ? 1 : null, e: t.em || null, s: t.st || null, p: t.per || null, ln: t.ln || null, rep: t.rep || null, rs: t.rep && t.s ? localDay(t.s) : null };
       if (!o || !HA.items[L] || !HA.items[L][t.id]) {
         if (o) continue;
         const it = await todo(L, 'add', { item: t.t, description: JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null))) });

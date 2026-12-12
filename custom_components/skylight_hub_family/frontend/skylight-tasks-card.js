@@ -1040,6 +1040,22 @@ class SkylightTasksCard extends HTMLElement {
     return d;
   }
 
+  /* Tâche répétée (champ `rep`, même règle que le thème Apple) : visible
+     seulement les jours prévus. Sans `rep`, toujours visible. */
+  _repToday(m, t) {
+    const r = m && m.rep;
+    if (!r || typeof r !== 'object') return true;
+    const day = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    const st = m.rs ? new Date(m.rs + 'T00:00:00') : day;
+    if (day < st) return false;
+    const n = Math.max(1, Number(r.n) || 1);
+    if (r.u === 'w') {
+      const mon = (d) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); x.setHours(0, 0, 0, 0); return x.getTime(); };
+      return (r.days || []).includes((day.getDay() + 6) % 7) && Math.round((mon(day) - mon(st)) / 6048e5) % n === 0;
+    }
+    return Math.round((day - st) / 864e5) % n === 0;
+  }
+
   _model() {
     const t = this._today();
     const wd = ((t.getDay() + 6) % 7) + 1;
@@ -1052,7 +1068,7 @@ class SkylightTasksCard extends HTMLElement {
       const routine = (this._data[p.routine_entity] || [])
         .map((it) => this._item(it, starsDefault))
         .filter((it) => it.meta.t !== 'chore' && this._due(it.meta, wd, week));
-      const chores = choresAll.filter((it) => (it.meta.o || '') === p.id);
+      const chores = choresAll.filter((it) => (it.meta.o || '') === p.id && this._repToday(it.meta, t));
       const all = routine.concat(chores);
       const periods = PERIODS.filter((x) => (x.k === 'chores'
         ? chores.length > 0
@@ -2325,6 +2341,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
       </div>
       <div class="box" id="a-profbox"><div class="lbl">${SVG.people}Assigner</div><div class="profiles">${profs}<button class="pf addp" id="a-addprof" aria-label="Ajouter un profil"><span class="a">${SVG.plus}</span><span class="n">Ajouter</span></button></div></div>
       <div class="box"><button class="togrow" id="a-grab"><span class="tic">${SVG.homeGroup}</span><span class="ttl">Ouvert à tous</span><span class="sw" data-on="0"></span></button></div>
+      <div class="box" id="a-repbox" style="display:none"><button class="togrow" id="a-rep"><span class="tic">${SVG.sync}</span><span class="ttl">Répéter</span><span class="sw" data-on="0"></span></button></div>
       <div class="box" id="a-when">
         <div class="lbl">${SVG.sync}Tous les</div>
         <div class="row"><input class="num" id="a-every" value="1" inputmode="numeric">
@@ -2340,7 +2357,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
       '<button class="go" id="a-go">Ajouter</button>');
 
     const root = this.shadowRoot;
-    const state = { profiles: new Set([cfg.profiles[0].id]), type: 'routine', unit: 'week', per: 'morning', days: new Set([1, 2, 3, 4, 5]), grab: false, emoji: null };
+    const state = { profiles: new Set([cfg.profiles[0].id]), type: 'routine', unit: 'week', per: 'morning', days: new Set([1, 2, 3, 4, 5]), grab: false, emoji: null, rep: false };
     this._addState = state;
 
     const grabBtn = root.getElementById('a-grab');
@@ -2384,10 +2401,19 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
         root.querySelectorAll('#a-type .tbtn').forEach((x) => { x.dataset.on = '0'; });
         b.dataset.on = '1';
         state.type = b.dataset.type;
-        root.getElementById('a-when').style.display = state.type === 'routine' ? '' : 'none';
+        /* une tâche peut se répéter (même règle que le thème Apple) ; une routine se répète toujours */
+        root.getElementById('a-repbox').style.display = state.type === 'chore' && !state.grab ? '' : 'none';
+        root.getElementById('a-when').style.display = state.type === 'routine' || state.rep ? '' : 'none';
         root.getElementById('a-period').style.display = state.type === 'routine' ? '' : 'none';
         this._checkAdd();
       });
+    });
+    const repBtn = root.getElementById('a-rep');
+    if (repBtn) repBtn.addEventListener('click', () => {
+      state.rep = !state.rep;
+      const sw = repBtn.querySelector('.sw');
+      if (sw) sw.dataset.on = state.rep ? '1' : '0';
+      root.getElementById('a-when').style.display = state.rep ? '' : 'none';
     });
     root.querySelectorAll('.seg button').forEach((b) => {
       b.addEventListener('click', () => {
@@ -2556,7 +2582,15 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
       } else {
         ent = this._cfg.chores_entity;
         if (!ent) return;
-        desc = JSON.stringify({ t: 'chore', o: id, e: emoji, s: stars });
+        const m = { t: 'chore', o: id, e: emoji, s: stars };
+        if (st.rep) {
+          /* même forme que le thème Apple : { u: jour|semaine, n: tous les n, days: 0 = lundi } */
+          m.rep = st.unit === 'day'
+            ? { u: 'd', n: every, days: [0, 1, 2, 3, 4, 5, 6] }
+            : { u: 'w', n: every, days: Array.from(st.days).sort((a, b) => a - b).map((d) => d - 1) };
+          m.rs = new Date().toISOString().slice(0, 10);
+        }
+        desc = JSON.stringify(m);
       }
       h.callService('todo', 'add_item', { item: title, description: desc }, { entity_id: ent });
     });

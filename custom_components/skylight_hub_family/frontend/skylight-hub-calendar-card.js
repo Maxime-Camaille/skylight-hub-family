@@ -44,6 +44,9 @@ const whenRaw = (v) => (v && typeof v === 'object') ? (v.dateTime || v.date) : v
 const isAllDayRaw = (v) => (v && typeof v === 'object' ? !!v.date : isAllDay(v));
 
 /* Rappels : mêmes clés que le thème Apple (gardés par l'intégration). */
+/* Répétition : mêmes choix que le thème Apple (règle iCalendar). */
+const REP = [['', 'Jamais'], ['FREQ=DAILY', 'Chaque jour'], ['FREQ=WEEKLY', 'Chaque semaine'], ['FREQ=WEEKLY;INTERVAL=2', 'Toutes les 2 semaines'], ['FREQ=MONTHLY', 'Chaque mois'], ['FREQ=YEARLY', 'Chaque année']];
+const repOf = (rr) => { const r = String(rr || '').replace(/^RRULE:/, ''); const hit = REP.find(([v]) => v && v === r); return hit ? hit[0] : (r ? r : ''); };
 const AL_T = [['', 'Aucune'], ['0', 'À l’heure de l’événement'], ['5', '5 min avant'], ['15', '15 min avant'], ['30', '30 min avant'], ['60', '1 h avant'], ['1440', '1 jour avant']];
 const AL_AD = [['', 'Aucune'], ['-540', 'Le jour même (9:00)'], ['900', 'La veille (9:00)'], ['2340', '2 jours avant (9:00)']];
 const alertKey = (title, s, allDay, rrule) => {
@@ -389,6 +392,8 @@ class SkylightCalendarCard extends HTMLElement {
       profile: this._creatable()[0].id,
       who: [this._creatable()[0].id],
       alert: '',
+      loc: '',
+      rep: '',
       allday: false,
       err: '',
     };
@@ -411,6 +416,8 @@ class SkylightCalendarCard extends HTMLElement {
       title: v('evt-title'), date: v('evt-date'), start: v('evt-start'), end: v('evt-end'),
       allday: !!(root.getElementById('evt-allday') || {}).checked,
       alert: v('evt-alert'),
+      loc: v('evt-loc').trim(),
+      rep: v('evt-rep'),
       who: (d.who || []).slice(), profile: d.profile, err: '',
     };
   }
@@ -426,16 +433,20 @@ class SkylightCalendarCard extends HTMLElement {
     }
     if (!f.start || !f.end) return 'Renseigne les heures.';
     const s = new Date(`${f.date}T${f.start}:00`);
-    const e = new Date(`${f.date}T${f.end}:00`);
+    let e = new Date(`${f.date}T${f.end}:00`);
+    /* une fin plus tôt que le début : l'événement finit le lendemain (23 h → 0 h) */
+    if (s.getTime() && e.getTime() && e <= s && f.end < f.start) e = addDays(e, 1);
     if (!(s.getTime() && e.getTime()) || e <= s) return 'L’heure de fin doit être après le début.';
     return { s, e, sIso: s.toISOString(), eIso: e.toISOString() };
   }
 
-  async _createOn(prof, title, slot, allday) {
-    const data = allday
-      ? { entity_id: this._cals(prof)[0], summary: title, start_date: slot.sIso, end_date: slot.eIso }
-      : { entity_id: this._cals(prof)[0], summary: title, start_date_time: slot.sIso, end_date_time: slot.eIso };
-    await this._hass.callService('calendar', 'create_event', data);
+  async _createOn(prof, title, slot, allday, extra = {}) {
+    /* `calendar/event/create` (et non le service create_event) : c'est la
+       seule voie qui accepte une répétition. */
+    const event = { summary: title, dtstart: slot.sIso, dtend: slot.eIso };
+    if (extra.loc) event.location = extra.loc;
+    if (extra.rep) event.rrule = extra.rep;
+    await this._hass.callWS({ type: 'calendar/event/create', entity_id: this._cals(prof)[0], event });
   }
 
   async _setAlert(key, minutes) {
@@ -456,8 +467,8 @@ class SkylightCalendarCard extends HTMLElement {
     if (!profs.length) { f.err = 'Choisis au moins une personne.'; this._render(); return; }
     const title = f.title.trim();
     try {
-      for (const p of profs) await this._createOn(p, title, slot, f.allday);
-      if (f.alert !== '') await this._setAlert(alertKey(title, slot.s, f.allday, ''), f.alert);
+      for (const p of profs) await this._createOn(p, title, slot, f.allday, f);
+      if (f.alert !== '') await this._setAlert(alertKey(title, slot.s, f.allday, f.rep || ''), f.alert);
       this._dialog = false;
       this._draft = null;
       this._key = '';
@@ -497,8 +508,9 @@ class SkylightCalendarCard extends HTMLElement {
       for (const c of copies) {
         if (f.who.includes(c.prof.id)) {
           kept.add(c.prof.id);
-          const payload = Object.assign(this._target(c, item, 'update'), { summary: title, start: slot.sIso, end: slot.eIso, allday: f.allday });
+          const payload = Object.assign(this._target(c, item, 'update'), { summary: title, start: slot.sIso, end: slot.eIso, allday: f.allday, location: f.loc || '' });
           if (one) payload.recurrence_id = rid;
+          else if (f.rep !== repOf(item.ev.rrule)) payload.rrule = f.rep || '';
           await this._hass.callWS(payload);
         } else {
           const payload = this._target(c, item, 'delete');
@@ -508,7 +520,7 @@ class SkylightCalendarCard extends HTMLElement {
       }
       /* participants ajoutés : une copie dans leur calendrier */
       for (const p of this._creatable().filter((x) => f.who.includes(x.id) && !kept.has(x.id))) {
-        await this._createOn(p, title, slot, f.allday);
+        await this._createOn(p, title, slot, f.allday, { loc: f.loc, rep: one ? '' : f.rep });
       }
       const old = this._alertOf(item);
       const key = alertKey(title, slot.s, f.allday, one ? '' : (item.ev.rrule || ''));
@@ -720,8 +732,12 @@ class SkylightCalendarCard extends HTMLElement {
             <button type="button" class="${(this._edit.scope || 'one') === 'one' ? 'on' : ''}" data-scope="one">Cette occurrence</button>
             <button type="button" class="${this._edit.scope === 'all' ? 'on' : ''}" data-scope="all">Toute la série</button>
           </div>` : ''}
+        <label class="slab">Lieu<input id="evt-loc" maxlength="120" placeholder="Facultatif" value="${esc(d.loc || '')}"></label>
         <label class="slab">Pour qui</label><div class="calpick">${profs}</div>
-        <label class="slab">Rappel<select id="evt-alert">${opts}</select></label>
+        <div class="srow">
+          <label class="slab">Répétition<select id="evt-rep"${edit && this._edit.item.ev.rrule && (this._edit.scope || 'one') === 'one' ? ' disabled' : ''}>${(REP.some(([v]) => v === (d.rep || '')) ? REP : REP.concat([[d.rep, 'Personnalisée']])).map(([v, l]) => `<option value="${esc(v)}"${(d.rep || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+          <label class="slab">Rappel<select id="evt-alert">${opts}</select></label>
+        </div>
         ${d.err ? `<div class="serr">${esc(d.err)}</div>` : ''}
         <p class="sfine">${edit ? 'La modification est écrite dans le calendrier de chaque participant.' : 'Avec plusieurs personnes, l’événement est ajouté dans le calendrier de chacune.'}</p>
         <div class="sbtns"><button class="cancel" type="button" data-close>Annuler</button><button class="go" type="button" data-create>${edit ? 'Enregistrer' : 'Créer'}</button></div>
@@ -755,6 +771,8 @@ class SkylightCalendarCard extends HTMLElement {
       profile: prof.id,
       who: (d.item.profs && d.item.profs.length ? d.item.profs : [prof]).map((p) => p.id),
       alert: (() => { const a = this._alertOf(d.item); return a ? String(a.m) : ''; })(),
+      loc: ev.location || '',
+      rep: repOf(ev.rrule),
       allday: allDay,
       err: '',
     };
@@ -858,6 +876,7 @@ class SkylightCalendarCard extends HTMLElement {
     on('[data-scope]', 'click', (e) => {
       if (!this._edit) return;
       this._edit.scope = e.currentTarget.getAttribute('data-scope');
+      { const r = root.getElementById('evt-rep'); if (r) r.disabled = this._edit.scope === 'one' && !!this._edit.item.ev.rrule; }
       root.querySelectorAll('[data-scope]').forEach((b) => {
         b.classList.toggle('on', b.getAttribute('data-scope') === this._edit.scope);
       });
