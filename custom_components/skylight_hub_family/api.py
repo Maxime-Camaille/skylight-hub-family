@@ -18,7 +18,6 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.components.calendar import CalendarEvent
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
@@ -210,6 +209,8 @@ def payload(hass: HomeAssistant) -> dict[str, Any]:
         "plan_text": plan_mod.window_text(data),
         "plan_rows": plan_mod.rows_text(data),
         "stars": data.get("stars") or {},
+        # rappels des rendez-vous (HA ne les enregistre pas dans les calendriers)
+        "cal_alerts": data.get("cal_alerts") or {},
         "order": data.get("order") or 0,
         "existing": bool((data.get("lists") or {}).get("todo.profils")),
     }
@@ -419,6 +420,16 @@ def _caldav_work(hass, reg, msg):
                 vevent.dtend.value = end.astimezone(current_end.tzinfo)
             else:
                 vevent.dtend.value = end
+        if msg.get("location") is not None:
+            for old in list(vevent.contents.get("location") or []):
+                vevent.remove(old)
+            if msg["location"].strip():
+                vevent.add("location").value = msg["location"].strip()
+        if msg.get("rrule") is not None:
+            for old in list(vevent.contents.get("rrule") or []):
+                vevent.remove(old)
+            if msg["rrule"].strip():
+                vevent.add("rrule").value = msg["rrule"].strip()
         event.save()
         return True
 
@@ -438,6 +449,9 @@ def _caldav_work(hass, reg, msg):
         vol.Optional("end"): cv.string,
         vol.Optional("allday", default=False): cv.boolean,
         vol.Optional("recurrence_id"): cv.string,
+        # lieu et répétition (RRULE, "" pour retirer) : série entière seulement
+        vol.Optional("location"): cv.string,
+        vol.Optional("rrule"): cv.string,
     }
 )
 @websocket_api.require_admin
@@ -473,8 +487,18 @@ async def ws_cal_event(hass, connection, msg):
             end = _parse_when(msg.get("end"))
             if start is None or end is None:
                 raise ValueError("Dates invalides.")
-            event = CalendarEvent(summary=msg.get("summary") or "", start=start, end=end)
-            await entity.async_update_event(msg["uid"], event)
+            # HA attend un dictionnaire (comme sa propre commande calendar/event/update)
+            event = {"summary": msg.get("summary") or "", "dtstart": start, "dtend": end}
+            if msg.get("location") is not None and msg["location"].strip():
+                event["location"] = msg["location"].strip()
+            if msg.get("rrule") is not None and msg["rrule"].strip():
+                event["rrule"] = msg["rrule"].strip()
+            await entity.async_update_event(
+                msg["uid"],
+                event,
+                recurrence_id=msg.get("recurrence_id") or None,
+                recurrence_range=None,
+            )
     await hass.services.async_call("homeassistant", "update_entity", {"entity_id": msg["entity_id"]}, blocking=True)
     connection.send_result(msg["id"], {"ok": True})
 
@@ -548,7 +572,7 @@ async def ws_cal_test(hass, connection, msg):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars):
+    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert):
         websocket_api.async_register_command(hass, cmd)
     for cmd in plan_mod.COMMANDS:
         websocket_api.async_register_command(hass, cmd)
@@ -893,6 +917,32 @@ async def ws_calendars(hass, connection, msg):
         return
     await _save(hass)
     connection.send_result(msg["id"], {"ok": True, "calendars": cals})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/cal_alert",
+        vol.Required("key"): cv.string,
+        vol.Optional("minutes"): vol.Any(None, vol.Coerce(int)),
+    }
+)
+@websocket_api.async_response
+async def ws_cal_alert(hass, connection, msg):
+    """Rappel d'un rendez-vous, en minutes avant le début (None = aucun).
+
+    La clé décrit le rendez-vous sans dépendre du calendrier (titre + début,
+    ou titre + répétition + heure) : les copies d'un rendez-vous à plusieurs
+    partagent donc le même rappel.
+    """
+    data = _data(hass)
+    alerts = data.setdefault("cal_alerts", {})
+    key = msg["key"].strip()[:300]
+    if msg.get("minutes") is None:
+        alerts.pop(key, None)
+    else:
+        alerts[key] = int(msg["minutes"])
+    await _save(hass)
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/wipe"})

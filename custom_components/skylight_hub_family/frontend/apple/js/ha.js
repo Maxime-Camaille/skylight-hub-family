@@ -14,6 +14,8 @@
 (function () {
   'use strict';
   const SCRIPTS = ['emoji', 'agenda', 'app', 'mural', 'rewards', 'accueil', 'taches-verre', 'profils'];
+  /* dans Home Assistant seulement : les rendez-vous viennent des vrais calendriers */
+  const HA_SCRIPTS = SCRIPTS.concat(['ha-cal']);
   const D = 'skylight_hub_family';
   const VER = (document.currentScript && (document.currentScript.src.match(/[?&]v=([^&]+)/) || [])[1]) || '';
 
@@ -189,7 +191,7 @@
     try { local = JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}; } catch (e) { local = {}; }
     return {
       ev: [], tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog,
-      plan: b.plan, dishes: b.dishes, mc: b.mc.length ? b.mc : undefined, prof: b.prof, set: local.set || {}, agv: 1,
+      plan: b.plan, dishes: b.dishes, mc: b.mc.length ? b.mc : undefined, prof: b.prof, set: local.set || {}, agv: 1, cdv: 1,
     };
   }
 
@@ -480,7 +482,7 @@
     const st = document.createElement('style');
     st.textContent = b.P.map(([k]) => `.p-${k}{--t:var(--${k}-t);--k:var(--${k}-k);--c:var(--${k}-c)}`).join('');
     document.head.appendChild(st);
-    loadScripts(SCRIPTS, () => {
+    loadScripts(HA_SCRIPTS, () => {
       HA.ready = true;
       Object.values(APP().S.prof || {}).forEach((p) => { delete p._hex; });
       if (typeof window.applyProf === 'function') window.applyProf();

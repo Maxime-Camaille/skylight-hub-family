@@ -16,11 +16,11 @@ if(r.u==='y')return b.getDate()===a.getDate()&&b.getMonth()===a.getMonth()&&(b.g
 const adLen=e=>Math.max(1,Math.round((sod(e.f-1)-sod(e.s))/DAY)+1);
 function inst(e,d){const s=e.ad?d:atTod(d,e.s);return{...e,id:e.id+'@'+d,base:e.id,oc:d,s,f:e.ad?ad(d,adLen(e)):s+(e.f-e.s)}}
 /* occurrences qui touchent [a,b) */
-function evIn(a,b){const out=[];S.ev.forEach(e=>{if(!e.rr){if(e.s<b&&e.f>a)out.push(e);return}
+function evIn(a,b){const out=[];S.ev.forEach(e=>{if(!e.rr||e.hx){if(e.s<b&&e.f>a)out.push(e);return}
 const back=e.ad?adLen(e):Math.ceil((e.f-e.s)/DAY);let d=Math.max(sod(e.s),ad(sod(a),-back));const end=e.rr.until!=null?Math.min(b,ad(e.rr.until,1)):b;
 for(let i=0;d<end&&i<1500;i++,d=ad(d,1))if(occE(e,d)){const x=inst(e,d);if(x.s<b&&x.f>a)out.push(x)}});return out}
 /* prochaine occurrence d'un évènement à partir du jour `from` (comptes à rebours) */
-function nextOcc(e,from,to){if(!e.rr)return sod(e.s)>=from&&sod(e.s)<=to?e:null;let d=Math.max(sod(e.s),from);const end=e.rr.until!=null?Math.min(to,e.rr.until):to;for(let i=0;d<=end&&i<4000;i++,d=ad(d,1))if(occE(e,d))return inst(e,d);return null}
+function nextOcc(e,from,to){if(!e.rr||e.hx)return sod(e.s)>=from&&sod(e.s)<=to?e:null;let d=Math.max(sod(e.s),from);const end=e.rr.until!=null?Math.min(to,e.rr.until):to;for(let i=0;d<=end&&i<4000;i++,d=ad(d,1))if(occE(e,d))return inst(e,d);return null}
 function evGet(id){const[i,d]=String(id).split('@'),e=S.ev.find(x=>x.id===i);if(!e)return null;return d&&e.rr?inst(e,+d):e}
 const onDay=(e,d)=>e.ad?e.s<ad(d,1)&&e.f>d:sod(e.s)===d;
 const evBase=x=>S.ev.find(q=>q.id===(x.base||x.id));
