@@ -95,10 +95,37 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     Sans ça, la famille, les repas et les étoiles restaient sur le disque après
     une désinstallation.
     """
+    import json
+
+    from homeassistant.helpers import entity_registry as er
     from homeassistant.helpers.storage import Store
 
-    from .const import STORAGE_KEY
+    from .const import BACKUP_KEY, STORAGE_KEY
 
-    await Store(hass, 1, STORAGE_KEY).async_remove()
+    store = Store(hass, 1, STORAGE_KEY)
+    raw = await store.async_load() or {}
+    # Calendriers locaux créés par l'onboarding (`kc: "created"`) : ils
+    # n'existaient que pour l'app, on les retire. Un calendrier qui existait
+    # avant (relié, pas créé) n'est jamais touché, ni iCloud ni Google.
+    created: list[str] = []
+    for item in ((raw.get("lists") or {}).get("todo.profils") or []):
+        try:
+            meta = json.loads(item.get("description") or "{}") or {}
+        except ValueError:
+            continue
+        if isinstance(meta, dict) and meta.get("kc") == "created":
+            cals = meta.get("kk") if isinstance(meta.get("kk"), list) else [meta.get("k")]
+            created += [c for c in cals[:1] if isinstance(c, str) and c.startswith("calendar.")]
+    reg = er.async_get(hass)
+    for ent in created:
+        rec = reg.async_get(ent)
+        if rec and rec.platform == "local_calendar" and rec.config_entry_id:
+            try:
+                await hass.config_entries.async_remove(rec.config_entry_id)
+            except Exception:  # noqa: BLE001 — on continue la désinstallation
+                _LOGGER.warning("Skylight : calendrier %s non supprimé", ent)
+    await store.async_remove()
+    for key in (BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6"):
+        await Store(hass, 1, key).async_remove()
     hass.data.pop(api.DATA, None)
     _LOGGER.info("Skylight : données de l'application supprimées")

@@ -25,7 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import plan as plan_mod
-from .const import DOMAIN, STORAGE_KEY, VERSION
+from .const import BACKUP_KEY, DOMAIN, FRESH_GEN, STORAGE_KEY, VERSION
 
 _LOGGER = logging.getLogger(__name__)
 DATA = f"{DOMAIN}_store"
@@ -53,14 +53,27 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
         return holder
     store: Store = Store(hass, 1, STORAGE_KEY)
     raw = await store.async_load() or {}
+    backup: Store = Store(hass, 1, BACKUP_KEY)
+    has_backup = bool(await backup.async_load())
+    fresh = False
+    if raw.get("fresh_gen") != FRESH_GEN:
+        # v0.6 : nouveau départ, comme une première installation. Les données
+        # d'avant sont gardées à part (jamais écrasées si une copie existe).
+        if raw.get("onboarding_done") or raw.get("lists"):
+            if not has_backup:
+                await backup.async_save(raw)
+                has_backup = True
+            _LOGGER.info("Skylight : nouveau départ v0.6, anciennes données mises de côté")
+        raw = {"fresh_gen": FRESH_GEN}
+        fresh = True
     data = {**DEFAULTS, **raw}
     for key in ("profiles", "lists", "meals", "stars"):
         data[key] = raw.get(key) or {}
         if key == "profiles":
             data[key] = raw.get(key) or []
-    holder = {"store": store, "data": data}
+    holder = {"store": store, "data": data, "has_backup": has_backup}
     hass.data[DATA] = holder
-    changed = _ensure_routines(data)
+    changed = _ensure_routines(data) or fresh
     if _clean_meals(data):
         changed = True
     # Repas datés : conversion unique des repas rangés par jour de la semaine.
@@ -211,6 +224,9 @@ def payload(hass: HomeAssistant) -> dict[str, Any]:
         "stars": data.get("stars") or {},
         # rappels des rendez-vous (HA ne les enregistre pas dans les calendriers)
         "cal_alerts": data.get("cal_alerts") or {},
+        # tutoriels déjà vus (« thème:vue »), et sauvegarde d'avant la v0.6
+        "tours": data.get("tours") or {},
+        "has_backup": bool(hass.data.get(DATA, {}).get("has_backup")),
         "order": data.get("order") or 0,
         "existing": bool((data.get("lists") or {}).get("todo.profils")),
     }
@@ -572,7 +588,7 @@ async def ws_cal_test(hass, connection, msg):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert):
+    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_restore_backup):
         websocket_api.async_register_command(hass, cmd)
     for cmd in plan_mod.COMMANDS:
         websocket_api.async_register_command(hass, cmd)
@@ -943,6 +959,52 @@ async def ws_cal_alert(hass, connection, msg):
         alerts[key] = int(msg["minutes"])
     await _save(hass)
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/tour",
+        vol.Optional("key"): cv.string,
+        vol.Optional("reset", default=False): cv.boolean,
+    }
+)
+@websocket_api.async_response
+async def ws_tour(hass, connection, msg):
+    """Tutoriel de première visite vu (clé « thème:vue »), ou tout revoir."""
+    data = _data(hass)
+    if msg.get("reset"):
+        data["tours"] = {}
+    elif msg.get("key"):
+        data.setdefault("tours", {})[msg["key"][:60]] = True
+    await _save(hass)
+    connection.send_result(msg["id"], {"ok": True, "tours": data.get("tours") or {}})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/restore_backup"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_restore_backup(hass, connection, msg):
+    """Remet les données d'avant la v0.6 (copiées lors du nouveau départ).
+
+    Les données actuelles sont gardées à leur tour à côté, pour pouvoir revenir.
+    """
+    backup: Store = Store(hass, 1, BACKUP_KEY)
+    old = await backup.async_load()
+    if not old:
+        connection.send_error(msg["id"], "not_found", "Aucune sauvegarde à récupérer.")
+        return
+    holder = hass.data[DATA]
+    await Store(hass, 1, f"{STORAGE_KEY}.apres_0_6").async_save(holder["data"])
+    data = {**DEFAULTS, **old, "fresh_gen": FRESH_GEN}
+    for key in ("lists", "meals", "stars"):
+        data[key] = old.get(key) or {}
+    data["profiles"] = old.get("profiles") or []
+    _ensure_routines(data)
+    _clean_meals(data)
+    plan_mod.migrate(data)
+    holder["data"] = data
+    await _save(hass)
+    connection.send_result(msg["id"], {"ok": True, "config": payload(hass)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/wipe"})

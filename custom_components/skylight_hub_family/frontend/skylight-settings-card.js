@@ -10,7 +10,7 @@
  * config du dashboard (`kiosk_mode:` + template), pas ici.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.5.66';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.0';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; })
@@ -340,6 +340,15 @@ out.push({
       }).join('')
       + '</div></div>'
 
+      + '<div class="grp"><div class="gt">Aide et données</div><div class="card">'
+      + '<button class="row" type="button" data-tours><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/></svg></span>'
+      + '<span class="rl"><b>Revoir les tutoriels</b><span>Les fiches d’aide s’afficheront à nouveau sur chaque écran.</span></span><span class="chev">›</span></button>'
+      + (this._cfg && this._cfg.has_backup
+        ? '<button class="row" type="button" data-restore><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>'
+          + '<span class="rl"><b>Récupérer mes anciennes données</b><span>Celles d’avant la mise à jour 0.6, mises de côté pour repartir à neuf.</span></span><span class="chev">›</span></button>'
+        : '')
+      + '</div></div>'
+
       + '<div class="grp"><div class="gt">Application</div><div class="card">'
       + '<div class="row"><span class="rl"><b>Version</b><span>App Famille</span></span>'
       + '<span class="val">' + this._esc(this._cfg.version || '0.1.0') + '</span></div>'
@@ -351,7 +360,7 @@ out.push({
       + '</div></div>'
 
       + '<div class="grp"><div class="gt">Désinstallation</div><div class="card">'
-      + '<div class="row dangerrow"><span class="rl"><b>Désinstaller Skylight Hub Family</b><span>Retire l’application et efface ce que tu y as saisi. Tes calendriers restent dans Home Assistant.</span></span>'
+      + '<div class="row dangerrow"><span class="rl"><b>Désinstaller Skylight Hub Family</b><span>Retire l’application et efface ce que tu y as saisi, avec les calendriers qu’elle a créés. Tes calendriers Apple et Google restent.</span></span>'
       + '<button class="btn soft" type="button" data-uninstall>Désinstaller…</button></div>'
       + '</div></div>'
 
@@ -365,6 +374,26 @@ out.push({
       b.addEventListener('click', () => this._setTheme(b.dataset.theme));
     });
 
+    const tr = root.querySelector('[data-tours]');
+    if (tr) tr.addEventListener('click', () => {
+      const h = this._hass;
+      if (!h) return;
+      h.callWS({ type: 'skylight_hub_family/tour', reset: true })
+        .then(() => { try { window.dispatchEvent(new CustomEvent('skylight-tours-reset')); } catch (e) { /* ignore */ } })
+        .catch(() => {});
+    });
+    const rs = root.querySelector('[data-restore]');
+    if (rs) rs.addEventListener('click', async () => {
+      const h = this._hass;
+      if (!h) return;
+      let ok = false;
+      try {
+        const m = await import('/skylight-static/firstrun.js?v=0.6.0');
+        ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas d’avant la mise à jour reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
+      } catch (e) { ok = window.confirm('Récupérer vos anciennes données ? Ce que vous avez créé depuis sera remplacé.'); }
+      if (!ok) return;
+      try { await h.callWS({ type: 'skylight_hub_family/restore_backup' }); location.reload(); } catch (e) { /* ignore */ }
+    });
     const u = root.querySelector('[data-uninstall]');
     if (u) u.addEventListener('click', () => { this._uninstall = 'confirm'; this._paint(); });
     const uc = root.querySelector('[data-u-cancel]');
@@ -403,8 +432,8 @@ out.push({
       return '<div class="mask"><div class="sheet">'
         + '<h3>Retirer Skylight Hub Family ?</h3>'
         + '<div class="ss">Cette action est définitive : ce qui est listé ci-dessous ne pourra pas être récupéré, sauf si tu enregistres une copie.</div>'
-        + '<div class="blk gone"><b>Ce qui sera effacé</b><ul><li>La famille et les profils</li><li>Les repas de la semaine</li><li>Les étoiles et les récompenses</li><li>Les réglages de l’application (thème, affichage)</li></ul></div>'
-        + '<div class="blk stays"><b>Ce qui ne change pas</b><ul><li>Tes calendriers, y compris ceux créés depuis l’application</li><li>Le reste de ton Home Assistant</li></ul></div>'
+        + '<div class="blk gone"><b>Ce qui sera effacé</b><ul><li>La famille et les profils</li><li>Les repas de la semaine</li><li>Les étoiles et les récompenses</li><li>Les réglages de l’application (thème, affichage)</li><li>Les calendriers créés par l’application pendant l’installation</li></ul></div>'
+        + '<div class="blk stays"><b>Ce qui ne change pas</b><ul><li>Tes calendriers Apple, Google, et ceux qui existaient avant l’application</li><li>Le reste de ton Home Assistant</li></ul></div>'
         + '<div class="foot2"><button class="btn soft" type="button" data-u-export>Garder une copie</button><span class="hint2" style="margin:0">Un fichier avec la famille, les repas et les étoiles.</span></div>'
         + '<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:650;margin-bottom:6px">Pour confirmer, tapez SUPPRIMER</div>'
         + '<input class="inp2" id="u-type" placeholder="SUPPRIMER" autocomplete="off"><div class="hint2">Cette étape évite une suppression par erreur.</div></div>'

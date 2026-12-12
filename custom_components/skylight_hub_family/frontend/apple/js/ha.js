@@ -468,6 +468,171 @@
     } catch (e) { /* hors ligne : on garde l'état */ }
   };
 
+
+  /* ------------------------------------------------------------ propre à Home Assistant
+   * Météo de Home Assistant (plus aucun appel à internet), réglages de
+   * l'intégration dans Plus (style, plein écran, calendriers, tutoriels,
+   * anciennes données) et tutoriels de première visite. */
+  const FR_URL = `/skylight-static/firstrun.js${VER ? '?v=' + VER : ''}`;
+  let FR = null;
+  const firstrun = () => (FR ? Promise.resolve(FR) : import(FR_URL).then((m) => { FR = m; return m; }));
+  const W2C = { 'clear-night': 0, sunny: 0, partlycloudy: 2, cloudy: 3, fog: 45, rainy: 61, pouring: 65, 'snowy-rainy': 67, snowy: 71, hail: 96, lightning: 95, 'lightning-rainy': 95, windy: 3, 'windy-variant': 3, exceptional: 3 };
+  const wcode = (c) => (W2C[c] != null ? W2C[c] : 3);
+  function autoWx() {
+    const st = host._hass.states || {};
+    const ids = Object.keys(st).filter((id) => id.startsWith('weather.') && st[id].state !== 'unavailable' && st[id].state !== 'unknown');
+    for (const p of ['weather.forecast_home', 'weather.home', 'weather.forecast_maison', 'weather.meteo', 'weather.maison']) if (ids.indexOf(p) !== -1) return p;
+    return ids[0] || '';
+  }
+  const wxEnt = () => { const S = APP().S, st = host._hass.states || {}; const e = S.set && S.set.haWx; return e && st[e] ? e : autoWx(); };
+  let wxBusyHA = 0;
+  async function haWxLoad(force) {
+    const S = APP().S;
+    const ent = wxEnt();
+    const st = ent && host._hass.states[ent];
+    /* le nom affiché : le lieu de Home Assistant, sinon le nom de l'entité */
+    const cfg = host._hass.config || {};
+    S.set.city = { n: cfg.location_name || (st && st.attributes && st.attributes.friendly_name) || 'Maison', lat: cfg.latitude || 0, lon: cfg.longitude || 0 };
+    if (!st) { WX = null; wxPaint(); return; }
+    if (wxBusyHA) return;
+    if (!force && WX && WX.ha === ent && Date.now() - WX.at < 15 * 6e4) return;
+    wxBusyHA = 1;
+    const h = [], v = [], c = [];
+    const push = (t, temp, code) => { if (typeof temp === 'number' && isFinite(t)) { h.push(t); v.push(temp); c.push(code); } };
+    try {
+      let list = null;
+      for (const type of ['hourly', 'daily']) {
+        try {
+          const r = await host._hass.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', service_data: { type }, target: { entity_id: ent }, return_response: true });
+          const f = r && r.response && r.response[ent] && r.response[ent].forecast;
+          if (Array.isArray(f) && f.length) { list = { type, f }; break; }
+        } catch (e) { /* ce type n'est pas proposé */ }
+      }
+      if (list && list.type === 'hourly') {
+        list.f.forEach((x) => push(new Date(x.datetime).getTime(), x.temperature, wcode(x.condition)));
+      } else if (list) {
+        list.f.forEach((x) => {
+          const d0 = new Date(x.datetime); d0.setHours(0, 0, 0, 0);
+          const hi = x.temperature, lo = typeof x.templow === 'number' ? x.templow : hi - 6;
+          for (let i = 0; i < 24; i++) push(d0.getTime() + i * 36e5, +(lo + (hi - lo) * (0.5 + 0.5 * Math.sin((i - 9) / 24 * 2 * Math.PI))).toFixed(1), wcode(x.condition));
+        });
+      }
+      const now = Date.now(), cur = st.attributes && st.attributes.temperature;
+      if (!h.length || h[0] > now) {
+        const t0 = new Date(); t0.setMinutes(0, 0, 0);
+        for (let i = -1; i < 24; i++) push(t0.getTime() + i * 36e5, typeof cur === 'number' ? cur : 0, wcode(st.state));
+        h.sort((a, b) => a - b);
+      }
+      WX = { at: Date.now(), demo: 0, ha: ent, lat: S.set.city.lat, lon: S.set.city.lon, h, v, c };
+    } catch (e) { /* on garde la dernière météo */ }
+    wxBusyHA = 0;
+    wxPaint();
+  }
+
+  function haSettings() {
+    const cfg = HA.cfg || {};
+    const sq = (i, c) => `<span class="sq" style="--q:${c}" aria-hidden="true">${ic(i, 17)}</span>`;
+    return `<section class="grp" aria-label="Application"><h2 class="gh">Application</h2><div class="card lst st">
+      <button class="row" data-a="hatheme">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</button>
+      <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
+      <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
+    </div><p class="gf">Le style Skylight affiche les mêmes données avec l’apparence d’origine. Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
+    ${cfg.has_backup ? `<section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="harestore"><b style="color:var(--blue,#007AFF)">Récupérer mes anciennes données</b></button></div>
+    <p class="gf">Avant la mise à jour 0.6, vos données ont été mises de côté pour repartir à neuf. Vous pouvez les retrouver : ce que vous avez créé depuis sera remplacé.</p></section>` : ''}`;
+  }
+
+  function calPage() {
+    const cfg = HA.cfg || {};
+    const st = host._hass.states || {};
+    const cals = Object.keys(st).filter((id) => id.startsWith('calendar.')).map((id) => ({ id, n: (st[id].attributes && st[id].attributes.friendly_name) || id })).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    const profs = cfg.profiles || [];
+    const body = profs.map((p) => {
+      const mine = (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : []));
+      return `<section class="grp" aria-label="${esc(p.name)}"><h2 class="gh">${esc(p.name)}</h2><div class="card lst st">${cals.length ? cals.map((c) => `<button class="row" data-a="hacal" data-p="${esc(p.id)}" data-c="${esc(c.id)}" role="checkbox" aria-checked="${mine.indexOf(c.id) >= 0}"><span class="sq" style="--q:#FF3B30" aria-hidden="true">${ic('i-cal', 17)}</span><b>${esc(c.n)}<small>${esc(c.id)}</small></b>${mine.indexOf(c.id) >= 0 ? ic('i-ok', 15) : ''}</button>`).join('') : '<div class="row"><span class="rv mu-none">Aucun calendrier dans Home Assistant.</span></div>'}</div></section>`;
+    }).join('');
+    return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l', 14)}Plus</a><h1 class="r">Calendriers</h1></div></header>${body}
+      <p class="gf" style="margin:0 20px 30px">Cochez le ou les calendriers de chaque personne. Pour ajouter un compte Apple ou Google : Paramètres de Home Assistant › Appareils et services › Ajouter une intégration (CalDAV pour Apple, Google Agenda).</p></div>`;
+  }
+
+  function tourView() {
+    if (typeof U === 'undefined' || !U) return '';
+    if (U.route === 'more') return U.sub === 'profils' ? 'profils' : (U.sub ? '' : 'reglages');
+    return { home: 'accueil', cal: 'calendrier', meals: 'repas', tasks: 'taches', rewards: 'recompenses' }[U.route] || '';
+  }
+  let tourT = 0;
+  function maybeTour() {
+    clearTimeout(tourT);
+    tourT = setTimeout(async () => {
+      const v = tourView();
+      const ov = document.getElementById('ov');
+      if (!v || (ov && ov.childElementCount) || document.querySelector('.amb.on,.amb-on')) return;
+      try {
+        const m = await firstrun();
+        if (tourView() !== v) return;
+        if (!HA.cfg.tours || typeof HA.cfg.tours !== 'object') HA.cfg.tours = {};
+        m.showTour(document.body, { key: 'apple:' + v, view: v, tours: HA.cfg.tours, callWS: (msg) => host._hass.callWS(msg) });
+      } catch (e) { /* le tutoriel ne bloque jamais l'app */ }
+    }, 650);
+  }
+
+  function haExtras() {
+    const A = APP();
+    /* météo */
+    window.wxLoad = haWxLoad;
+    window.geoFind = function () {};
+    const mw0 = window.muWx;
+    window.muWx = function () {
+      const top = String(mw0()).split('<section class="grp" aria-label="Ville">')[0];
+      const st = host._hass.states || {};
+      const ids = Object.keys(st).filter((id) => id.startsWith('weather.'));
+      const cur = wxEnt();
+      return `${top}<section class="grp" aria-label="Source"><h2 class="gh">Source</h2><div class="card lst st mu">${ids.length ? ids.map((id) => `<button class="row" data-a="hawx" data-v="${esc(id)}">${ic('i-wcsun', 16)}<b>${esc((st[id].attributes && st[id].attributes.friendly_name) || id)}<small>${esc(id)}</small></b>${id === cur ? ic('i-ok', 15) : ''}</button>`).join('') : '<div class="row"><span class="rv mu-none">Aucune météo dans Home Assistant. Ajoutez l’intégration Met.no (Paramètres › Appareils et services).</span></div>'}</div>
+        <p class="gf">La météo vient de Home Assistant${WX && WX.at ? ' · mise à jour à ' + hm(WX.at) : ''}. Rien n’est demandé à internet par l’application.</p></section>`;
+    };
+    /* Plus */
+    MSUB.calendriers = ['Calendriers', 'i-cal', '#FF3B30'];
+    const mv0 = window.moreV;
+    window.moreV = function () {
+      if (U.sub === 'calendriers') return calPage();
+      return String(mv0()).replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
+    };
+    VIEWS.more = window.moreV;
+    document.addEventListener('click', async (e) => {
+      const t = e.target.closest && e.target.closest('[data-a^="ha"]');
+      if (!t) return;
+      const a = t.dataset.a;
+      if (!/^ha(theme|kiosk|tour|restore|cal|wx)$/.test(a)) return;
+      e.stopPropagation(); e.preventDefault();
+      try {
+        if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
+        else if (a === 'hatheme') { if (window.SHF && SHF.setTheme) await SHF.setTheme('skylight'); }
+        else if (a === 'hakiosk') { const on = !(HA.cfg && HA.cfg.kiosk); await ws({ type: 'settings', kiosk: on }); HA.cfg.kiosk = on; if (window.SHF) SHF.refresh(); draw(); toast(on ? 'Plein écran activé' : 'Plein écran désactivé'); }
+        else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
+        else if (a === 'harestore') {
+          const m = await firstrun();
+          const ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas d’avant la mise à jour reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
+          if (!ok) return;
+          await ws({ type: 'restore_backup' });
+          try { window.top.location.reload(); } catch (x) { location.reload(); }
+        } else if (a === 'hacal') {
+          const p = (HA.cfg.profiles || []).find((x) => x.id === t.dataset.p);
+          if (!p) return;
+          const list = (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : [])).slice();
+          const i = list.indexOf(t.dataset.c);
+          if (i >= 0) list.splice(i, 1); else list.push(t.dataset.c);
+          await ws({ type: 'calendars', profile: p.id, calendars: list });
+          HA.cfg = await ws({ type: 'config' });
+          if (window.SHF) SHF.refresh();
+          if (HA.cal && HA.cal.refresh) HA.cal.refresh(true);
+          draw();
+        }
+      } catch (err) { toast('Impossible : ' + ((err && err.message) || err)); }
+    }, true);
+    window.addEventListener('hashchange', maybeTour);
+    haWxLoad(true);
+    setInterval(() => haWxLoad(false), 15 * 6e4);
+  }
+
   /* couleurs : un profil créé par Skylight prend la teinte la plus proche */
   HA.palOf = (p) => palOf({ a: p && p._hex });
 
@@ -484,10 +649,12 @@
     document.head.appendChild(st);
     loadScripts(HA_SCRIPTS, () => {
       HA.ready = true;
+      try { haExtras(); } catch (e) { console.warn('skylight: réglages HA', e); }
       Object.values(APP().S.prof || {}).forEach((p) => { delete p._hex; });
       if (typeof window.applyProf === 'function') window.applyProf();
       HA.snap = snapshot(APP().S);
       if (APP()) APP().draw();
+      maybeTour();
       setInterval(HA.reload, 30000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) HA.reload(); });
     });

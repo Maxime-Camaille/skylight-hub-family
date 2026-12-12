@@ -10,8 +10,12 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.5.66';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.5.66';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.0';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.0';
+/* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.0';
+let FIRSTRUN = null;
+const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
 
 /* Version du code CHARGÉ, lue dans l'URL du module (`?v=` posé par l'intégration).
@@ -443,6 +447,8 @@ class FamillePanel extends HTMLElement {
     window.addEventListener('skylight-navigate', this._onNav);
     this._onCalCfg = () => this._openCalendars();
     window.addEventListener('skylight-calendar-config', this._onCalCfg);
+    this._onToursReset = () => { if (this._app) this._app.tours = {}; this._tour(this._view); };
+    window.addEventListener('skylight-tours-reset', this._onToursReset);
     this._onProfiles = () => this._reloadProfiles();
     window.addEventListener('skylight-profiles-changed', this._onProfiles);
     this._onTheme = (e) => {
@@ -452,6 +458,7 @@ class FamillePanel extends HTMLElement {
       try { THEMES.applyTheme(this, id); } catch (err) { /* le thème ne casse pas l'app */ }
       if (this._app) this._app.theme = id;
       if (!this._app || !this._app.onboarding_done) return;
+      try { this._cfgs = this._buildConfigs(this._app, this._app.profiles || [], null); } catch (err) { /* garde l'ancienne */ }
       if (this._appTheme()) { this._paintApp(); return; }
       if (wasApp) { this._frame = null; this._mounted = {}; this._paint(); this._show(this._view || 'calendrier'); }
     };
@@ -465,7 +472,11 @@ class FamillePanel extends HTMLElement {
       this._renderOnboarding();
       return;
     }
-    if (!this._app || !this._app.onboarding_done) { this._renderOnboarding(); return; }
+    if (!this._app || !this._app.onboarding_done) {
+      if (this._app && this._app.existing) this._renderOnboarding();
+      else await this._renderAppleOnboarding();
+      return;
+    }
     if (this._appTheme()) this._paintApp();
     else await this._show(this._view);
 
@@ -1352,6 +1363,43 @@ ${this._themeCss()}</style>
     }
   }
 
+  /* Premier lancement au style Apple (firstrun.js), quel que soit le thème. */
+  async _renderAppleOnboarding() {
+    let m = null;
+    try { m = await firstrun(); } catch (e) { this._trace('firstrun ' + (e && e.message)); }
+    if (!m) { this._renderOnboarding(); return; }
+    this._frame = null;
+    this._mounted = {};
+    this.shadowRoot.innerHTML = '';
+    this._obApple = m.mountOnboarding(this.shadowRoot, {
+      hass: () => this._hass,
+      done: (theme) => this._obAppleDone(theme),
+    });
+  }
+
+  async _obAppleDone(theme) {
+    this._obApple = null;
+    this._mounted = {};
+    await this._load();
+    if (THEMES) { try { THEMES.applyTheme(this, theme || (this._app && this._app.theme)); } catch (e) { /* thème de base */ } }
+    if (this._appTheme()) { this._paintApp(); return; }
+    this._paint();
+    await this._show(this._view || 'calendrier');
+  }
+
+  /* Tutoriel de première visite d'une vue (thème Skylight ; le thème Apple
+     montre les siens depuis son cadre). */
+  async _tour(view) {
+    if (this._appTheme() || this._obConfig) return;
+    let m = null;
+    try { m = await firstrun(); } catch (e) { return; }
+    if (!m || this._view !== view || this._appTheme()) return;
+    const app = this._app || {};
+    if (!app.tours || typeof app.tours !== 'object') app.tours = {};
+    const v = view === 'repas-test' ? 'repas' : view;
+    m.showTour(this.shadowRoot, { key: 'skylight:' + v, view: v, tours: app.tours, callWS: (msg) => this._hass.callWS(msg) });
+  }
+
   async _obEnter() {
     if (this._obPreview) { location.href = '/skylight'; return; }
     this._mounted = {};
@@ -1481,6 +1529,7 @@ ${this._themeCss()}</style>
         stars_per_task: stars,
         version: (app && app.version) || '',
         theme: (app && app.theme) || 'skylight',
+        has_backup: !!(app && app.has_backup),
         themes: (THEMES && THEMES.themeList) ? THEMES.themeList() : [{ id: 'skylight', name: 'Skylight Calendar', status: 'ready' }],
       },
     };
@@ -1594,6 +1643,7 @@ ${this._themeCss()}</style>
       if (m && m.wrap) m.wrap.classList.toggle('on', k === view);
     }
     setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+    setTimeout(() => this._tour(view), 450);
   }
 
   /* ---------- adaptateur : les cartes parlent à Home Assistant, la V2 répond ---------- */
