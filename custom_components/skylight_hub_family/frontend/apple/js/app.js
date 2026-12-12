@@ -1,7 +1,8 @@
 
 /* Photos des profils : aucune par défaut. Sans photo, l’avatar montre l’initiale sur la couleur de la personne. */
-const IMG={};
-const P=[['m','Alex'],['t','Léo'],['o','Jade'],['e','Lina']],PN=Object.fromEntries(P),ALL=['m','t','o','e'];
+const IMG=window.__IMG0||{};
+/* Dans Home Assistant, les personnes viennent de l’intégration (ha.js) ; seule, l’application montre une famille d’exemple. */
+const P=window.__P0||[['m','Alex'],['t','Léo'],['o','Jade'],['e','Lina']],PN=Object.fromEntries(P),ALL=P.map(x=>x[0]);
 const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],DW=['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'],DL=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],PER={morning:'Matin',afternoon:'Après-midi',evening:'Soir'};
 const H=56,KEY='maison-app-v1';
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()},ad=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()},mon=t=>ad(sod(t),-((new Date(t).getDay()+6)%7)),p2=n=>String(n).padStart(2,'0');
@@ -31,9 +32,9 @@ function seedMeals(){const P0=planFrom({w0:[['Salade de pâtes','Hachis parmenti
 (P0[dstr(ad(m0,2))]=P0[dstr(ad(m0,2))]||{}).soir=[mkDish('Moules-frites',['m']),mkDish('Coquillettes jambon',['t','o','e'])];
 (P0[dstr(ad(m0,5))]=P0[dstr(ad(m0,5))]||{}).midi=[mkDish('Restes',[],{em:'🥡',left:'Pizza maison'})];
 return{mc:MC0(),plan:P0,dishes:dishesFrom(P0,['Pizza maison','Crêpes','Pâtes au pesto','Pizza maison','Poulet rôti et purée','Croque-monsieur','Pâtes au pesto'])}}
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}if(!S||!Array.isArray(S.ev)||!S.tasks||!(S.meals||S.plan))S=seed();
+let S=window.__S0||null;if(!S)try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}if(!S||!Array.isArray(S.ev)||!S.tasks||!(S.meals||S.plan))S=seed();
 if(!S.rts){const{out,map}=rtsFromRT();S.rts=out;const r2={};Object.keys(S.rt||{}).forEach(key=>{const m=key.match(/^(\d{4}-\d\d-\d\d)(.+)$/);r2[m&&map[m[2]]?m[1]+map[m[2]]:key]=S.rt[key]});S.rt=r2}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}};agMigrate();
+const save=()=>{if(window.HA){HA.save(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}};agMigrate();
 const PERIOD=()=>{const h=new Date().getHours();return h<12?'morning':h<18?'afternoon':'evening'},PIC={morning:'i-sunrise',afternoon:'i-sun',evening:'i-moon'};
 const U={rg:{},intro:1,route:'home',fp:'t',view:'3d',date:today(),off:{},per:PERIOD(),tv:{},cl:null,mw:'w0',pop:null,sheet:null};
 const avIn=k=>IMG[k]?`<img src="${IMG[k]}" alt="" decoding="sync">`:`<b class="avi" aria-hidden="true">${esc(String(PN[k]||'?').trim().charAt(0).toUpperCase())}</b>`;
@@ -165,7 +166,7 @@ const greet=()=>{const h=new Date().getHours();return h<12?'Bonjour':h<18?'Bon a
 function homeV(){const d=new Date(),ev=evIn(today(),ad(today(),1)).filter(e=>onDay(e,today()));let D=0,T=0;ALL.forEach(k=>{const[a,b]=prog(k);D+=a;T+=b});T+=pool().length;const pct=T?Math.round(D/T*100):0;
 const tl=ev.map(e=>({s:e.ad?-1:e.s-today(),h:`<a class="tr p-${cls(e)}" style="${mixc(e)}" href="#/cal"><span class="tm">${e.ad?'Journée':hm(e.s)}</span><i class="b"></i><span class="tx"><b>${esc(e.t)}</b><small>${esc(e.pl||'')}</small></span><span class="avs">${avs(e.who)}</span></a>`}));mcv().forEach(c=>{const l=slot(today(),c.id);if(l.length)tl.push({s:toMin(c.h)*6e4,h:`<a class="tr p-x" style="--c:${c.c}" href="#/meals"><span class="tm">${c.h}</span><i class="b"></i><span class="tx"><b>${esc(l.map(mlab).join(' · '))}</b><small>${esc(c.n)} · ${l.some(x=>whoTxt(x.who))?esc(l.map(x=>whoTxt(x.who)||'la famille').join(' / ')):'repas de la famille'}</small></span><span class="em">${dmEm(l[0])}</span></a>`})});tl.sort((a,b)=>a.s-b.s);
 const tm=ad(today(),1),evt=evIn(tm,ad(tm,1)).filter(e=>onDay(e,tm)).sort((a,b)=>(a.ad?0:1)-(b.ad?0:1)||a.s-b.s);
-return `<div class="view"><header class="vh"><div><div class="kick">${DL[(d.getDay()+6)%7]} ${d.getDate()} ${MO[d.getMonth()]} · <span data-wx>${typeof wxKick==='function'?wxKick():''}</span></div><h1 class="r">${greet()} la famille</h1></div><a class="ib mgear" href="#/more" aria-label="Plus et réglages">${ic('i-gear',22)}</a></header>
+return `<div class="view"><header class="vh"><div><div class="kick">${DL[(d.getDay()+6)%7]} ${d.getDate()} ${MO[d.getMonth()]} · <span data-wx>${typeof wxKick==='function'?wxKick():''}</span></div><h1 class="r">${greet()} la famille${window.__FAMILY?' '+esc(window.__FAMILY):''}</h1></div><a class="ib mgear" href="#/more" aria-label="Plus et réglages">${ic('i-gear',22)}</a></header>
 <div class="g4">${P.map(([k,n])=>{const[a,b]=prog(k),nx=items(k).find(x=>!x.done);return `<a class="pc p-${k}" href="#/tasks/${k}"><span class="top">${ring(k,64,a,b)}<span class="chip">${ic('i-star')}${S.stars[k]}</span></span><span class="nm r">${n}</span><span class="nx">${nx?esc(nx.t):'Tout est fait'}</span><span class="ft"><span>${a}/${b} faites</span></span></a>`}).join('')}</div>
 <div class="cols2"><div class="stk"><section class="card"><h2 class="r">Le fil du jour</h2><div class="tl">${tl.map(x=>x.h).join('')||'<div class="empty">Rien de prévu aujourd’hui.</div>'}</div></section>
 <section class="card"><h2 class="r">Demain</h2><div class="tl">${evt.map(e=>`<a class="tr p-${cls(e)}" style="${mixc(e)}" href="#/cal"><span class="tm">${e.ad?'Journée':hm(e.s)}</span><i class="b"></i><span class="tx"><b>${esc(e.t)}</b><small>${esc(e.pl||'')}</small></span><span class="avs">${avs(e.who)}</span></a>`).join('')||'<div class="empty">Rien de prévu demain.</div>'}</div></section></div>
@@ -686,3 +687,6 @@ function mwGo(v){if(!v||v===U.mw)return;const pane=document.getElementById('pane
  news.forEach(n=>n.animate([{transform:`translateX(${dir*W}px)`},{transform:'none'}],{duration:dur,easing:ease}));
  const a=box.animate([{transform:'none'},{transform:`translateX(${-dir*W}px)`}],{duration:dur,easing:ease,fill:'forwards'});
  a.onfinish=()=>{box.remove();if(nv)nv.style.clipPath=''};setTimeout(()=>{if(box.isConnected)box.remove()},dur+200)}
+
+/* Accès pour le pont Home Assistant (ha.js) : `S` et `toast` ne sont pas des propriétés de window. */
+window.__app={get S(){return S},draw:()=>draw(),toast:m=>toast(m)};

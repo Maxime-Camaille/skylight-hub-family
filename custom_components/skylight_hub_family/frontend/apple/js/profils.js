@@ -29,12 +29,12 @@ const MEMO={};
 const PDEF={m:'orange',t:'violet',o:'cyan',e:'rose'};
 const PN0=Object.assign({},PN);
 /* profils par défaut ; refait après « Réinitialiser les données », qui remplace S */
-function profInit(){if(!S.prof)S.prof={};ALL.forEach(k=>{const p=S.prof[k]=S.prof[k]||{};if(!p.n)p.n=PN0[k];if(!p.col)p.col=PDEF[k];if(!p.img)p.img=MEMO[k]})}
+function profInit(){if(!S.prof)S.prof={};ALL.forEach(k=>{const p=S.prof[k]=S.prof[k]||{};if(!p.n)p.n=PN0[k];if(!p.col)p.col=PDEF[k]||(window.HA&&HA.palOf?HA.palOf(p):'bleu');if(!p.img)p.img=MEMO[k]})}
 profInit();
 const profDark=()=>TH==='dark'||(TH==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
 function applyProf(){profInit();const d=profDark(),st=document.documentElement.style;
  ALL.forEach(k=>{const p=S.prof&&S.prof[k];if(!p)return;PN[k]=p.n;const e=P.find(x=>x[0]===k);if(e)e[1]=p.n;IMG[k]=p.img||MEMO[k];
-  const c=(PAL[p.col]||PAL[PDEF[k]])[d?2:1];st.setProperty(`--${k}-t`,c[0]);st.setProperty(`--${k}-k`,c[1]);st.setProperty(`--${k}-c`,c[2])});
+  const c=(PAL[p.col]||PAL[PDEF[k]]||PAL.bleu)[d?2:1];st.setProperty(`--${k}-t`,c[0]);st.setProperty(`--${k}-k`,c[1]);st.setProperty(`--${k}-c`,c[2])});
  const f=PAL[famCol()][d?2:1];st.setProperty('--f-t',f[0]);st.setProperty('--f-k',f[1]);st.setProperty('--f-c',f[2])}
 /* couleur « famille » (journées entières à plusieurs) : le vert, sauf si une personne l'a choisi (10 déc. 2026, l'utilisateur :
    « tant pis si quelqu'un choisit le vert, tu utiliseras une autre couleur ») ; alors la première couleur libre de FAMX */
