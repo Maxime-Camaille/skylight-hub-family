@@ -17,35 +17,46 @@ latérale, et **toutes ses données restent chez vous**.
 
 ## Calendrier
 
-Reliez un calendrier **Google, Apple/CalDAV ou local** déjà ajouté à Home
-Assistant. L'application lit les événements et crée des rendez-vous sur ces
-calendriers ; la synchronisation est celle de Home Assistant.
+Reliez un calendrier **Google, Apple (iCloud/CalDAV) ou local** déjà ajouté à
+Home Assistant, ou créez-en un depuis le premier lancement. L'application lit
+les rendez-vous et peut en **créer, modifier et supprimer** (titre, lieu,
+journée entière, répétition). Pour iCloud, que Home Assistant ne sait pas
+modifier, l'application parle directement au serveur d'Apple avec les
+identifiants déjà enregistrés dans Home Assistant.
 
-La suppression et la modification dépendent de l'intégration HA. CalDAV (Apple)
-n'expose que la **création** : supprimez ou modifiez le rendez-vous dans
-l'application Calendrier du téléphone, la synchronisation le répercutera ici.
-Google et local selon les fonctionnalités exposées par l'intégration.
+- **Rendez-vous à plusieurs** : une copie est créée dans le calendrier de chaque
+  participant, et l'application les affiche comme un seul rendez-vous. Modifier
+  ou supprimer depuis l'application met à jour toutes les copies.
+- **Rappels** : Home Assistant ne les enregistre pas dans les calendriers ; ils
+  sont gardés par l'application et s'affichent quand elle est ouverte.
 
 ## Confidentialité
 
 Toutes les données de l'application (famille, profils, tâches, routines,
 récompenses, repas, étoiles) restent dans
 `.storage/skylight_hub_family.data` sur votre Home Assistant. L'application
-n'appelle aucun service tiers : pas de CDN, pas d'analytique, polices du
-système. Les calendriers restent ceux de Home Assistant (Google, Apple/CalDAV
+n'appelle aucun service tiers : pas de CDN, pas d'analytique, polices
+embarquées. Les calendriers restent ceux de Home Assistant (Google, Apple/CalDAV
 ou local selon vos intégrations).
 
 ## Mises à jour
 
 Une mise à jour remplace uniquement le code de l'intégration : le fichier
-`.storage/skylight_hub_family.data` n'est jamais touché. Faites une sauvegarde
-Home Assistant avant, par précaution.
+`.storage/skylight_hub_family.data` n'est pas touché.
+
+**Exception, version 0.6.0** : cette version repart d'une application neuve
+(premier lancement et tutoriels), pour découvrir les deux thèmes comme un
+nouvel utilisateur. Les données d'avant sont **sauvegardées**, pas effacées :
+**Réglages → « Récupérer mes anciennes données »** les remet en place (les
+données créées entre-temps restent gardées à côté).
 
 ## Thèmes
 
-Deux thèmes sont prévus : **Skylight Calendar** (actif) et **Apple** (à venir).
-Le sélecteur est dans **Réglages → Thème**. L'architecture, les règles
-d'isolation et la procédure pour développer le thème Apple sont dans
+Deux thèmes, mêmes données : **Apple** (Liquid Glass, iPadOS 26) et
+**Skylight Calendar**. On les choisit au premier lancement, puis dans
+**Réglages → Style de l'application** (thème Apple) ou **Réglages → Thème**
+(thème Skylight). Une tâche, un repas ou un rendez-vous ajouté dans un thème
+apparaît dans l'autre. L'architecture et les règles d'isolation sont dans
 [THEMES.md](THEMES.md).
 
 ## Prérequis
@@ -69,9 +80,13 @@ de Home Assistant, puis redémarrer.
 
 ## Premier lancement
 
-L'écran d'accueil demande le nom de la famille et les personnes du foyer. Pour
-chaque personne, vous pouvez **relier un calendrier existant** ou **en créer un**
-calendrier local. Les profils sont ensuite modifiables depuis l'écran Profils.
+Un accueil guidé, au style Apple, demande le nom de la famille, les personnes
+(prénom, couleur parmi 20) et pour chacune un calendrier à **relier** ou à
+**créer** ; on peut aussi ajouter un compte iCloud ou Google. Il propose enfin
+le thème. Chaque vue montre ensuite un court tutoriel la première fois ;
+**Réglages → Revoir les tutoriels** les réaffiche.
+
+La météo vient de l'entité météo de Home Assistant (aucun service internet).
 
 ## Plein écran
 
@@ -87,5 +102,7 @@ d'automatisation Home Assistant.
 
 ## Désinstallation
 
-Supprimer l'intégration retire le panneau. Le fichier de données est conservé :
-les tâches, profils et étoiles de la famille ne sont jamais supprimés.
+Supprimer l'intégration retire le panneau et **efface les données de
+l'application** (et ses sauvegardes), ainsi que les **calendriers locaux créés
+par l'application**. Les calendriers Google, iCloud et les calendriers locaux
+qui existaient déjà ne sont jamais touchés.

@@ -103,12 +103,16 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from .const import BACKUP_KEY, STORAGE_KEY
 
     store = Store(hass, 1, STORAGE_KEY)
-    raw = await store.async_load() or {}
     # Calendriers locaux créés par l'onboarding (`kc: "created"`) : ils
     # n'existaient que pour l'app, on les retire. Un calendrier qui existait
-    # avant (relié, pas créé) n'est jamais touché, ni iCloud ni Google.
+    # avant (relié, pas créé) n'est jamais touché, ni iCloud ni Google. On
+    # regarde aussi les données mises de côté (nouveau départ 0.6).
+    items: list = []
+    for key in (STORAGE_KEY, BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6"):
+        raw = await Store(hass, 1, key).async_load() or {}
+        items += list(((raw.get("lists") or {}).get("todo.profils") or []))
     created: list[str] = []
-    for item in ((raw.get("lists") or {}).get("todo.profils") or []):
+    for item in items:
         try:
             meta = json.loads(item.get("description") or "{}") or {}
         except ValueError:
@@ -117,7 +121,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             cals = meta.get("kk") if isinstance(meta.get("kk"), list) else [meta.get("k")]
             created += [c for c in cals[:1] if isinstance(c, str) and c.startswith("calendar.")]
     reg = er.async_get(hass)
-    for ent in created:
+    for ent in dict.fromkeys(created):
         rec = reg.async_get(ent)
         if rec and rec.platform == "local_calendar" and rec.config_entry_id:
             try:

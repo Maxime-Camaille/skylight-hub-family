@@ -57,7 +57,7 @@ return `<div class="rwc${can?' ok':''}"><button class="rwc-m" data-a="rwed" data
 
 function rwLane(k){const l=rwList(k),h=S.rwlog.filter(x=>x.who===k).slice(0,3),s=S.stars[k];
 return `<section class="tk-lane rwl p-${k}" id="rw-${k}" aria-label="${PN[k]}, ${rwStars(s)}"><header class="rwl-h"><span class="tk-av">${avs([k])}</span><div class="rwl-n"><b class="tk-name">${PN[k]}</b><span class="rwl-st" data-star="${k}">${ic('i-star',16)}<b class="r">${s}</b>étoile${s>1?'s':''}</span></div></header>
-<div class="rwl-b" data-keep="rb-${k}">${l.map(rwCard).join('')||`<p class="rwl-e">Pas encore de récompense. Une sortie, un jeu, un dessert ?</p>`}<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>
+<div class="rwl-b" data-keep="rb-${k}">${l.map(rwCard).join('')||`<p class="rwl-e">Pas encore de récompense. Une sortie, un jeu, un dessert&nbsp;?</p>`}<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>
 ${h.length?`<div class="rwl-dl">Derniers échanges</div>${h.map(x=>`<div class="rwl-h1"><span aria-hidden="true">${x.em}</span><b>${esc(x.t)}</b><small>${rwWhen(x.at)}</small></div>`).join('')}`:''}</div></section>`}
 
 function rewardsV(){const first=U.intro;U.intro=0;const tot=ALL.reduce((n,k)=>n+S.stars[k],0),k=location.hash.split('/')[2];
