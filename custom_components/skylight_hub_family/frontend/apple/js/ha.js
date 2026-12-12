@@ -222,7 +222,8 @@
       if (!uid || (a.n === b.n && a.col === b.col && a.img === b.img)) continue;
       const v = P && P[a.col];
       const extra = { pc: a.col || undefined, p: a.img || undefined };
-      if (v) { extra.a = v[1][2]; extra.c = v[1][0]; }
+      /* comme l’onboarding : la même teinte vive pour c et a (Skylight en tire le pastel de la colonne) */
+      if (v) { extra.a = v[1][2]; extra.c = v[1][2]; }
       await todo(HA.lists.profiles, 'update', { item_uid: uid, rename: a.n, description: descFor(HA.lists.profiles, uid, extra) });
       HA.profilesChanged = true;
     }
