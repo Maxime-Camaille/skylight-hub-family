@@ -25,6 +25,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import plan as plan_mod
 from .const import DOMAIN, STORAGE_KEY, VERSION
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,6 +63,9 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
     hass.data[DATA] = holder
     changed = _ensure_routines(data)
     if _clean_meals(data):
+        changed = True
+    # Repas datés : conversion unique des repas rangés par jour de la semaine.
+    if plan_mod.migrate(data):
         changed = True
     if changed:
         await store.async_save(data)
@@ -201,6 +205,10 @@ def payload(hass: HomeAssistant) -> dict[str, Any]:
             "recipes": "todo.plats",
         },
         "meals": data.get("meals") or {},
+        # repas datés : créneaux, et les 14 jours affichés par la vue Repas de Skylight
+        "slots": plan_mod.slots(data),
+        "plan_text": plan_mod.window_text(data),
+        "plan_rows": plan_mod.rows_text(data),
         "stars": data.get("stars") or {},
         "order": data.get("order") or 0,
         "existing": bool((data.get("lists") or {}).get("todo.profils")),
@@ -542,6 +550,8 @@ async def ws_cal_test(hass, connection, msg):
 def async_register(hass: HomeAssistant) -> None:
     for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars):
         websocket_api.async_register_command(hass, cmd)
+    for cmd in plan_mod.COMMANDS:
+        websocket_api.async_register_command(hass, cmd)
     async_start_schedule(hass)
 
 
@@ -565,7 +575,20 @@ async def _daily_reset(hass: HomeAssistant) -> None:
                 if item.get("status") == "completed":
                     item["status"] = "needs_action"
         elif key == "todo.taches_famille":
-            lists[key] = [i for i in lists[key] if i.get("status") != "completed"]
+            # une tâche « répétée » (thème Apple, champ `rep`) revient le lendemain
+            kept = []
+            for item in lists[key]:
+                if item.get("status") != "completed":
+                    kept.append(item)
+                    continue
+                try:
+                    meta = json.loads(item.get("description") or "{}") or {}
+                except ValueError:
+                    meta = {}
+                if isinstance(meta, dict) and meta.get("rep"):
+                    item["status"] = "needs_action"
+                    kept.append(item)
+            lists[key] = kept
     await _save(hass)
 
 

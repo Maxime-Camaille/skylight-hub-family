@@ -1420,12 +1420,17 @@ ${this._themeCss()}</style>
       days: 4,
     };
 
-    const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-    /* Le magasin de l'app stocke `entité -> valeur`, jamais l'inverse. Semaine 1
-       = `repas_<jour>`, semaine 2 = `repas_<jour>2` (sélecteur S1/S2 de la carte). */
-    const dayList = (suffix) => DAYS.map((d) => ({ label: d.charAt(0).toUpperCase() + d.slice(1), entity: 'input_text.repas_' + d + suffix }));
-    const days = dayList('');
-    const days2 = dayList('2');
+    /* Repas DATÉS : chaque jour affiché est une vraie date (`input_text.repas_d_AAAAMMJJ`).
+       Semaine 1 = la semaine en cours, semaine 2 = la suivante (sélecteur S1/S2).
+       Le panneau traduit ces clés vers le planning daté de l'intégration. */
+    const dates = Object.keys((app && app.plan_text) || {}).sort();
+    const dayList = (from) => dates.slice(from, from + 7).map((iso) => {
+      const d = new Date(iso + 'T12:00:00');
+      const w = d.toLocaleDateString('fr-FR', { weekday: 'long' });
+      return { label: w.charAt(0).toUpperCase() + w.slice(1), date: iso, entity: 'input_text.repas_d_' + iso.replace(/-/g, '') };
+    });
+    const days = dayList(0);
+    const days2 = dayList(7);
 
     return {
       calendrier: cal,
@@ -1603,16 +1608,7 @@ ${this._themeCss()}</style>
         delete st[key];
       }
     }
-    const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-    for (const day of DAYS) {
-      const key = 'input_text.repas_' + day;
-      st[key] = { entity_id: key, state: String((app.meals || {})[key] || ''), attributes: {} };
-    }
-    for (const day of DAYS) {
-      const key = 'input_text.repas_' + day + '2';
-      st[key] = { entity_id: key, state: String((app.meals || {})[key] || ''), attributes: {} };
-    }
-    for (const extra of ['lignes', 'couleurs', 'report']) {
+    for (const extra of ['couleurs', 'report']) {
       const key = 'input_text.repas_' + extra;
       st[key] = { entity_id: key, state: String((app.meals || {})[key] || ''), attributes: {} };
     }
@@ -1621,8 +1617,15 @@ ${this._themeCss()}</style>
       st[id] = { entity_id: id, state: String((app.stars || {})[p.id] || 0), attributes: {} };
     }
     for (const [ent, val] of Object.entries(app.meals || {})) {
+      if (/^input_text\.repas_(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)2?$/.test(ent)) continue; // anciens repas (avant les dates)
       st[ent] = { entity_id: ent, state: String(val == null ? '' : val), attributes: {} };
     }
+    /* repas datés et créneaux, lus dans le planning de l'intégration */
+    for (const [iso, val] of Object.entries(app.plan_text || {})) {
+      const key = 'input_text.repas_d_' + iso.replace(/-/g, '');
+      st[key] = { entity_id: key, state: String(val || ''), attributes: {} };
+    }
+    st['input_text.repas_lignes'] = { entity_id: 'input_text.repas_lignes', state: String(app.plan_rows || ''), attributes: {} };
     st['input_boolean.mode_kiosque'] = {
       entity_id: 'input_boolean.mode_kiosque',
       state: app.kiosk ? 'on' : 'off',
@@ -1741,10 +1744,20 @@ ${this._themeCss()}</style>
         return;
       }
       if (domain === 'input_text' && service === 'set_value') {
+        const md = String(ent).match(/^input_text\.repas_d_(\d{4})(\d{2})(\d{2})$/);
+        if (md) {
+          await this._hass.callWS({ type: 'skylight_hub_family/plan_text', date: `${md[1]}-${md[2]}-${md[3]}`, value: String(d.value == null ? '' : d.value) });
+          await this._refreshData();
+          return;
+        }
+        if (ent === 'input_text.repas_lignes') {
+          await this._hass.callWS({ type: 'skylight_hub_family/slots_text', value: String(d.value == null ? '' : d.value) });
+          await this._refreshData();
+          return;
+        }
         /* Garde-fou : seules les clés de repas connues sont acceptées. Une carte
            qui se tromperait d'`entity_id` ne doit pas créer de clé parasite. */
-        if (!/^input_text\.repas_(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(2)?$/.test(ent)
-          && !/^input_text\.repas_(lignes|couleurs|report)$/.test(ent)) {
+        if (!/^input_text\.repas_(couleurs|report)$/.test(ent)) {
           this._trace('input_text ignore ' + ent);
           return;
         }

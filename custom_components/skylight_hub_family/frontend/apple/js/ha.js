@@ -74,7 +74,12 @@
     await Promise.all(keys.map(async (k) => {
       try { lists[k] = ((await ws({ type: 'list', entity: k })).items) || []; } catch (e) { lists[k] = []; }
     }));
-    return { cfg, lists };
+    /* repas datés : de 5 semaines avant à 8 semaines après le lundi en cours */
+    const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const at = (n) => { const d = new Date(mon); d.setDate(d.getDate() + n); return localDay(d.getTime()); };
+    let plan = { plan: {}, slots: [] };
+    try { plan = await ws({ type: 'plan_get', start: at(-35), end: at(56) }); } catch (e) { /* ancienne intégration */ }
+    return { cfg, lists, plan };
   }
 
   /* La palette de l'application est connue après le chargement de profils.js :
@@ -161,7 +166,19 @@
     });
     rwlog.sort((a, b) => b.at - a.at);
 
-    return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog };
+    /* ---- repas datés : même planning que la vue Repas de Skylight */
+    const mc = ((data.plan && data.plan.slots) || []).map((x) => ({ id: x.id, n: x.n, h: x.h || '', c: x.c || '#8E8E93', ic: x.ic || '', on: x.on !== false, main: !!x.main }));
+    const plan = {};
+    let nd = 0;
+    Object.entries((data.plan && data.plan.plan) || {}).forEach(([day, cell]) => {
+      plan[day] = {};
+      Object.entries(cell || {}).forEach(([slot, dishes]) => {
+        plan[day][slot] = (dishes || []).map((x) => ({ id: 'p' + (nd++), t: x.t, em: x.e || '', who: (x.w || []).map(key).filter(Boolean), left: x.l || undefined }));
+      });
+    });
+    const dishes = (lists[HA.lists.recipes] || []).map((it) => { const m = meta(it); return { id: it.uid, t: it.summary || '', em: m.e || '', n: Number(m.n) || 0 }; });
+
+    return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog, mc, plan, dishes };
   }
 
   /* ------------------------------------------------------------ état initial
@@ -172,12 +189,12 @@
     try { local = JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}; } catch (e) { local = {}; }
     return {
       ev: [], tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog,
-      plan: {}, dishes: [], prof: b.prof, set: local.set || {}, agv: 1,
+      plan: b.plan, dishes: b.dishes, mc: b.mc.length ? b.mc : undefined, prof: b.prof, set: local.set || {}, agv: 1,
     };
   }
 
   function snapshot(S) {
-    return clone({ tasks: S.tasks, rts: S.rts, rt: S.rt, stars: S.stars, rewards: S.rewards, prof: S.prof });
+    return clone({ tasks: S.tasks, rts: S.rts, rt: S.rt, stars: S.stars, rewards: S.rewards, prof: S.prof, plan: S.plan, mc: S.mc, dishes: S.dishes });
   }
 
   /* ------------------------------------------------------------ écriture */
@@ -350,6 +367,45 @@
     }
   }
 
+  /* Repas datés : une case (date, créneau) envoyée dès qu'elle change. */
+  const cellOut = (arr) => (arr || []).filter((x) => x && String(x.t || '').trim()).map((x) => {
+    const o = { t: String(x.t).trim() };
+    if (x.em) o.e = x.em;
+    const w = (x.who || []).map(pid).filter(Boolean);
+    if (w.length) o.w = w;
+    if (x.left) o.l = String(x.left);
+    return o;
+  });
+  async function syncMeals(S, O) {
+    const a = S.plan || {}, b = O.plan || {};
+    const days = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const day of days) {
+      const slotsIds = new Set([...Object.keys(a[day] || {}), ...Object.keys(b[day] || {})]);
+      for (const slot of slotsIds) {
+        const now = cellOut((a[day] || {})[slot]), was = cellOut((b[day] || {})[slot]);
+        if (!same(now, was)) await ws({ type: 'plan_set', date: day, slot, dishes: now });
+      }
+    }
+    const mcOut = (v) => (v || []).map((x) => ({ id: x.id, n: x.n, h: x.h || '', c: x.c || '', ic: x.ic || '', on: x.on !== false, main: !!x.main }));
+    if (S.mc && !same(mcOut(S.mc), mcOut(O.mc))) await ws({ type: 'slots_set', slots: mcOut(S.mc) });
+    /* « Mes plats » = la liste todo.plats de Skylight (emoji et compteur en plus) */
+    const L = HA.lists.recipes;
+    const before = new Map((O.dishes || []).map((d) => [d.id, d]));
+    const now = new Set();
+    for (const d of S.dishes || []) {
+      now.add(d.id);
+      const o = before.get(d.id);
+      if (!o || !(HA.items[L] || {})[d.id]) {
+        if (o) continue;
+        const it = await todo(L, 'add', { item: d.t, description: JSON.stringify({ e: d.em || undefined, n: d.n || undefined }) });
+        if (it) { HA.remap.set(d.id, it.uid); d.id = it.uid; }
+        continue;
+      }
+      if (!same([o.t, o.em, o.n], [d.t, d.em, d.n])) await todo(L, 'update', { item_uid: d.id, rename: d.t, description: descFor(L, d.id, { e: d.em || null, n: d.n || null }) });
+    }
+    for (const o of O.dishes || []) if (!now.has(o.id) && (HA.items[L] || {})[o.id]) await todo(L, 'remove', { item_uid: o.id });
+  }
+
   async function flush() {
     if (!HA.ready || !APP().S) return;
     if (HA.busy) { HA.again = true; return; }
@@ -365,6 +421,7 @@
       await syncRoutines(S, O);
       await syncRewards(S, O);
       await syncStars(S, O);
+      await syncMeals(S, O);
       /* après écriture : soldes réels, et identifiants donnés par le serveur */
       const cfg = await ws({ type: 'config' });
       let redraw = HA.remap.size > 0;
@@ -402,7 +459,8 @@
     try {
       const b = build(await readAll());
       const S = APP().S;
-      Object.assign(S, { tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog });
+      Object.assign(S, { tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog, plan: b.plan, dishes: b.dishes });
+      if (b.mc.length) S.mc = b.mc;
       HA.snap = snapshot(S);
       if (APP()) APP().draw();
     } catch (e) { /* hors ligne : on garde l'état */ }

@@ -581,7 +581,13 @@ class SkylightMealsV2Card extends HTMLElement {
     const rows = this._visibleRows();
     const monday = this._monday();
     const today = new Date();
-    const dateFor = (i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + this._week * 7 + i);
+    /* Repas datés : chaque colonne porte sa vraie date (`d.date`, AAAA-MM-JJ) ;
+       sans elle, on retombe sur lundi + semaine affichée. */
+    const dateFor = (i) => {
+      const iso = days[i] && days[i].date;
+      if (iso) { const [y, m, dd] = iso.split('-').map(Number); return new Date(y, m - 1, dd); }
+      return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + this._week * 7 + i);
+    };
     const todayIdx = days.findIndex((_d, i) => dateFor(i).toDateString() === today.toDateString());
 
     const heads = days.map((d, i) => {
@@ -910,8 +916,9 @@ class SkylightMealsV2Card extends HTMLElement {
     this._editing = { dayIdx, slot };
     this._tookIndex = -1;
     const root = this.shadowRoot;
-    const date = new Date(this._monday().getTime());
-    date.setDate(date.getDate() + dayIdx);
+    let date;
+    if (day.date) { const [y, m, dd] = day.date.split('-').map(Number); date = new Date(y, m - 1, dd); }
+    else { date = new Date(this._monday().getTime()); date.setDate(date.getDate() + this._week * 7 + dayIdx); }
 
     this._working = this._parseSlot(this._split(day.entity)[slot]);
     this._pendingEmoji = "";
