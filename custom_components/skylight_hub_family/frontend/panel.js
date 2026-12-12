@@ -339,6 +339,7 @@ class FamillePanel extends HTMLElement {
     for (const m of Object.values(this._mounted)) {
       if (m && m.el) { try { m.el.hass = ph; } catch (e) { /* ignore */ } }
     }
+    this._pushApp();
     this._syncKiosk();
   }
 
@@ -447,8 +448,12 @@ class FamillePanel extends HTMLElement {
     this._onTheme = (e) => {
       const id = e && e.detail && e.detail.theme;
       if (!id || !THEMES) return;
+      const wasApp = !!this._frame;
       try { THEMES.applyTheme(this, id); } catch (err) { /* le thème ne casse pas l'app */ }
       if (this._app) this._app.theme = id;
+      if (!this._app || !this._app.onboarding_done) return;
+      if (this._appTheme()) { this._paintApp(); return; }
+      if (wasApp) { this._frame = null; this._mounted = {}; this._paint(); this._show(this._view || 'calendrier'); }
     };
     window.addEventListener('skylight-theme-changed', this._onTheme);
     await this._load();
@@ -461,7 +466,8 @@ class FamillePanel extends HTMLElement {
       return;
     }
     if (!this._app || !this._app.onboarding_done) { this._renderOnboarding(); return; }
-    await this._show(this._view);
+    if (this._appTheme()) this._paintApp();
+    else await this._show(this._view);
 
     /* Surveillance de version : si une mise à jour a été installée alors que
        l'onglet était ouvert, on recharge de soi-même. Jamais pendant une
@@ -515,7 +521,60 @@ class FamillePanel extends HTMLElement {
     } catch (e) { return ''; }
   }
 
+  /* ---------- thème « application complète » (Apple) ----------
+   * Un thème qui déclare `app` n'habille pas les cartes : c'est une application
+   * entière, affichée dans un cadre de MÊME ORIGINE qui occupe tout le panneau.
+   * Le cadre reçoit `window.SHF` (connexion HA, configuration, rafraîchissement,
+   * changement de thème) ; il lit et écrit les mêmes données que les cartes. */
+  _appTheme() {
+    if (!THEMES || !THEMES.resolveTheme) return null;
+    const t = THEMES.resolveTheme(this._themeId || (this._app && this._app.theme));
+    return t && t.app ? t : null;
+  }
+
+  _paintApp() {
+    const t = this._appTheme();
+    if (!t) return;
+    const src = `${t.app}?v=${encodeURIComponent(SELF_VERSION || '')}`;
+    if (this._frame && this._frame.isConnected && this._frame.dataset.src === src) { this._pushApp(); return; }
+    this._mounted = {};
+    this.shadowRoot.innerHTML = `<style>:host{display:block;height:100%;background:#F2F2F7}
+@media(prefers-color-scheme:dark){:host{background:#000}}
+iframe{display:block;width:100%;height:100%;border:0}</style>
+<iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
+    const f = this.shadowRoot.querySelector('iframe');
+    f.dataset.src = src;
+    this._frame = f;
+    f.addEventListener('load', () => this._pushApp());
+    f.src = src;
+  }
+
+  _pushApp() {
+    const f = this._frame;
+    if (!f || !f.isConnected || !this._hass) return;
+    let w;
+    try { w = f.contentWindow; } catch (e) { return; }
+    if (!w) return;
+    const host = this;
+    const bridge = w.SHF || (w.SHF = {
+      get hass() { return host._hass; },
+      get app() { return host._app; },
+      version: SELF_VERSION,
+      callWS: (msg) => host._hass.callWS(msg),
+      callService: (d, s, data, target) => host._hass.callService(d, s, data, target),
+      refresh: () => host._refreshData(),
+      setTheme: async (id) => {
+        await host._hass.callWS({ type: 'skylight_hub_family/settings', theme: id });
+        window.dispatchEvent(new CustomEvent('skylight-theme-changed', { detail: { theme: id } }));
+      },
+      toggleMenu: () => host.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true })),
+      get narrow() { return !!host._narrow; },
+    });
+    try { w.dispatchEvent(new w.CustomEvent('shf-update', { detail: bridge })); } catch (e) { /* le cadre recharge */ }
+  }
+
   _paint() {
+    this._frame = null;
     const items = this._items();
     const main = items.filter((n) => !n.last);
     const bottom = items.filter((n) => n.last);
@@ -1175,6 +1234,7 @@ ${this._themeCss()}</style>
     this._obConfig = false;
     this._ob = null;
     this._mounted = {};
+    if (this._appTheme()) { this._paintApp(); return; }
     this._paint();
     this._show(this._view || 'calendrier');
   }
@@ -1296,6 +1356,7 @@ ${this._themeCss()}</style>
     if (this._obPreview) { location.href = '/skylight'; return; }
     this._mounted = {};
     await this._load();
+    if (this._appTheme()) { this._paintApp(); return; }
     this._paint();
     await this._show(this._view);
   }
@@ -1708,6 +1769,7 @@ ${this._themeCss()}</style>
       this._app = await this._hass.callWS({ type: 'skylight_hub_family/config' });
       this._cfgs = this._buildConfigs(this._app, this._app.profiles || [], null);
       this._proxy = null;
+      this._pushApp();
       const ph = this._appHass();
       for (const m of Object.values(this._mounted)) {
         if (m && m.el) { try { m.el.hass = ph; } catch (e) { /* ignore */ } }
