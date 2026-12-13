@@ -170,7 +170,7 @@ const STYLE = `
 .quick button{flex:1 1 0;border:0;border-radius:12px;padding:12px 8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#F4F5F7;color:#3A4050}
 .quick button.restes{background:#FFF3E2;color:#5C451A}
 .libhead{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:${MUTED};margin-top:2px}
-.lib{display:flex;flex-direction:column;gap:5px;max-height:30vh;overflow:auto;padding-right:2px}
+.lib{display:flex;flex-direction:column;gap:5px;max-height:calc(var(--shf-h,100vh)*0.3);overflow:auto;padding-right:2px}
 .libitem{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:#F4F5F7;padding:9px 11px;font:inherit;font-size:14px;color:${INK};text-align:left;cursor:pointer}
 .libitem .em{font-size:16px}
 .actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}

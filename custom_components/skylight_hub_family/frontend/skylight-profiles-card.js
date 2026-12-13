@@ -883,7 +883,7 @@ class SkylightProfilesCard extends HTMLElement {
         <button class="sx" id="c-x" aria-label="Fermer">${ICON.close}</button>
       </div>
       <p class="stxt">Sélectionne le calendrier de cette personne.</p>
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto">
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:calc(var(--shf-h,100vh)*0.44);overflow-y:auto">
         <button class="calrow" data-cal="" data-on="${d.calendar ? 0 : 1}">
           <span class="cb">${ICON.close}</span><span class="cn">Aucun calendrier</span></button>
         ${rows}

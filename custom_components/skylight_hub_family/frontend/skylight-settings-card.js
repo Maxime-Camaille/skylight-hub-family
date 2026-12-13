@@ -79,7 +79,7 @@ button.row{cursor:pointer}
 .btn[disabled]{opacity:.45;cursor:default}
 .dangerrow .rl b{color:#C0392B}
 .mask{position:fixed;inset:0;background:rgba(24,24,28,.42);display:grid;place-items:center;padding:18px;z-index:30}
-.sheet{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(20,20,30,.3);max-height:90vh;overflow:auto}
+.sheet{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(20,20,30,.3);max-height:calc(var(--shf-h,100vh)*0.9);overflow:auto}
 .sheet h3{margin:0;font-size:18px;letter-spacing:-.015em}
 .sheet .ss{font-size:13px;color:#8A8F9C;margin-top:3px;line-height:1.45}
 .blk{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:12.8px;line-height:1.5}

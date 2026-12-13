@@ -2909,3 +2909,9 @@ html,body{overscroll-behavior:none}
 /* Participants de la fiche évènement : l'anneau de la personne choisie déborde de son bouton, qui
    coupait tout ce qui dépasse (règle générale des boutons) : le haut de l'anneau était tranché. */
 .fl .who button{overflow:visible!important}
+/* Fiche profil : ses calendriers, cochés comme une liste iOS (coche bleue à droite) */
+.pf-cals .tf-row .tf-rl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-cals .pf-ck{flex:none;display:grid;place-items:center;color:var(--blue,#007AFF);margin-right:4px}
+/* Sous-pages sans barre de date (Plus › Profils, Plus › Calendriers) : leur en-tête est le premier
+   élément de la page, il commence donc lui aussi sous l'encoche. */
+.view.sub>.vh:not(.top):first-child{padding-top:calc(var(--sat,0px) + 14px)!important}

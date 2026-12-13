@@ -101,7 +101,7 @@ const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_U
   .then((m) => { CORE = m; localDay = m.localDay; return m; });
 
 const CSS = `
-:host{display:block;height:100%;max-height:100vh;overflow:hidden;font-family:${SANS};color:${INK};background:#fff}
+:host{display:block;height:100%;max-height:var(--shf-h,100vh);overflow:hidden;font-family:${SANS};color:${INK};background:#fff}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .page{display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden;background:#fff}
 

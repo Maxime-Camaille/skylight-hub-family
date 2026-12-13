@@ -544,6 +544,29 @@
     <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
   }
 
+  /* Fiche « Modifier le profil » : ses calendriers (même enregistrement que Réglages › Calendriers). */
+  window.HAPROF = {
+    cals(k) {
+      const p = ((HA.cfg && HA.cfg.profiles) || []).find((x) => x.id === HA.idOf[k]);
+      return p ? (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : [])).slice() : null;
+    },
+    all() {
+      const st = (host._hass && host._hass.states) || {};
+      return Object.keys(st).filter((id) => id.startsWith('calendar.'))
+        .map((id) => ({ id, n: (st[id].attributes && st[id].attributes.friendly_name) || id }))
+        .sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    },
+    async save(k, list) {
+      try {
+        await ws({ type: 'calendars', profile: HA.idOf[k], calendars: list });
+        HA.cfg = await ws({ type: 'config' });
+        if (window.SHF) SHF.refresh();
+        if (HA.cal && HA.cal.refresh) HA.cal.refresh(true);
+        draw();
+      } catch (err) { toast('Impossible : ' + ((err && err.message) || err)); }
+    },
+  };
+
   function calPage() {
     const cfg = HA.cfg || {};
     const st = host._hass.states || {};
