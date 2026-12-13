@@ -78,7 +78,7 @@ const CSS = `
   --skylight-serif:var(--theme-serif,Literata,"Iowan Old Style",Georgia,serif);
   display:block;height:var(--shf-h,100vh);overflow:hidden;background:#fff;color:#1F2328;
   font-family:var(--skylight-sans)}
-.app{display:flex;height:var(--shf-h,100vh);overflow:hidden;background:#fff}
+.app{display:flex;box-sizing:border-box;height:var(--shf-h,100vh);overflow:hidden;background:#fff;padding-top:var(--shf-sat,0px)}
 /* En kiosque, l'app se pose par-dessus la mise en page de HA : masquer la
    sidebar ne suffit pas, son conteneur garde une colonne de 255 px. */
 :host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100vh);z-index:9999}
@@ -393,7 +393,10 @@ class FamillePanel extends HTMLElement {
       probe = document.createElement('div');
       probe.id = 'skylight-safe-probe';
       probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
-        + 'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+        /* L'app Home Assistant transmet les marges de l'écran dans --app-safe-area-inset-* ;
+           env() peut y valoir 0. On lit donc d'abord ses variables, comme le fait HA lui-même. */
+        + 'padding-top:var(--app-safe-area-inset-top,env(safe-area-inset-top,0px));'
+        + 'padding-bottom:var(--app-safe-area-inset-bottom,env(safe-area-inset-bottom,0px))';
       document.body.appendChild(probe);
     }
     const cs = getComputedStyle(probe);
@@ -410,6 +413,9 @@ class FamillePanel extends HTMLElement {
     this.style.setProperty('--shf-bt', (bar ? satRaw : 0) + 'px');
     const sat = bar ? 0 : satRaw;
     const sab = Math.max(0, Math.round(safeBottom));
+    /* Le style Skylight (même document) lit les mêmes marges par ces variables. */
+    this.style.setProperty('--shf-sat', sat + 'px');
+    this.style.setProperty('--shf-sab', sab + 'px');
     const f = this._frame;
     if (f && f.isConnected) {
       try {

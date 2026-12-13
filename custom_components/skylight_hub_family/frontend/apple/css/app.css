@@ -2901,3 +2901,8 @@ body{overscroll-behavior:none}
 
 /* Dans Home Assistant : la page ne glisse jamais d'un bloc (seuls les contenus défilent). */
 html,body{overscroll-behavior:none}
+/* Barre de date de chaque vue : elle commence sous l'encoche (--sat, transmis par le panneau). Ses
+   règles téléphone fixaient un retrait de 10 px qui l'écrasait : en plein écran dans l'app Home
+   Assistant, la date passait sous l'heure de l'iPhone (13 déc. 2026). */
+.vh.top,.view.cal>.vh.top,.view.meals>.vh.top{padding-top:calc(var(--sat,0px) + 12px)!important}
+@media(max-width:700px){.vh.top,.view.cal>.vh.top,.view.meals>.vh.top{padding-top:calc(var(--sat,0px) + 10px)!important}}
