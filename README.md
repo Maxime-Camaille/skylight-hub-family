@@ -42,13 +42,16 @@ ou local selon vos intégrations).
 ## Mises à jour
 
 Une mise à jour remplace uniquement le code de l'intégration : le fichier
-`.storage/skylight_hub_family.data` n'est pas touché.
+`.storage/skylight_hub_family.data` n'est pas touché, vos données restent.
 
-**Exception, version 0.6.0** : cette version repart d'une application neuve
-(premier lancement et tutoriels), pour découvrir les deux thèmes comme un
-nouvel utilisateur. Les données d'avant sont **sauvegardées**, pas effacées :
-**Réglages → « Récupérer mes anciennes données »** les remet en place (les
-données créées entre-temps restent gardées à côté).
+## Repartir de zéro
+
+**Réglages → « Repartir de zéro »** (dans les deux thèmes) **efface toutes les
+données** de l'application (profils, tâches, routines, étoiles, récompenses,
+repas, réglages) ainsi que les calendriers locaux qu'elle a créés, puis rouvre
+l'accueil guidé et les tutoriels, comme une première installation. Les
+calendriers iCloud, Google et ceux qui existaient avant ne sont jamais touchés.
+L'action est définitive : une confirmation est demandée.
 
 ## Thèmes
 

@@ -473,7 +473,7 @@
   /* ------------------------------------------------------------ propre à Home Assistant
    * Météo de Home Assistant (plus aucun appel à internet), réglages de
    * l'intégration dans Plus (style, plein écran, calendriers, tutoriels,
-   * anciennes données) et tutoriels de première visite. */
+   * repartir de zéro) et tutoriels de première visite. */
   const FR_URL = `/skylight-static/firstrun.js${VER ? '?v=' + VER : ''}`;
   let FR = null;
   const firstrun = () => (FR ? Promise.resolve(FR) : import(FR_URL).then((m) => { FR = m; return m; }));
@@ -541,8 +541,8 @@
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
       ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
     </div><p class="gf">Le style Skylight affiche les mêmes données avec l’apparence d’origine. Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
-    ${cfg.has_backup ? `<section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="harestore"><b style="color:var(--blue,#007AFF)">Récupérer mes anciennes données</b></button></div>
-    <p class="gf">Avant la mise à jour 0.6, vos données ont été mises de côté pour repartir à neuf. Vous pouvez les retrouver : ce que vous avez créé depuis sera remplacé.</p></section>` : ''}`;
+    <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button></div>
+    <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
   }
 
   function calPage() {
@@ -605,7 +605,7 @@
       const t = e.target.closest && e.target.closest('[data-a^="ha"]');
       if (!t) return;
       const a = t.dataset.a;
-      if (!/^ha(theme|kiosk|tour|restore|cal|wx|menu)$/.test(a)) return;
+      if (!/^ha(theme|kiosk|tour|cal|wx|menu|fresh)$/.test(a)) return;
       e.stopPropagation(); e.preventDefault();
       try {
         if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
@@ -613,11 +613,11 @@
         else if (a === 'hakiosk') { const on = !(HA.cfg && HA.cfg.kiosk); await ws({ type: 'settings', kiosk: on }); HA.cfg.kiosk = on; if (window.SHF) SHF.refresh(); draw(); toast(on ? 'Plein écran activé' : 'Plein écran désactivé'); }
         else if (a === 'hamenu') { SHF.toggleMenu(); }
         else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
-        else if (a === 'harestore') {
+        else if (a === 'hafresh') {
           const m = await firstrun();
-          const ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas d’avant la mise à jour reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
+          const ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
           if (!ok) return;
-          await ws({ type: 'restore_backup' });
+          await ws({ type: 'fresh_start' });
           try { window.top.location.reload(); } catch (x) { location.reload(); }
         } else if (a === 'hacal') {
           const p = (HA.cfg.profiles || []).find((x) => x.id === t.dataset.p);

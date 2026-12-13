@@ -11,7 +11,6 @@ STATIC_PATH = "/skylight-static"
 FRONTEND_DIRNAME = "frontend"
 
 STORAGE_KEY = f"{DOMAIN}.data"
-# Nouveau départ de la v0.6 : les données d'avant sont mises de côté ici (une
-# fois), l'application repart vierge, et Réglages permet de les récupérer.
+# « Repartir de zéro » (Réglages) met les données de côté ici ; « Récupérer mes
+# anciennes données » les remet en place. Nom gardé pour les installations 0.6.0.
 BACKUP_KEY = f"{DOMAIN}.data.avant_0_6"
-FRESH_GEN = 6

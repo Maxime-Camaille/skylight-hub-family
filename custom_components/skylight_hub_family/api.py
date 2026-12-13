@@ -25,7 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import plan as plan_mod
-from .const import BACKUP_KEY, DOMAIN, FRESH_GEN, STORAGE_KEY, VERSION
+from .const import BACKUP_KEY, DOMAIN, STORAGE_KEY, VERSION
 
 _LOGGER = logging.getLogger(__name__)
 DATA = f"{DOMAIN}_store"
@@ -55,17 +55,6 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
     raw = await store.async_load() or {}
     backup: Store = Store(hass, 1, BACKUP_KEY)
     has_backup = bool(await backup.async_load())
-    fresh = False
-    if raw.get("fresh_gen") != FRESH_GEN:
-        # v0.6 : nouveau départ, comme une première installation. Les données
-        # d'avant sont gardées à part (jamais écrasées si une copie existe).
-        if raw.get("onboarding_done") or raw.get("lists"):
-            if not has_backup:
-                await backup.async_save(raw)
-                has_backup = True
-            _LOGGER.info("Skylight : nouveau départ v0.6, anciennes données mises de côté")
-        raw = {"fresh_gen": FRESH_GEN}
-        fresh = True
     data = {**DEFAULTS, **raw}
     for key in ("profiles", "lists", "meals", "stars"):
         data[key] = raw.get(key) or {}
@@ -73,7 +62,7 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
             data[key] = raw.get(key) or []
     holder = {"store": store, "data": data, "has_backup": has_backup}
     hass.data[DATA] = holder
-    changed = _ensure_routines(data) or fresh
+    changed = _ensure_routines(data)
     if _clean_meals(data):
         changed = True
     # Repas datés : conversion unique des repas rangés par jour de la semaine.
@@ -588,7 +577,7 @@ async def ws_cal_test(hass, connection, msg):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_restore_backup):
+    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_fresh_start):
         websocket_api.async_register_command(hass, cmd)
     for cmd in plan_mod.COMMANDS:
         websocket_api.async_register_command(hass, cmd)
@@ -980,30 +969,60 @@ async def ws_tour(hass, connection, msg):
     connection.send_result(msg["id"], {"ok": True, "tours": data.get("tours") or {}})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/restore_backup"})
+async def async_remove_created_calendars(hass, datas) -> None:
+    """Retire les calendriers locaux créés par l'application (`kc: "created"`).
+
+    Un calendrier qui existait avant (relié, pas créé) n'est jamais touché, ni
+    iCloud ni Google.
+    """
+    from homeassistant.helpers import entity_registry as er
+
+    created: list[str] = []
+    for raw in datas:
+        for item in ((raw or {}).get("lists") or {}).get("todo.profils") or []:
+            try:
+                meta = json.loads(item.get("description") or "{}") or {}
+            except (ValueError, AttributeError):
+                continue
+            if isinstance(meta, dict) and meta.get("kc") == "created":
+                cals = meta.get("kk") if isinstance(meta.get("kk"), list) else [meta.get("k")]
+                created += [c for c in cals[:1] if isinstance(c, str) and c.startswith("calendar.")]
+    reg = er.async_get(hass)
+    for ent in dict.fromkeys(created):
+        rec = reg.async_get(ent)
+        if rec and rec.platform == "local_calendar" and rec.config_entry_id:
+            try:
+                await hass.config_entries.async_remove(rec.config_entry_id)
+            except Exception:  # noqa: BLE001 — on continue
+                _LOGGER.warning("Skylight : calendrier %s non supprimé", ent)
+
+
+async def _old_stores(hass) -> list:
+    return [await Store(hass, 1, k).async_load() or {} for k in (BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6")]
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/fresh_start"})
 @websocket_api.require_admin
 @websocket_api.async_response
-async def ws_restore_backup(hass, connection, msg):
-    """Remet les données d'avant la v0.6 (copiées lors du nouveau départ).
+async def ws_fresh_start(hass, connection, msg):
+    """Repartir de zéro : tout est effacé, comme une première installation.
 
-    Les données actuelles sont gardées à leur tour à côté, pour pouvoir revenir.
+    Profils, tâches, routines, étoiles, récompenses, repas et réglages sont
+    supprimés, ainsi que les calendriers locaux créés par l'application. Les
+    calendriers qui existaient avant, iCloud et Google ne sont pas touchés.
     """
-    backup: Store = Store(hass, 1, BACKUP_KEY)
-    old = await backup.async_load()
-    if not old:
-        connection.send_error(msg["id"], "not_found", "Aucune sauvegarde à récupérer.")
-        return
     holder = hass.data[DATA]
-    await Store(hass, 1, f"{STORAGE_KEY}.apres_0_6").async_save(holder["data"])
-    data = {**DEFAULTS, **old, "fresh_gen": FRESH_GEN}
+    await async_remove_created_calendars(hass, [holder["data"], *await _old_stores(hass)])
+    for key in (BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6"):
+        await Store(hass, 1, key).async_remove()
+    data = json.loads(json.dumps(DEFAULTS))
     for key in ("lists", "meals", "stars"):
-        data[key] = old.get(key) or {}
-    data["profiles"] = old.get("profiles") or []
-    _ensure_routines(data)
-    _clean_meals(data)
-    plan_mod.migrate(data)
+        data[key] = {}
+    data["profiles"] = []
     holder["data"] = data
+    holder["has_backup"] = False
     await _save(hass)
+    _LOGGER.info("Skylight : repartir de zéro, toutes les données effacées")
     connection.send_result(msg["id"], {"ok": True, "config": payload(hass)})
 
 
