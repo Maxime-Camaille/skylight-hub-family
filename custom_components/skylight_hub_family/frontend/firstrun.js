@@ -538,6 +538,24 @@ const TOURS = {
 };
 export const TOUR_VIEWS = Object.keys(TOURS);
 
+/* Les symboles sont des images (masques CSS) chargées à la demande : sans préchargement, les
+ * icônes d'une fiche apparaissaient l'une après l'autre. On les charge en avance, et une fiche
+ * attend les siennes (au plus 700 ms) avant de s'afficher. */
+const SYM_READY = {};
+function preloadSyms(names) {
+  return Promise.all(names.map((n) => {
+    if (!SYM_READY[n]) {
+      const im = new Image();
+      im.src = SF(n);
+      SYM_READY[n] = (im.decode ? im.decode() : new Promise((r) => { im.onload = im.onerror = r; })).catch(() => {});
+    }
+    return SYM_READY[n];
+  }));
+}
+setTimeout(() => {
+  try { preloadSyms([...new Set(Object.values(TOURS).flatMap((t) => t[2].map((r) => r[0])))]); } catch (e) { /* ignore */ }
+}, 1200);
+
 /* Montre la fiche de la vue si elle n'a pas encore été vue.
  *   host : élément auquel accrocher la fiche (document.body dans l'app Apple,
  *          la racine fantôme du panneau dans le thème Skylight)
@@ -549,6 +567,7 @@ export function showTour(host, opts) {
   const seen = opts.tours || {};
   if (seen[opts.key]) return false;
   if (host.querySelector && host.querySelector('.shf-tour')) return false;
+  if (host.__shfTourWait) return false;
   ensureFont();
   seen[opts.key] = 1;
   const el = document.createElement('div');
@@ -558,7 +577,6 @@ export function showTour(host, opts) {
   sr.innerHTML = `<style>${CSS}</style><div class="fr"><div class="tw" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sh-mask"></div><div class="sh"><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1>${feats(list)}
     <div class="foot"><button class="btn" data-ok>Continuer</button></div></div></div></div>`;
-  host.appendChild(el);
   const done = () => {
     const tw = sr.querySelector('.tw');
     tw.classList.add('out');
@@ -567,9 +585,14 @@ export function showTour(host, opts) {
     try { if (opts.callWS) opts.callWS({ type: 'skylight_hub_family/tour', key: opts.key }); } catch (e) { /* ignore */ }
   };
   const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); done(); } };
-  document.addEventListener('keydown', onKey, true);
   sr.querySelector('[data-ok]').onclick = done;
-  setTimeout(() => { try { sr.querySelector('[data-ok]').focus(); } catch (e) { /* ignore */ } }, 50);
+  host.__shfTourWait = true;
+  Promise.race([preloadSyms(list.map((r) => r[0])), new Promise((r) => setTimeout(r, 700))]).then(() => {
+    host.__shfTourWait = false;
+    host.appendChild(el);
+    document.addEventListener('keydown', onKey, true);
+    setTimeout(() => { try { sr.querySelector('[data-ok]').focus(); } catch (e) { /* ignore */ } }, 50);
+  });
   return true;
 }
 
