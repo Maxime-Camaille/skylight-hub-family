@@ -117,7 +117,7 @@ a.tk-stars{text-decoration:none}
 .cel-u{display:block;margin:10px auto 0;min-height:44px;padding:0 20px;border-radius:999px;background:none;color:#fff;font:inherit;font-size:1rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;opacity:.9}
 @media(prefers-color-scheme:dark){.gs-v strong.pos{color:#30D158}.gs-v strong.neg{color:#FF6961}}
 @media(prefers-contrast:more){.rwc{box-shadow:inset 0 0 0 1.5px var(--k)}.rwc-bar{box-shadow:inset 0 0 0 1px var(--ink)}}
-@media(max-width:820px){.view.rwv{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}.rwv .vh .btn{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}.rwv .vh .btn span{display:none}}
+@media(max-width:820px){.view.rwv{padding-bottom:calc(88px + var(--sab,env(safe-area-inset-bottom,0px)))!important}.rwv .vh .btn{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}.rwv .vh .btn span{display:none}}
 .small-btn{min-height:44px;padding:0 16px;border-radius:999px;background:var(--blueb);color:var(--blue);font-size:0.9375rem;font-weight:700;white-space:nowrap}.small-btn:disabled{background:var(--fill);color:var(--ink2)}
 /* repas */
 /* ===== tâches (structure Skylight, DA Apple) ===== */
@@ -220,7 +220,7 @@ a.tk-stars{text-decoration:none}
 @media(prefers-reduced-motion:reduce){.tk-rings .arc.mv{animation:none}.tk-rt .tk-em{transition:none}}
 @media(max-width:1180px){.tk-sum span{display:none}}
 @media(max-width:820px){
- .view.tk{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+ .view.tk{padding-bottom:calc(88px + var(--sab,env(safe-area-inset-bottom,0px)))!important}
  .tk .vh{flex-wrap:nowrap}.tk .vh>div:first-child{flex:1;min-width:0}.tk .vh .kick{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .tk-sum{margin:0;padding:5px 12px 5px 5px;gap:8px;flex:none}.tk-sum b{font-size:1rem}.tk-sum .tk-rings{width:44px;height:44px}
  .tk .vh .btn{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;flex:none}.tk .vh .btn span{display:none}
@@ -657,7 +657,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.
 .sp{position:fixed;z-index:31;left:50%;top:88px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100% - 120px);overflow:auto;background:var(--card);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:f .2s}
 .sp .in{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:56px;border-bottom:1px solid var(--line)}.sp input{flex:1;border:0;background:none;outline:0;font-size:1.1875rem;min-width:0}
 .sp .rs{padding:6px 8px 10px}.sp .rs button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 8px;border-radius:12px}@media(hover:hover){.sp .rs button:hover{background:var(--fill)}}.sp .rs small{color:var(--ink2);font-size:0.875rem;margin-left:auto;white-space:nowrap}
-.tt{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px 0 20px;border-radius:999px;font-size:0.9375rem;font-weight:600;color:var(--ink);z-index:40;animation:f .2s;white-space:nowrap}.tt:not(:has(button)){padding-right:20px}.tt button{min-height:40px;padding:0 14px;border-radius:999px;color:var(--blue);font-weight:700}@media(hover:hover){.tt button:hover{background:var(--fill)}}
+.tt{position:fixed;left:50%;bottom:calc(24px + var(--sab,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px 0 20px;border-radius:999px;font-size:0.9375rem;font-weight:600;color:var(--ink);z-index:40;animation:f .2s;white-space:nowrap}.tt:not(:has(button)){padding-right:20px}.tt button{min-height:40px;padding:0 14px;border-radius:999px;color:var(--blue);font-weight:700}@media(hover:hover){.tt button:hover{background:var(--fill)}}
 @media(max-height:780px){.nav:has(.calside) .nfoot{display:none}}@media(max-height:520px){.nfoot{display:none}}@keyframes f{from{opacity:0}to{opacity:1}}@keyframes fo{to{opacity:0}}@keyframes shinm{from{transform:translateX(-50%) translateY(105%)}}@keyframes shoutm{to{transform:translateX(-50%) translateY(105%)}}@keyframes popin{from{opacity:0;transform:scale(.86)}}@keyframes popout{to{opacity:0;transform:scale(.72)}}@keyframes shin{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}}@keyframes shout{to{opacity:0;transform:translate(-50%,-48%) scale(.96)}}@keyframes spin{from{opacity:0;transform:translateX(-50%) translateY(-10px) scale(.97)}}@keyframes spout{to{opacity:0;transform:translateX(-50%) scale(.97)}}#ov.out .scrim{animation:fo .2s ease forwards}#ov.out .pop{animation:popout .22s cubic-bezier(.4,0,.9,.5) forwards}#ov.out .sh{animation:shout .2s ease forwards}#ov.out .sp{animation:spout .18s ease forwards}.sp{animation:spin .34s cubic-bezier(.32,.72,0,1)}button,.nav3 button{transition:transform .25s cubic-bezier(.34,1.56,.64,1),background-color .2s,color .2s,box-shadow .2s}button:active{transform:scale(.95)}.ni{transition:background-color .25s,color .25s}.chips button>.av{transition:box-shadow .3s,filter .3s,opacity .3s}::view-transition-old(calbody){animation:.2s ease both fo}::view-transition-new(calbody){animation:.34s cubic-bezier(.32,.72,0,1) both vtin}html[data-vt=next]::view-transition-new(calbody){animation-name:vtnext}html[data-vt=prev]::view-transition-new(calbody){animation-name:vtprev}@keyframes vtin{from{opacity:0;transform:scale(.985)}}@keyframes vtnext{from{opacity:0;transform:translateX(36px)}}@keyframes vtprev{from{opacity:0;transform:translateX(-36px)}}#sc,.mg{view-transition-name:calbody}::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ===== Liquid Glass : uniquement la couche fonctionnelle (navigation, commandes, présentations) =====
    Jamais sur le contenu (cartes, évènements, repas). Rien en verre posé sur du verre : dedans, des remplissages. */
@@ -678,15 +678,15 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.
 @media(min-width:1101px){.calside:not(.tkside){display:flex}}@media(min-width:1360px){.calside{display:flex}}
 @media(max-width:1100px){.nav{width:88px;padding:14px 8px;align-items:center}.brand{font-size:0;height:8px}.srch{width:48px;padding:0;justify-content:center}.srch span{display:none}.ni{flex-direction:column;justify-content:center;gap:2px;width:72px;min-height:56px;padding:4px 0;font-size:0.6875rem;font-weight:600}.nfoot{display:none}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.cols2{grid-template-columns:1fr}}
 @media(max-width:820px){
- .nav{display:none}.pane{padding-bottom:0}.view{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}.view.cal{padding:0!important}.cal .main{border-radius:0!important;box-shadow:none}.cal .sc{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}.appbar.r-cal{display:none}.abs{display:flex!important}
- .tabs{display:flex;position:fixed;left:12px;right:82px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:15;box-shadow:var(--lgb),0 10px 30px rgba(0,0,0,.12);border-radius:999px;padding:4px}.tsrch{display:flex;position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:15;width:62px;height:62px;border-radius:50%;align-items:center;justify-content:center;color:var(--ink);box-shadow:var(--lgb),0 10px 30px rgba(0,0,0,.12)}.tt{bottom:calc(84px + env(safe-area-inset-bottom,0px))}.dy .dlg{display:inline}.dy .dsh{display:none}
+ .nav{display:none}.pane{padding-bottom:0}.view{padding-bottom:calc(96px + var(--sab,env(safe-area-inset-bottom,0px)))!important}.view.cal{padding:0!important}.cal .main{border-radius:0!important;box-shadow:none}.cal .sc{padding-bottom:calc(80px + var(--sab,env(safe-area-inset-bottom,0px)))}.appbar.r-cal{display:none}.abs{display:flex!important}
+ .tabs{display:flex;position:fixed;left:12px;right:82px;bottom:calc(10px + var(--sab,env(safe-area-inset-bottom,0px)));z-index:15;box-shadow:var(--lgb),0 10px 30px rgba(0,0,0,.12);border-radius:999px;padding:4px}.tsrch{display:flex;position:fixed;right:12px;bottom:calc(10px + var(--sab,env(safe-area-inset-bottom,0px)));z-index:15;width:62px;height:62px;border-radius:50%;align-items:center;justify-content:center;color:var(--ink);box-shadow:var(--lgb),0 10px 30px rgba(0,0,0,.12)}.tt{bottom:calc(84px + var(--sab,env(safe-area-inset-bottom,0px)))}.dy .dlg{display:inline}.dy .dsh{display:none}
  .tabs .ni{flex:1;flex-direction:column;justify-content:center;gap:1px;min-height:54px;padding:2px 0;font-size:0.6562rem;font-weight:600;border-radius:999px;min-width:0;color:var(--ink)}.tabs .ni.on{background:var(--blueb);color:var(--blue)}
- .view{padding:0 12px 20px}.appbar{padding:max(10px,env(safe-area-inset-top)) 16px 0;min-height:48px}.appbar>b{font-size:1.125rem}.abd{display:none}.vh{padding:max(14px,env(safe-area-inset-top)) 4px 10px}.vh h1{font-size:1.875rem}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pc{min-height:150px;padding:12px}.pc .nm{font-size:1.25rem}
+ .view{padding:0 12px 20px}.appbar{padding:max(10px,var(--sat,env(safe-area-inset-top,0px))) 16px 0;min-height:48px}.appbar>b{font-size:1.125rem}.abd{display:none}.vh{padding:max(14px,var(--sat,env(safe-area-inset-top,0px))) 4px 10px}.vh h1{font-size:1.875rem}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pc{min-height:150px;padding:12px}.pc .nm{font-size:1.25rem}
  .mtop{grid-template-columns:1fr;gap:12px}.mhero{min-height:0;padding:20px}.mhero h2{font-size:1.75rem}.msum{min-height:0;padding:20px}.msum-n{font-size:3rem}.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mt{min-height:112px}.mdl{display:inline}.mds{display:none}.mt-h em{display:inline}
  .tb{display:flex;flex-wrap:wrap;padding:8px 8px 8px 16px}.tb h1{font-size:1.3125rem;order:1;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb h1 span{display:none}.tbr{order:2;gap:8px}.nav3 button{padding:0 7px;font-size:0.875rem}.tb{gap:0 8px}.tb .seg{order:4;flex:1;min-width:0}.tb .seg button{flex:1;padding:0 4px}.tb .flt{order:5}
  .hmr{padding-left:40px}.pill{padding:0 8px;font-size:0.875rem}.seg button{padding:0 8px;font-size:0.875rem}.hd{padding-left:40px}.wk7{padding:6px 8px}.wk7 button{gap:3px}.cols{left:40px}.hr span{width:34px}.nowl i{left:40px}.nowl span{right:calc(100% - 39px);padding:0 3px;font-size:0.625rem;letter-spacing:-.02em}.nowl i{left:40px}.hr i{left:40px}
  .mcell .chp,.mcell .more{display:none}.mcell .dots{display:flex}.mcell{align-items:center}.mcell .n{align-self:center}
- .sh{animation-name:shinm}#ov.out .sh{animation-name:shoutm}.pop{left:8px!important;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));top:auto!important;width:auto}.sh{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-height:calc(100% - 40px)}.sp{top:max(12px,env(safe-area-inset-top))}}
+ .sh{animation-name:shinm}#ov.out .sh{animation-name:shoutm}.pop{left:8px!important;right:8px;bottom:calc(84px + var(--sab,env(safe-area-inset-bottom,0px)));top:auto!important;width:auto}.sh{top:auto;bottom:calc(8px + var(--sab,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);max-height:calc(100% - 40px)}.sp{top:max(12px,var(--sat,env(safe-area-inset-top,0px)))}}
 @media(max-width:1240px) and (min-width:821px){.tb h1 span{display:none}.tb .seg button{padding:0 14px}}
 
 /* repas : toutes les cases d'une même rangée (midi, soir…) ont la même hauteur.
@@ -816,7 +816,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.
 .ask button{display:block;width:100%;min-height:50px;margin-top:8px;padding:0 14px;border-radius:999px;background:var(--fill);font-size:1.0625rem;font-weight:600;color:var(--blue)}
 .ask button.red{color:var(--redt)}.ask .cn{background:none;font-weight:400;color:var(--ink)}
 /* Bannière d'alerte : verre (couche fonctionnelle), en haut, au-dessus de tout, veille comprise */
-#alb{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:900;width:min(480px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#alb{position:fixed;top:calc(12px + var(--sat,env(safe-area-inset-top,0px)));left:50%;transform:translateX(-50%);z-index:900;width:min(480px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .alb{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:6px;border-radius:28px;background:linear-gradient(180deg,var(--lgs),transparent 60%) var(--lg);-webkit-backdrop-filter:var(--lgf);backdrop-filter:var(--lgf);box-shadow:var(--lgb),0 16px 44px rgba(0,0,0,.2);animation:albin .5s cubic-bezier(.32,.72,0,1)}
 .alb.out{animation:albout .25s ease forwards}
 .alb-m{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border-radius:22px;text-align:left;color:var(--ink)}
@@ -1068,8 +1068,8 @@ button.wa-d:active .wa-n,button.wa-d.prs .wa-n{transform:scale(.88)}
    Capsule en verre de 64 px, icône 25 px au-dessus d'un libellé de 10 px (taille des onglets d'iOS), onglet actif :
    pastille-lentille pleine largeur (remplissage, pas de verre sur verre) + icône et libellé en accent. Loupe séparée, même hauteur. */
 @media(max-width:820px){
- .tabs{left:12px;right:84px;height:64px;padding:4px;gap:0;align-items:stretch;bottom:calc(8px + env(safe-area-inset-bottom,0px));box-shadow:var(--lgb),0 12px 34px rgba(0,0,0,.14)}
- .tsrch{width:64px;height:64px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));box-shadow:var(--lgb),0 12px 34px rgba(0,0,0,.14)}
+ .tabs{left:12px;right:84px;height:64px;padding:4px;gap:0;align-items:stretch;bottom:calc(8px + var(--sab,env(safe-area-inset-bottom,0px)));box-shadow:var(--lgb),0 12px 34px rgba(0,0,0,.14)}
+ .tsrch{width:64px;height:64px;right:12px;bottom:calc(8px + var(--sab,env(safe-area-inset-bottom,0px)));box-shadow:var(--lgb),0 12px 34px rgba(0,0,0,.14)}
  .tsrch .ic{width:24px!important;height:24px!important}
  .tabs .ni{flex:1 1 0;min-width:0;min-height:0;height:auto;margin:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 1px;border-radius:999px;font-size:0.625rem;font-weight:500;letter-spacing:-.005em;line-height:12px;color:var(--ink);background:transparent;transition:background-color .3s,color .3s,transform .2s cubic-bezier(.34,1.56,.64,1)}
  .tabs .ni .ic{width:25px!important;height:25px!important}
@@ -1087,7 +1087,7 @@ button.wa-d:active .wa-n,button.wa-d.prs .wa-n{transform:scale(.88)}
  .view.tk{padding-bottom:0!important}
  .tk-lanes{padding-bottom:0;min-height:0}
  .tk-lane{height:calc(100% + 40px)}
- .tk-bd{padding-bottom:calc(40px + 88px + env(safe-area-inset-bottom,0px))}
+ .tk-bd{padding-bottom:calc(40px + 88px + var(--sab,env(safe-area-inset-bottom,0px)))}
 }
 @media(max-width:820px){.tabs .ni{flex:1 1 auto;padding:0 4px}.tabs .ni>span{overflow:visible}}
 @media(max-width:820px){.tabs .ni{flex:1 0 auto;min-width:max-content;padding:0 2px}.tabs .ni>span{max-width:none}}
@@ -2128,7 +2128,7 @@ a.h2w,button.h2w{transition:transform .2s cubic-bezier(.3,0,.2,1)}a.h2w:active{t
 /* ===== Plus (Réglages) façon iOS / iPadOS 26 (10 déc. 2026, l'utilisateur : « ça fait encore très apparence vieux iOS, sans parler du logo coupé ») =====
    Listes groupées SANS ombre portée (iOS n'en met pas), coins 26 px, lignes de 52 px, séparateurs qui commencent au texte (pas sous l'icône),
    une seule colonne CENTRÉE de 720 px (les listes étaient calées à gauche et le pied centré sur toute la page), pied jamais coupé (marge basse). */
-.plus{max-width:720px;margin-inline:auto;width:100%;padding-bottom:max(48px,env(safe-area-inset-bottom))}
+.plus{max-width:720px;margin-inline:auto;width:100%;padding-bottom:max(48px,var(--sab,env(safe-area-inset-bottom,0px)))}
 .plus>section{max-width:none}
 .plus .card.lst{box-shadow:none;border-radius:26px;padding:0 0 0 16px!important;background:var(--card);overflow:hidden}
 .plus .row{min-height:52px;border-top:0;position:relative;font-size:1.0625rem}
@@ -2455,7 +2455,7 @@ button.tk-sum{font:inherit;color:inherit;text-align:left;cursor:pointer}
 @media(max-width:820px){
  .view.tk>.vh .vh-a{width:100%;flex:1 1 100%;justify-content:space-between;gap:8px}
  .view.tk>.vh .vh-a>.tk-sum{margin-right:auto}
- .view.tk>.tk-lanes,.tkg .view.tk>.tk-lanes,.view.tk.tkg>.tk-lanes{grid-auto-columns:calc(100% - 40px)!important;gap:12px!important;scroll-snap-type:x mandatory;scroll-padding:0 12px;margin:0 -12px!important;padding:12px 12px calc(92px + env(safe-area-inset-bottom,0px))!important;min-height:0}
+ .view.tk>.tk-lanes,.tkg .view.tk>.tk-lanes,.view.tk.tkg>.tk-lanes{grid-auto-columns:calc(100% - 40px)!important;gap:12px!important;scroll-snap-type:x mandatory;scroll-padding:0 12px;margin:0 -12px!important;padding:12px 12px calc(92px + var(--sab,env(safe-area-inset-bottom,0px)))!important;min-height:0}
  .view.tk>.tk-lanes>.tk-lane{scroll-snap-align:start;height:100%}}
 @media(max-width:820px){.rwv>.vh .btn.sec span{display:inline}.rwv>.vh .btn.sec{width:auto;padding:0 16px 0 14px;gap:6px}}
 /* Recherche (11 déc. 2026, « un rectangle gris clair autour du R, et la fenêtre clignote un peu ») :
@@ -2623,16 +2623,16 @@ button.tk-sum{font:inherit;color:inherit;text-align:left;cursor:pointer}
  .view.meals{display:flex;flex-direction:column}
  .meals>.mwrap,.meals .mtop+*{min-height:0}
  .meals .mweek{flex:1 1 auto;min-height:0;display:flex!important;flex-direction:column}
- .meals .mgrid{flex:1 1 auto;min-height:0;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+ .meals .mgrid{flex:1 1 auto;min-height:0;padding-bottom:calc(96px + var(--sab,env(safe-area-inset-bottom,0px)))!important}
  .meals .mcol>.mt{flex:1 1 0!important;min-height:112px!important;max-height:240px}}
 @media(max-width:820px){.meals .mgrid{padding-bottom:16px!important}}
 /* ===== Tâches et Récompenses téléphone : les colonnes vont jusqu'en bas et passent SOUS la barre d'onglets en verre (11 déc. 2026,
    « pourquoi faire une barre en verre transparent si tu arrêtes toute l'interface au-dessus ») : la marge réservée à la barre passe
    à l'intérieur de chaque colonne, pour que la dernière carte puisse remonter au-dessus de la barre en faisant défiler. */
 @media(max-width:820px){
- .view.tk>.tk-lanes,.tkg .view.tk>.tk-lanes,.view.tk.tkg>.tk-lanes{padding-bottom:0!important;margin-bottom:calc(-1 * env(safe-area-inset-bottom,0px))!important}
+ .view.tk>.tk-lanes,.tkg .view.tk>.tk-lanes,.view.tk.tkg>.tk-lanes{padding-bottom:0!important;margin-bottom:calc(-1 * var(--sab,env(safe-area-inset-bottom,0px)))!important}
  .view.tk .tk-lane{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
- .view.tk .tk-bd{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:104px}
+ .view.tk .tk-bd{padding-bottom:calc(104px + var(--sab,env(safe-area-inset-bottom,0px)))!important;scroll-padding-bottom:104px}
  .view.tk{padding-bottom:0!important}}
 /* Menu « Plus » (11 déc. 2026, « chez Apple c'est d'abord les icônes puis le texte, et elles sont toutes petites ») :
    comme les menus d'iOS 26, symbole en tête, à la taille du texte (22 px dans une colonne de 28 px), libellé aligné après ;
@@ -2649,8 +2649,8 @@ button.tk-sum{font:inherit;color:inherit;text-align:left;cursor:pointer}
    de réfraction ::before/::after qui laissaient deviner les couleurs de la page derrière les champs. */
 @media(max-width:820px){
  #ov .sh{left:0!important;right:0!important;width:100%!important;max-width:none!important;top:auto!important;bottom:0!important;transform:none!important;
-  max-height:calc(100% - max(env(safe-area-inset-top,0px),20px) - 10px)!important;border-radius:38px 38px 0 0!important;
-  padding-bottom:env(safe-area-inset-bottom,0px);animation-name:shinp!important;
+  max-height:calc(100% - max(var(--sat,env(safe-area-inset-top,0px)),20px) - 10px)!important;border-radius:38px 38px 0 0!important;
+  padding-bottom:var(--sab,env(safe-area-inset-bottom,0px));animation-name:shinp!important;
   background:rgba(242,242,247,.94)!important;-webkit-backdrop-filter:blur(30px) saturate(180%)!important;backdrop-filter:blur(30px) saturate(180%)!important;
   box-shadow:0 -1px 0 rgba(255,255,255,.6),0 -10px 40px rgba(0,0,0,.18)!important;isolation:auto!important}
  #ov .sh::before,#ov .sh::after{display:none!important;content:none!important}
@@ -2721,8 +2721,8 @@ button.tk-sum{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .fl label>.pkb::after{content:"";position:absolute;left:0;right:0;top:-3px;bottom:-3px}
 .fl .fsel select{min-height:38px;height:38px}
 @media(max-width:820px){
- #ov .sh:has(>.fl),#ov .sh:has(.fl){height:calc(100% - max(env(safe-area-inset-top),20px) - 10px)!important;max-height:none!important;display:flex;flex-direction:column}
- #ov .sh:has(.fl)>.fl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:max(env(safe-area-inset-bottom),20px)}
+ #ov .sh:has(>.fl),#ov .sh:has(.fl){height:calc(100% - max(var(--sat,env(safe-area-inset-top,0px)),20px) - 10px)!important;max-height:none!important;display:flex;flex-direction:column}
+ #ov .sh:has(.fl)>.fl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:max(var(--sab,env(safe-area-inset-bottom,0px)),20px)}
  #ov .sh:has(.fl)>.fl::-webkit-scrollbar{display:none}
  .fl .who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
  .fl .who button{flex-direction:column;justify-content:flex-start;gap:6px;min-height:0;padding:4px 0 6px!important;border-radius:16px;background:none!important;box-shadow:none!important;font-size:0.8125rem;font-weight:500;color:var(--ink2);text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2877,24 +2877,27 @@ body{overscroll-behavior:none}
    bas de la fenêtre de Claude) au lieu d'être coupé net. */
 @media(max-width:820px){
  #ov .sh .tf-b,#ov .sh:has(.fl)>.fl{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 12px,#000 calc(100% - 36px),transparent)}
- #ov .sh .tf-b{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+ #ov .sh .tf-b{padding-bottom:calc(44px + var(--sab,env(safe-area-inset-bottom,0px)))}
 }
 /* Tâches et Récompenses sur téléphone : la colonne est une carte entière (12 déc. 2026, « pourquoi la colonne dépasse de l'écran »).
    Elle passe toujours SOUS la barre d'onglets en verre, mais s'arrête au même niveau que le bas de la barre (8 px du bord + zone
    de sécurité), avec ses coins du bas arrondis comme ceux du haut. Avant, elle filait jusqu'au bord de l'écran, coins carrés. */
 @media(max-width:820px){
- #pane .view.tk>.tk-lanes,.tkg #pane .view.tk>.tk-lanes,#pane .view.tk.tkg>.tk-lanes{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;margin-bottom:0!important}
+ #pane .view.tk>.tk-lanes,.tkg #pane .view.tk>.tk-lanes,#pane .view.tk.tkg>.tk-lanes{padding-bottom:calc(8px + var(--sab,env(safe-area-inset-bottom,0px)))!important;margin-bottom:0!important}
  #pane .view.tk .tk-lane{border-bottom-left-radius:34px!important;border-bottom-right-radius:34px!important}
 }
 /* Colonnes du téléphone : même marge en bas qu'en haut (12 px du bord de l’écran sur iPhone ; sans zone de sécurité, jamais au-dessus du bas de la barre) — elles descendent
    sous la barre d'onglets au lieu de s'arrêter pile à son bas (12 déc. 2026). */
-@media(max-width:820px){#pane .view.tk>.tk-lanes,.tkg #pane .view.tk>.tk-lanes,#pane .view.tk.tkg>.tk-lanes{padding-bottom:min(12px,calc(8px + env(safe-area-inset-bottom,0px)))!important}}
+@media(max-width:820px){#pane .view.tk>.tk-lanes,.tkg #pane .view.tk>.tk-lanes,#pane .view.tk.tkg>.tk-lanes{padding-bottom:min(12px,calc(8px + var(--sab,env(safe-area-inset-bottom,0px))))!important}}
 /* Récompenses sur téléphone : comme Tâches, le bas de chaque colonne garde la place de la barre d'onglets (12 déc. 2026, « je peux
    pas faire défiler pour voir ce qu'il y a caché derrière la barre »). Avant : 16 px seulement, les derniers échanges restaient dessous. */
-@media(max-width:820px){#pane .view.tk .rwl-b{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:104px}}
+@media(max-width:820px){#pane .view.tk .rwl-b{padding-bottom:calc(104px + var(--sab,env(safe-area-inset-bottom,0px)))!important;scroll-padding-bottom:104px}}
 
 /* Avatar sans photo : initiale blanche sur la couleur de la personne */
 .av .avi,.prf-big .avi{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--c,#8E8E93);color:#fff;font-weight:600;font-size:calc(1em + 2px);line-height:1}
 .av:has(>.avi){container-type:inline-size}
 .av .avi{font-size:44cqw}
 .prf-big .avi{font-size:40px}
+
+/* Dans Home Assistant : la page ne glisse jamais d'un bloc (seuls les contenus défilent). */
+html,body{overscroll-behavior:none}
