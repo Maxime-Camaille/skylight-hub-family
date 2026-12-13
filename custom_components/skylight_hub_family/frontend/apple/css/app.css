@@ -2906,3 +2906,6 @@ html,body{overscroll-behavior:none}
    Assistant, la date passait sous l'heure de l'iPhone (13 déc. 2026). */
 .vh.top,.view.cal>.vh.top,.view.meals>.vh.top{padding-top:calc(var(--sat,0px) + 12px)!important}
 @media(max-width:700px){.vh.top,.view.cal>.vh.top,.view.meals>.vh.top{padding-top:calc(var(--sat,0px) + 10px)!important}}
+/* Participants de la fiche évènement : l'anneau de la personne choisie déborde de son bouton, qui
+   coupait tout ce qui dépasse (règle générale des boutons) : le haut de l'anneau était tranché. */
+.fl .who button{overflow:visible!important}
