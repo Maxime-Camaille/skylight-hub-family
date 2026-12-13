@@ -46,10 +46,12 @@ Une mise à jour remplace uniquement le code de l'intégration : le fichier
 
 ## Repartir de zéro
 
-**Réglages → « Repartir de zéro »** (dans les deux thèmes) rend l'application
-neuve : accueil guidé et tutoriels. Les profils, tâches, étoiles et repas sont
-**mis de côté**, pas effacés : **« Récupérer mes anciennes données »** les
-remet en place. Les calendriers ne sont pas touchés.
+**Réglages → « Repartir de zéro »** (dans les deux thèmes) **efface toutes les
+données** de l'application (profils, tâches, routines, étoiles, récompenses,
+repas, réglages) ainsi que les calendriers locaux qu'elle a créés, puis rouvre
+l'accueil guidé et les tutoriels, comme une première installation. Les
+calendriers iCloud, Google et ceux qui existaient avant ne sont jamais touchés.
+L'action est définitive : une confirmation est demandée.
 
 ## Thèmes
 

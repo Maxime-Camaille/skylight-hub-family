@@ -95,39 +95,15 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     Sans ça, la famille, les repas et les étoiles restaient sur le disque après
     une désinstallation.
     """
-    import json
-
-    from homeassistant.helpers import entity_registry as er
     from homeassistant.helpers.storage import Store
 
     from .const import BACKUP_KEY, STORAGE_KEY
 
     store = Store(hass, 1, STORAGE_KEY)
-    # Calendriers locaux créés par l'onboarding (`kc: "created"`) : ils
-    # n'existaient que pour l'app, on les retire. Un calendrier qui existait
-    # avant (relié, pas créé) n'est jamais touché, ni iCloud ni Google. On
-    # regarde aussi les données mises de côté (nouveau départ 0.6).
-    items: list = []
-    for key in (STORAGE_KEY, BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6"):
-        raw = await Store(hass, 1, key).async_load() or {}
-        items += list(((raw.get("lists") or {}).get("todo.profils") or []))
-    created: list[str] = []
-    for item in items:
-        try:
-            meta = json.loads(item.get("description") or "{}") or {}
-        except ValueError:
-            continue
-        if isinstance(meta, dict) and meta.get("kc") == "created":
-            cals = meta.get("kk") if isinstance(meta.get("kk"), list) else [meta.get("k")]
-            created += [c for c in cals[:1] if isinstance(c, str) and c.startswith("calendar.")]
-    reg = er.async_get(hass)
-    for ent in dict.fromkeys(created):
-        rec = reg.async_get(ent)
-        if rec and rec.platform == "local_calendar" and rec.config_entry_id:
-            try:
-                await hass.config_entries.async_remove(rec.config_entry_id)
-            except Exception:  # noqa: BLE001 — on continue la désinstallation
-                _LOGGER.warning("Skylight : calendrier %s non supprimé", ent)
+    # Calendriers locaux créés par l'application : ils n'existaient que pour
+    # elle, on les retire. Ceux qui existaient avant ne sont jamais touchés.
+    datas = [await Store(hass, 1, k).async_load() or {} for k in (STORAGE_KEY, BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6")]
+    await api.async_remove_created_calendars(hass, datas)
     await store.async_remove()
     for key in (BACKUP_KEY, f"{STORAGE_KEY}.apres_0_6"):
         await Store(hass, 1, key).async_remove()
