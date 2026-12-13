@@ -2,7 +2,7 @@
 
 DOMAIN = "skylight_hub_family"
 NAME = "Skylight Hub Family"
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 
 PANEL_URL = "skylight"
 PANEL_TITLE = "Skylight Hub Family"
@@ -11,6 +11,6 @@ STATIC_PATH = "/skylight-static"
 FRONTEND_DIRNAME = "frontend"
 
 STORAGE_KEY = f"{DOMAIN}.data"
-# « Repartir de zéro » (Réglages) met les données de côté ici ; « Récupérer mes
-# anciennes données » les remet en place. Nom gardé pour les installations 0.6.0.
+# Ancienne copie de côté (versions de test 0.6.0) : plus créée, seulement
+# nettoyée à la désinstallation et par « Repartir de zéro ».
 BACKUP_KEY = f"{DOMAIN}.data.avant_0_6"
