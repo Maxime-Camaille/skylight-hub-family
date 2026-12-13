@@ -468,7 +468,8 @@ export function mountOnboarding(root, ctx) {
         keep: false,
       });
       if (res && res.ok === false) throw new Error("l'installation a renvoyé une erreur");
-      await ctx.hass().callWS({ type: 'skylight_hub_family/settings', theme: st.look });
+      // L'app reste en plein écran après l'accueil guidé (réglable ensuite).
+      await ctx.hass().callWS({ type: 'skylight_hub_family/settings', theme: st.look, kiosk: true });
       st.busy = false;
       go(5);
     } catch (e) {
