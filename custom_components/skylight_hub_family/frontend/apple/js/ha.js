@@ -539,8 +539,7 @@
       <a class="row" href="#/more/style">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</a>
       <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
-      ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
-    </div><p class="gf">Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
+    </div><p class="gf">Le plein écran masque la barre et le menu de Home Assistant, pour une tablette au mur.</p></section>
     <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button></div>
     <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
   }

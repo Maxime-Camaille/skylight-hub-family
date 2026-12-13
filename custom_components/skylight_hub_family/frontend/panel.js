@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.7';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.8';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.8';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.7';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.8';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -38,6 +38,24 @@ const OB_COLORS = [
   '#2E9E63', '#A8D46A', '#4FC3D0', '#0F5F6E', '#4677A8', '#8E5BD9', '#D9548C',
   '#C2185B', '#C22F2F', '#E0622A', '#7A4B2A', '#A9762F', '#F5A623', '#2B3038',
 ];
+
+/* Barre de Home Assistant, montrée quand le plein écran est désactivé sur un écran étroit
+ * (téléphone) : c'est la barre que chaque page de HA affiche sur téléphone, avec son
+ * bouton ☰ qui ouvre le menu de HA. En plein écran, elle disparaît. */
+const HABAR_CSS = `.habar{display:none;box-sizing:border-box;flex:0 0 auto;height:calc(56px + var(--shf-bt,0px));
+  padding:var(--shf-bt,0px) 4px 0;align-items:center;
+  background:var(--app-header-background-color,var(--primary-color,#03a9f4));color:var(--app-header-text-color,#fff);
+  border-bottom:var(--app-header-border-bottom,none);font-family:var(--ha-font-family-body,Roboto,system-ui,sans-serif)}
+:host(.shf-bar) .habar{display:flex}
+.habar button{flex:0 0 auto;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:inherit;
+  display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.habar button:active{background:rgba(127,127,127,.22)}
+.habar button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.habar svg{width:24px;height:24px;fill:currentColor}
+.habar span{margin-left:20px;font-size:20px;font-weight:400;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+const habarHtml = (title) => `<header class="habar"><button type="button" data-habar aria-label="Menu de Home Assistant">`
+  + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg></button>`
+  + `<span>${esc(title)}</span></header>`;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -329,7 +347,7 @@ class FamillePanel extends HTMLElement {
 
   set panel(v) { this._panel = v; }
   set route(v) { this._route = v; }
-  set narrow(v) { this._narrow = v; }
+  set narrow(v) { this._narrow = v; this._syncBar(); }
 
   _trace(msg) {
     try { (window.__familleTrace = window.__familleTrace || []).push(String(msg)); } catch (e) { /* ignore */ }
@@ -386,7 +404,11 @@ class FamillePanel extends HTMLElement {
     const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top);
     const h = Math.max(240, Math.round(vh - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
-    const sat = Math.max(0, Math.round(safeTop - top));
+    const satRaw = Math.max(0, Math.round(safeTop - top));
+    /* Avec la barre de HA, c'est elle qui couvre l'encoche ; l'app commence en dessous. */
+    const bar = this.classList.contains('shf-bar');
+    this.style.setProperty('--shf-bt', (bar ? satRaw : 0) + 'px');
+    const sat = bar ? 0 : satRaw;
     const sab = Math.max(0, Math.round(safeBottom));
     const f = this._frame;
     if (f && f.isConnected) {
@@ -419,7 +441,24 @@ class FamillePanel extends HTMLElement {
     return this._kioskRoot;
   }
 
+  /* Barre de HA (voir HABAR_CSS) : écran étroit et plein écran désactivé. */
+  _syncBar() {
+    const on = !!(this._narrow && this._app && !this._app.kiosk);
+    if (on === this._barOn) return;
+    this._barOn = on;
+    this.classList.toggle('shf-bar', on);
+    this._fitSoon();
+  }
+
+  _wireBar() {
+    const b = this.shadowRoot && this.shadowRoot.querySelector('[data-habar]');
+    if (b) b.addEventListener('click', () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true })));
+  }
+
+  _barTitle() { return (this._panel && this._panel.title) || 'Skylight Hub Family'; }
+
   _syncKiosk() {
+    this._syncBar();
     const on = !!(this._app && this._app.kiosk);
     if (on === this._kioskOn) return;
     this._kioskOn = on;
@@ -618,11 +657,13 @@ class FamillePanel extends HTMLElement {
     this._mounted = {};
     /* Hauteur : la place réellement disponible sous le haut du panneau (--shf-h, voir _fit).
        100vh débordait dans l'app Home Assistant, qui place le panneau sous la barre d'état. */
-    this.shadowRoot.innerHTML = `<style>:host{display:block;height:var(--shf-h,100dvh);overflow:hidden;overscroll-behavior:none;background:#F2F2F7}
+    this.shadowRoot.innerHTML = `<style>:host{display:flex;flex-direction:column;height:var(--shf-h,100dvh);overflow:hidden;overscroll-behavior:none;background:#F2F2F7}
 :host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100dvh);z-index:9999}
 @media(prefers-color-scheme:dark){:host{background:#000}}
-iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
+iframe{display:block;flex:1 1 auto;min-height:0;width:100%;height:auto;border:0}
+${HABAR_CSS}</style>
+${habarHtml(this._barTitle())}<iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
+    this._wireBar();
     const f = this.shadowRoot.querySelector('iframe');
     f.dataset.src = src;
     this._frame = f;
@@ -662,8 +703,10 @@ iframe{display:block;width:100%;height:100%;border:0}</style>
     this.shadowRoot.innerHTML = `<style>${CORE.coreCss()}
 ${CORE.NAV_CSS}
 ${CSS}
-${this._themeCss()}</style>
-      <div class="app">
+${this._themeCss()}
+${HABAR_CSS}
+:host(.shf-bar) .app{height:calc(var(--shf-h,100vh) - 56px - var(--shf-bt,0px))}</style>
+      ${habarHtml(this._barTitle())}<div class="app">
         <nav class="rail" aria-label="Navigation">
           <div class="logo"><img src="/skylight-static/icon.png" alt="Skylight Hub Family"></div>
           ${main.map((n) => this._btn(n)).join('')}
@@ -677,6 +720,7 @@ ${this._themeCss()}</style>
     this.shadowRoot.querySelectorAll('button[data-view]').forEach((b) => {
       b.addEventListener('click', () => this._show(b.dataset.view));
     });
+    this._wireBar();
   }
 
   _active() {
