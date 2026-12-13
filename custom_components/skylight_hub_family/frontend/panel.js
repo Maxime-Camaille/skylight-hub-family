@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.1';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.1';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.2';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.2';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.1';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.2';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -549,7 +549,10 @@ class FamillePanel extends HTMLElement {
     const src = `${t.app}?v=${encodeURIComponent(SELF_VERSION || '')}`;
     if (this._frame && this._frame.isConnected && this._frame.dataset.src === src) { this._pushApp(); return; }
     this._mounted = {};
-    this.shadowRoot.innerHTML = `<style>:host{display:block;height:100%;background:#F2F2F7}
+    /* Hauteur : 100vh comme le thème Skylight. Avec height:100%, le cadre
+       retombait à 150 px quand HA ne donne pas de hauteur au conteneur. */
+    this.shadowRoot.innerHTML = `<style>:host{display:block;height:100vh;height:100dvh;overflow:hidden;background:#F2F2F7}
+:host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:9999}
 @media(prefers-color-scheme:dark){:host{background:#000}}
 iframe{display:block;width:100%;height:100%;border:0}</style>
 <iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
