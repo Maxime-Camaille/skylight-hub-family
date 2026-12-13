@@ -376,7 +376,10 @@ class FamillePanel extends HTMLElement {
       this._onFit = () => this._fitSoon();
       window.addEventListener('resize', this._onFit);
       window.addEventListener('orientationchange', this._onFit);
-      if (window.visualViewport) window.visualViewport.addEventListener('resize', this._onFit);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', this._onFit);
+        window.visualViewport.addEventListener('scroll', this._onFit);
+      }
     }
     this._fitSoon();
   }
@@ -404,15 +407,24 @@ class FamillePanel extends HTMLElement {
     const safeBottom = parseFloat(cs.paddingBottom) || 0;
     const kiosk = this.classList.contains('skylight-kiosk');
     const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top);
-    const h = Math.max(240, Math.round(vh - top));
+    /* Clavier ouvert (iPhone) : la partie visible de l'écran rétrécit et iOS la fait glisser
+       vers le haut. L'app suit cette partie visible — elle s'arrête au-dessus du clavier et
+       se décale d'autant — au lieu de garder la taille de l'écran entier : sinon tout
+       remontait sous l'heure et un fond noir apparaissait au-dessus du clavier. */
+    const vv = window.visualViewport;
+    const kb = !!(vv && vv.height < vh - 80);
+    const prevShift = this._shift || 0;
+    const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top - prevShift);
+    const shift = kb ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    if (shift !== prevShift) { this._shift = shift; this.style.transform = shift ? `translateY(${shift}px)` : ''; }
+    const h = Math.max(240, Math.round((kb ? vv.height : vh) - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
     const satRaw = Math.max(0, Math.round(safeTop - top));
     /* Avec la barre de HA, c'est elle qui couvre l'encoche ; l'app commence en dessous. */
     const bar = this.classList.contains('shf-bar');
     this.style.setProperty('--shf-bt', (bar ? satRaw : 0) + 'px');
     const sat = bar ? 0 : satRaw;
-    const sab = Math.max(0, Math.round(safeBottom));
+    const sab = kb ? 0 : Math.max(0, Math.round(safeBottom));
     /* Le style Skylight (même document) lit les mêmes marges par ces variables. */
     this.style.setProperty('--shf-sat', sat + 'px');
     this.style.setProperty('--shf-sab', sab + 'px');
@@ -501,7 +513,10 @@ class FamillePanel extends HTMLElement {
     if (this._onFit) {
       window.removeEventListener('resize', this._onFit);
       window.removeEventListener('orientationchange', this._onFit);
-      if (window.visualViewport) window.visualViewport.removeEventListener('resize', this._onFit);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', this._onFit);
+        window.visualViewport.removeEventListener('scroll', this._onFit);
+      }
       this._onFit = null;
     }
     if (this._onLoc) window.removeEventListener('location-changed', this._onLoc);
