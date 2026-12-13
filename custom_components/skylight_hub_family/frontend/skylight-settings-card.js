@@ -345,8 +345,10 @@ out.push({
       + '<span class="rl"><b>Revoir les tutoriels</b><span>Les fiches d’aide s’afficheront à nouveau sur chaque écran.</span></span><span class="chev">›</span></button>'
       + (this._cfg && this._cfg.has_backup
         ? '<button class="row" type="button" data-restore><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>'
-          + '<span class="rl"><b>Récupérer mes anciennes données</b><span>Celles d’avant la mise à jour 0.6, mises de côté pour repartir à neuf.</span></span><span class="chev">›</span></button>'
+          + '<span class="rl"><b>Récupérer mes anciennes données</b><span>Celles mises de côté par « Repartir de zéro ».</span></span><span class="chev">›</span></button>'
         : '')
+      + '<button class="row" type="button" data-fresh><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>'
+      + '<span class="rl"><b>Repartir de zéro</b><span>Rouvre l’accueil guidé et les tutoriels. Vos données sont mises de côté, pas effacées.</span></span><span class="chev">›</span></button>'
       + '</div></div>'
 
       + '<div class="grp"><div class="gt">Application</div><div class="card">'
@@ -389,10 +391,22 @@ out.push({
       let ok = false;
       try {
         const m = await import('/skylight-static/firstrun.js?v=0.6.0');
-        ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas d’avant la mise à jour reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
+        ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas mis de côté reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
       } catch (e) { ok = window.confirm('Récupérer vos anciennes données ? Ce que vous avez créé depuis sera remplacé.'); }
       if (!ok) return;
       try { await h.callWS({ type: 'skylight_hub_family/restore_backup' }); location.reload(); } catch (e) { /* ignore */ }
+    });
+    const fr = root.querySelector('[data-fresh]');
+    if (fr) fr.addEventListener('click', async () => {
+      const h = this._hass;
+      if (!h) return;
+      let ok = false;
+      try {
+        const m = await import('/skylight-static/firstrun.js?v=0.6.0');
+        ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'L’application redevient neuve : accueil guidé et tutoriels. Vos profils, tâches, étoiles et repas sont mis de côté, et « Récupérer mes anciennes données » les remet en place. Les calendriers ne sont pas touchés.', ok: 'Repartir de zéro', danger: true });
+      } catch (e) { ok = window.confirm('Repartir de zéro ? Vos données seront mises de côté.'); }
+      if (!ok) return;
+      try { await h.callWS({ type: 'skylight_hub_family/fresh_start' }); location.reload(); } catch (e) { /* ignore */ }
     });
     const u = root.querySelector('[data-uninstall]');
     if (u) u.addEventListener('click', () => { this._uninstall = 'confirm'; this._paint(); });

@@ -42,13 +42,14 @@ ou local selon vos intégrations).
 ## Mises à jour
 
 Une mise à jour remplace uniquement le code de l'intégration : le fichier
-`.storage/skylight_hub_family.data` n'est pas touché.
+`.storage/skylight_hub_family.data` n'est pas touché, vos données restent.
 
-**Exception, version 0.6.0** : cette version repart d'une application neuve
-(premier lancement et tutoriels), pour découvrir les deux thèmes comme un
-nouvel utilisateur. Les données d'avant sont **sauvegardées**, pas effacées :
-**Réglages → « Récupérer mes anciennes données »** les remet en place (les
-données créées entre-temps restent gardées à côté).
+## Repartir de zéro
+
+**Réglages → « Repartir de zéro »** (dans les deux thèmes) rend l'application
+neuve : accueil guidé et tutoriels. Les profils, tâches, étoiles et repas sont
+**mis de côté**, pas effacés : **« Récupérer mes anciennes données »** les
+remet en place. Les calendriers ne sont pas touchés.
 
 ## Thèmes
 

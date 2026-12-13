@@ -25,7 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import plan as plan_mod
-from .const import BACKUP_KEY, DOMAIN, FRESH_GEN, STORAGE_KEY, VERSION
+from .const import BACKUP_KEY, DOMAIN, STORAGE_KEY, VERSION
 
 _LOGGER = logging.getLogger(__name__)
 DATA = f"{DOMAIN}_store"
@@ -55,17 +55,6 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
     raw = await store.async_load() or {}
     backup: Store = Store(hass, 1, BACKUP_KEY)
     has_backup = bool(await backup.async_load())
-    fresh = False
-    if raw.get("fresh_gen") != FRESH_GEN:
-        # v0.6 : nouveau départ, comme une première installation. Les données
-        # d'avant sont gardées à part (jamais écrasées si une copie existe).
-        if raw.get("onboarding_done") or raw.get("lists"):
-            if not has_backup:
-                await backup.async_save(raw)
-                has_backup = True
-            _LOGGER.info("Skylight : nouveau départ v0.6, anciennes données mises de côté")
-        raw = {"fresh_gen": FRESH_GEN}
-        fresh = True
     data = {**DEFAULTS, **raw}
     for key in ("profiles", "lists", "meals", "stars"):
         data[key] = raw.get(key) or {}
@@ -73,7 +62,7 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
             data[key] = raw.get(key) or []
     holder = {"store": store, "data": data, "has_backup": has_backup}
     hass.data[DATA] = holder
-    changed = _ensure_routines(data) or fresh
+    changed = _ensure_routines(data)
     if _clean_meals(data):
         changed = True
     # Repas datés : conversion unique des repas rangés par jour de la semaine.
@@ -588,7 +577,7 @@ async def ws_cal_test(hass, connection, msg):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_restore_backup):
+    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_restore_backup, ws_fresh_start):
         websocket_api.async_register_command(hass, cmd)
     for cmd in plan_mod.COMMANDS:
         websocket_api.async_register_command(hass, cmd)
@@ -984,7 +973,7 @@ async def ws_tour(hass, connection, msg):
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_restore_backup(hass, connection, msg):
-    """Remet les données d'avant la v0.6 (copiées lors du nouveau départ).
+    """Remet les données mises de côté par « Repartir de zéro ».
 
     Les données actuelles sont gardées à leur tour à côté, pour pouvoir revenir.
     """
@@ -995,7 +984,7 @@ async def ws_restore_backup(hass, connection, msg):
         return
     holder = hass.data[DATA]
     await Store(hass, 1, f"{STORAGE_KEY}.apres_0_6").async_save(holder["data"])
-    data = {**DEFAULTS, **old, "fresh_gen": FRESH_GEN}
+    data = {**DEFAULTS, **old}
     for key in ("lists", "meals", "stars"):
         data[key] = old.get(key) or {}
     data["profiles"] = old.get("profiles") or []
@@ -1004,6 +993,27 @@ async def ws_restore_backup(hass, connection, msg):
     plan_mod.migrate(data)
     holder["data"] = data
     await _save(hass)
+    connection.send_result(msg["id"], {"ok": True, "config": payload(hass)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/fresh_start"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_fresh_start(hass, connection, msg):
+    """Repartir de zéro : l'application redevient neuve (accueil guidé,
+    tutoriels). Les données actuelles sont mises de côté, et « Récupérer mes
+    anciennes données » les remet en place. Les calendriers ne sont pas touchés.
+    """
+    holder = hass.data[DATA]
+    await Store(hass, 1, BACKUP_KEY).async_save(holder["data"])
+    data = {**DEFAULTS}
+    for key in ("lists", "meals", "stars"):
+        data[key] = {}
+    data["profiles"] = []
+    holder["data"] = data
+    holder["has_backup"] = True
+    await _save(hass)
+    _LOGGER.info("Skylight : repartir de zéro, données mises de côté")
     connection.send_result(msg["id"], {"ok": True, "config": payload(hass)})
 
 

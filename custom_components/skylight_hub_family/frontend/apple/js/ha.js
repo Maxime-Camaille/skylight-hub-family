@@ -541,8 +541,8 @@
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
       ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
     </div><p class="gf">Le style Skylight affiche les mêmes données avec l’apparence d’origine. Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
-    ${cfg.has_backup ? `<section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="harestore"><b style="color:var(--blue,#007AFF)">Récupérer mes anciennes données</b></button></div>
-    <p class="gf">Avant la mise à jour 0.6, vos données ont été mises de côté pour repartir à neuf. Vous pouvez les retrouver : ce que vous avez créé depuis sera remplacé.</p></section>` : ''}`;
+    <section class="grp" aria-label="Données"><div class="card lst st">${cfg.has_backup ? `<button class="row" data-a="harestore"><b style="color:var(--blue,#007AFF)">Récupérer mes anciennes données</b></button>` : ''}<button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button></div>
+    <p class="gf">Repartir de zéro rouvre l’accueil guidé et les tutoriels. Vos profils, tâches, étoiles et repas sont mis de côté, pas effacés${cfg.has_backup ? ' : « Récupérer mes anciennes données » les remet en place' : ''}. Les calendriers ne sont pas touchés.</p></section>`;
   }
 
   function calPage() {
@@ -605,7 +605,7 @@
       const t = e.target.closest && e.target.closest('[data-a^="ha"]');
       if (!t) return;
       const a = t.dataset.a;
-      if (!/^ha(theme|kiosk|tour|restore|cal|wx|menu)$/.test(a)) return;
+      if (!/^ha(theme|kiosk|tour|restore|cal|wx|menu|fresh)$/.test(a)) return;
       e.stopPropagation(); e.preventDefault();
       try {
         if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
@@ -615,9 +615,15 @@
         else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
         else if (a === 'harestore') {
           const m = await firstrun();
-          const ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas d’avant la mise à jour reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
+          const ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas mis de côté reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
           if (!ok) return;
           await ws({ type: 'restore_backup' });
+          try { window.top.location.reload(); } catch (x) { location.reload(); }
+        } else if (a === 'hafresh') {
+          const m = await firstrun();
+          const ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'L’application redevient neuve : accueil guidé et tutoriels. Vos profils, tâches, étoiles et repas sont mis de côté, et « Récupérer mes anciennes données » les remet en place. Les calendriers ne sont pas touchés.', ok: 'Repartir de zéro', danger: true });
+          if (!ok) return;
+          await ws({ type: 'fresh_start' });
           try { window.top.location.reload(); } catch (x) { location.reload(); }
         } else if (a === 'hacal') {
           const p = (HA.cfg.profiles || []).find((x) => x.id === t.dataset.p);
