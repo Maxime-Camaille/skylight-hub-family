@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.3';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.3';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.4';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.4';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.3';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.4';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -451,9 +451,13 @@ class FamillePanel extends HTMLElement {
     window.addEventListener('skylight-tours-reset', this._onToursReset);
     this._onProfiles = () => this._reloadProfiles();
     window.addEventListener('skylight-profiles-changed', this._onProfiles);
-    this._onTheme = (e) => {
+    this._onTheme = async (e) => {
       const id = e && e.detail && e.detail.theme;
       if (!id || !THEMES) return;
+      /* « hello » plein écran : le nouveau style se met en place dessous, puis l'animation s'efface. */
+      if (this._app && this._app.onboarding_done && this._app.theme !== id) {
+        try { const m = await firstrun(); await m.showHello(document.body).covered; } catch (err) { /* sans animation */ }
+      }
       const wasApp = !!this._frame;
       try { THEMES.applyTheme(this, id); } catch (err) { /* le thème ne casse pas l'app */ }
       if (this._app) this._app.theme = id;

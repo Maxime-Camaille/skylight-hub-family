@@ -597,3 +597,43 @@ export function confirmAlert(host, { title, text, ok = 'OK', cancel = 'Annuler',
     sr.querySelector('[data-o]').onclick = () => end(true);
   });
 }
+
+/* « hello » au changement de style, comme sur les appareils Apple : le h s'écrit, puis « ello » d'un seul trait.
+   Tracé : composant « Apple Hello Effect » de Chánh Đại (MIT, voir apple/LICENCES-TIERS.md), le même que la veille du style Apple.
+   Couvre tout l'écran, résout `covered` quand l'écran est caché (on peut changer de style dessous), puis s'efface seul. */
+const HELLO_PATHS=[['M8.69214 166.553C36.2393 151.239 61.3409 131.548 89.8191 98.0295C109.203 75.1488 119.625 49.0228 120.122 31.0026C120.37 17.6036 113.836 7.43883 101.759 7.43883C88.3598 7.43883 79.9231 17.6036 74.7122 40.9363C69.005 66.5793 64.7866 96.0036 54.1166 190.356',.42,0,'cubic-bezier(.3,0,.35,1)'],['M55.1624 181.135C60.6251 133.114 81.4118 98.0479 107.963 98.0479C123.844 98.0479 133.937 110.703 131.071 128.817C129.457 139.487 127.587 150.405 125.408 163.06C122.869 178.941 130.128 191.348 152.122 191.348C184.197 191.348 219.189 173.523 237.097 145.915C243.198 136.509 245.68 128.073 245.928 119.884C246.176 104.996 237.739 93.8296 222.851 93.8296C203.992 93.8296 189.6 115.17 189.6 142.465C189.6 171.745 205.481 192.341 239.208 192.341C285.066 192.341 335.86 137.292 359.199 75.8585C365.788 58.513 368.26 42.4065 368.26 31.1512C368.26 17.8057 364.042 7.55823 352.131 7.55823C340.469 7.55823 332.777 16.6141 325.829 30.9129C317.688 47.4967 311.667 71.4162 309.203 98.4549C303 166.301 316.896 191.348 349.936 191.348C390 191.348 434.542 135.534 457.286 75.6686C463.803 58.513 466.275 42.4065 466.275 31.1512C466.275 17.8057 462.057 7.55823 450.146 7.55823C438.484 7.55823 430.792 16.6141 423.844 30.9129C415.703 47.4967 409.682 71.4162 407.218 98.4549C401.015 166.301 414.911 191.348 444.416 191.348C473.874 191.348 489.877 165.67 499.471 138.402C508.955 111.447 520.618 94.8221 544.935 94.8221C565.035 94.8221 580.916 109.71 580.916 137.75C580.916 168.768 560.792 192.093 535.362 192.341C512.984 192.589 498.285 174.475 499.774 147.179C501.511 116.907 519.873 94.8221 543.943 94.8221C557.839 94.8221 569.51 100.999 578.682 107.725C603.549 125.866 622.709 114.656 630.047 96.7186',2.4,.34,'cubic-bezier(.42,0,.58,1)']];
+export function showHello(host) {
+  const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const el = document.createElement('div');
+  const sr = el.attachShadow({ mode: 'open' });
+  sr.innerHTML = `<style>
+.hello{position:fixed;inset:0;z-index:2147483002;overflow:hidden;display:grid;place-items:center;background:#F7D6E4;opacity:0;transition:opacity .35s ease;cursor:default}
+.hello.in{opacity:1}.hello.out{opacity:0;transition-duration:.5s;pointer-events:none}.hello.skip{transition-duration:.2s}
+.hello i{position:absolute;border-radius:50%;filter:blur(clamp(40px,7vmin,90px))}
+.hb1{width:min(88vw,96vmin);height:58vmin;left:calc(50% - min(44vw,48vmin));top:calc(50% - 30vmin);background:#E0367E;animation:hb1 7s ease-in-out infinite alternate}
+.hb2{width:46vmin;height:46vmin;right:-8vmin;top:-10vmin;background:#8A5CFF;opacity:.85;animation:hb2 8s ease-in-out infinite alternate}
+.hb3{width:40vmin;height:44vmin;left:-6vmin;bottom:-8vmin;background:#FF9FC8;opacity:.75;animation:hb3 9s ease-in-out infinite alternate}
+@keyframes hb1{to{transform:translate(4vmin,-3vmin) scale(1.08) rotate(12deg)}}@keyframes hb2{to{transform:translate(-6vmin,5vmin) scale(.92)}}@keyframes hb3{to{transform:translate(5vmin,-4vmin) scale(1.1)}}
+svg{position:relative;width:min(62vw,72vmin);overflow:visible;filter:drop-shadow(0 2px 10px rgba(0,0,0,.12))}
+path{fill:none;stroke:#fff;stroke-width:14.8883;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.hello.in path{animation:hdraw var(--hd) var(--he) calc(var(--hw) + .15s) forwards,hfade .4s ease calc(var(--hw) + .15s) forwards}
+@keyframes hdraw{to{stroke-dashoffset:0}}@keyframes hfade{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.hello i{animation:none}path{stroke-dashoffset:0}.hello.in path{animation:hfade .4s ease forwards}}
+</style><div class="hello" role="img" aria-label="hello"><i class="hb1"></i><i class="hb2"></i><i class="hb3"></i><svg viewBox="0 0 638 200" aria-hidden="true">${HELLO_PATHS.map(([d, t, w, e]) => `<path pathLength="1" d="${d}" style="--hd:${t}s;--hw:${w}s;--he:${e}"/>`).join('')}</svg></div>`;
+  (host || document.body).appendChild(el);
+  const h = sr.querySelector('.hello');
+  let done = false, timer = 0;
+  const end = (skip) => {
+    if (done) return; done = true; clearTimeout(timer);
+    if (skip) h.classList.add('skip');
+    h.classList.add('out');
+    setTimeout(() => el.remove(), skip || reduced ? 220 : 520);
+  };
+  const covered = new Promise((res) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => { h.classList.add('in'); setTimeout(res, 380); }));
+  });
+  /* on ne laisse passer le toucher qu'une fois le nouveau style en place */
+  covered.then(() => { h.addEventListener('pointerdown', (e) => { e.preventDefault(); end(true); }); });
+  timer = setTimeout(() => end(false), reduced ? 1400 : 3600);
+  return { covered, end };
+}

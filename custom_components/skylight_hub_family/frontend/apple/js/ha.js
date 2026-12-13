@@ -536,11 +536,11 @@
     const cfg = HA.cfg || {};
     const sq = (i, c) => `<span class="sq" style="--q:${c}" aria-hidden="true">${ic(i, 17)}</span>`;
     return `<section class="grp" aria-label="Application"><h2 class="gh">Application</h2><div class="card lst st">
-      <button class="row" data-a="hatheme">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</button>
+      <a class="row" href="#/more/style">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</a>
       <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
       ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
-    </div><p class="gf">Le style Skylight affiche les mêmes données avec l’apparence d’origine. Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
+    </div><p class="gf">Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
     <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button></div>
     <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
   }
@@ -556,6 +556,21 @@
     }).join('');
     return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l', 14)}Plus</a><h1 class="r">Calendriers</h1></div></header>${body}
       <p class="gf" style="margin:0 20px 30px">Cochez le ou les calendriers de chaque personne. Pour ajouter un compte Apple ou Google : Paramètres de Home Assistant › Appareils et services › Ajouter une intégration (CalDAV pour Apple, Google Agenda).</p></div>`;
+  }
+
+  /* Plus › Style de l’application : les deux styles expliqués, on touche celui qu’on veut (comme dans le style Skylight). */
+  const STYLES = [
+    ['apple', 'Apple', 'Liquid Glass, Accueil, veille et calendrier Jour, Semaine, Mois, façon iPadOS et iOS 26.', 'i-sparkles', '#AF52DE'],
+    ['skylight', 'Skylight Calendar', 'Le tableau familial chaleureux, proche de Skylight Calendar.', 'i-cal', '#FF9500'],
+  ];
+  function stylePage() {
+    const rows = STYLES.map(([id, n, d, i, c]) => {
+      const on = id === 'apple';
+      return `<button class="row" data-a="hatheme" data-v="${id}" role="radio" aria-checked="${on}"><span class="sq" style="--q:${c}" aria-hidden="true">${ic(i, 17)}</span><b>${n}<small>${d}</small></b>${on ? ic('i-ok', 15) : ''}</button>`;
+    }).join('');
+    return `<div class="view plus sub">${vhead('Style de l’application')}<div class="pl-h"><a class="bk" href="#/more">${ic('i-l', 14)}Réglages</a><h2 class="pl-t r">Style de l’application</h2></div>
+      <section class="grp" aria-label="Style"><div class="card lst st" role="radiogroup" aria-label="Style de l’application">${rows}</div>
+      <p class="gf">Les deux styles affichent les mêmes données : famille, calendriers, tâches, repas et étoiles. Vous pouvez changer quand vous voulez.</p></section></div>`;
   }
 
   function tourView() {
@@ -595,10 +610,12 @@
     };
     /* Plus */
     MSUB.calendriers = ['Calendriers', 'i-cal', '#FF3B30'];
+    MSUB.style = ['Style de l’application', 'i-paint', '#AF52DE'];
     const mv0 = window.moreV;
     window.moreV = function () {
       if (U.sub === 'calendriers') return calPage();
-      return String(mv0()).replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
+      if (U.sub === 'style') return stylePage();
+      return String(mv0()).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
     };
     VIEWS.more = window.moreV;
     document.addEventListener('click', async (e) => {
@@ -609,7 +626,7 @@
       e.stopPropagation(); e.preventDefault();
       try {
         if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
-        else if (a === 'hatheme') { if (window.SHF && SHF.setTheme) await SHF.setTheme('skylight'); }
+        else if (a === 'hatheme') { if (t.dataset.v === 'skylight' && window.SHF && SHF.setTheme) await SHF.setTheme('skylight'); }
         else if (a === 'hakiosk') { const on = !(HA.cfg && HA.cfg.kiosk); await ws({ type: 'settings', kiosk: on }); HA.cfg.kiosk = on; if (window.SHF) SHF.refresh(); draw(); toast(on ? 'Plein écran activé' : 'Plein écran désactivé'); }
         else if (a === 'hamenu') { SHF.toggleMenu(); }
         else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
