@@ -78,7 +78,7 @@ const CSS = `
   --skylight-serif:var(--theme-serif,Literata,"Iowan Old Style",Georgia,serif);
   display:block;height:var(--shf-h,100vh);overflow:hidden;background:#fff;color:#1F2328;
   font-family:var(--skylight-sans)}
-.app{display:flex;box-sizing:border-box;height:var(--shf-h,100vh);overflow:hidden;background:#fff;padding-top:var(--shf-sat,0px)}
+.app{display:flex;box-sizing:border-box;height:var(--shf-h,100vh);overflow:hidden;background:#fff;padding-top:calc(var(--shf-sat,0px) + var(--shf-sag,0px))}
 /* En kiosque, l'app se pose par-dessus la mise en page de HA : masquer la
    sidebar ne suffit pas, son conteneur garde une colonne de 255 px. */
 :host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100vh);z-index:9999}
@@ -427,6 +427,8 @@ class FamillePanel extends HTMLElement {
     const sab = kb ? 0 : Math.max(0, Math.round(safeBottom));
     /* Le style Skylight (même document) lit les mêmes marges par ces variables. */
     this.style.setProperty('--shf-sat', sat + 'px');
+    /* Sous l'encoche, une marge de plus : aucun titre ne vient toucher la Dynamic Island (Réglages arrivait pile dessous). */
+    this.style.setProperty('--shf-sag', (sat ? 10 : 0) + 'px');
     this.style.setProperty('--shf-sab', sab + 'px');
     const f = this._frame;
     if (f && f.isConnected) {
