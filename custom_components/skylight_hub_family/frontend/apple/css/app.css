@@ -2915,3 +2915,12 @@ html,body{overscroll-behavior:none}
 /* Sous-pages sans barre de date (Plus › Profils, Plus › Calendriers) : leur en-tête est le premier
    élément de la page, il commence donc lui aussi sous l'encoche. */
 .view.sub>.vh:not(.top):first-child{padding-top:calc(var(--sat,0px) + 14px)!important}
+/* Écrans plein cadre sur iPhone (13 déc. 2026, capture de la veille : « avec le Dynamic Island, limite c'est coupé »).
+   La veille, la célébration et les dialogues couvraient tout l'écran, heure et barre d'accueil comprises :
+   leur contenu se centre maintenant entre l'encoche et la barre d'accueil. Le fond reste plein cadre. */
+.amb{padding-top:var(--sat,env(safe-area-inset-top,0px));padding-bottom:var(--sab,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.hv-g{--tz:min(calc((100dvh - var(--sat,env(safe-area-inset-top,0px)) - var(--sab,env(safe-area-inset-bottom,0px)) - 2*var(--pad) - (var(--rows) - 1)*var(--gp) - 28px)/var(--rows)),calc((100vw - 2*var(--pad) - (var(--cols) - 1)*var(--gp))/var(--cols)))}
+.sl-dots{bottom:calc(6px + var(--sab,env(safe-area-inset-bottom,0px)))}
+.cel{padding-top:calc(24px + var(--sat,env(safe-area-inset-top,0px)));padding-bottom:calc(24px + var(--sab,env(safe-area-inset-bottom,0px)))}
+.askw{padding-top:calc(16px + var(--sat,env(safe-area-inset-top,0px)));padding-bottom:calc(16px + var(--sab,env(safe-area-inset-bottom,0px)))}
+.bf-d{bottom:calc(clamp(18px,4.5vh,44px) + var(--sab,env(safe-area-inset-bottom,0px)))}
