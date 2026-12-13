@@ -10,8 +10,12 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.5.66';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.5.66';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.0';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.0';
+/* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.0';
+let FIRSTRUN = null;
+const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
 
 /* Version du code CHARGÉ, lue dans l'URL du module (`?v=` posé par l'intégration).
@@ -339,6 +343,7 @@ class FamillePanel extends HTMLElement {
     for (const m of Object.values(this._mounted)) {
       if (m && m.el) { try { m.el.hass = ph; } catch (e) { /* ignore */ } }
     }
+    this._pushApp();
     this._syncKiosk();
   }
 
@@ -442,13 +447,20 @@ class FamillePanel extends HTMLElement {
     window.addEventListener('skylight-navigate', this._onNav);
     this._onCalCfg = () => this._openCalendars();
     window.addEventListener('skylight-calendar-config', this._onCalCfg);
+    this._onToursReset = () => { if (this._app) this._app.tours = {}; this._tour(this._view); };
+    window.addEventListener('skylight-tours-reset', this._onToursReset);
     this._onProfiles = () => this._reloadProfiles();
     window.addEventListener('skylight-profiles-changed', this._onProfiles);
     this._onTheme = (e) => {
       const id = e && e.detail && e.detail.theme;
       if (!id || !THEMES) return;
+      const wasApp = !!this._frame;
       try { THEMES.applyTheme(this, id); } catch (err) { /* le thème ne casse pas l'app */ }
       if (this._app) this._app.theme = id;
+      if (!this._app || !this._app.onboarding_done) return;
+      try { this._cfgs = this._buildConfigs(this._app, this._app.profiles || [], null); } catch (err) { /* garde l'ancienne */ }
+      if (this._appTheme()) { this._paintApp(); return; }
+      if (wasApp) { this._frame = null; this._mounted = {}; this._paint(); this._show(this._view || 'calendrier'); }
     };
     window.addEventListener('skylight-theme-changed', this._onTheme);
     await this._load();
@@ -460,8 +472,13 @@ class FamillePanel extends HTMLElement {
       this._renderOnboarding();
       return;
     }
-    if (!this._app || !this._app.onboarding_done) { this._renderOnboarding(); return; }
-    await this._show(this._view);
+    if (!this._app || !this._app.onboarding_done) {
+      if (this._app && this._app.existing) this._renderOnboarding();
+      else await this._renderAppleOnboarding();
+      return;
+    }
+    if (this._appTheme()) this._paintApp();
+    else await this._show(this._view);
 
     /* Surveillance de version : si une mise à jour a été installée alors que
        l'onglet était ouvert, on recharge de soi-même. Jamais pendant une
@@ -515,7 +532,60 @@ class FamillePanel extends HTMLElement {
     } catch (e) { return ''; }
   }
 
+  /* ---------- thème « application complète » (Apple) ----------
+   * Un thème qui déclare `app` n'habille pas les cartes : c'est une application
+   * entière, affichée dans un cadre de MÊME ORIGINE qui occupe tout le panneau.
+   * Le cadre reçoit `window.SHF` (connexion HA, configuration, rafraîchissement,
+   * changement de thème) ; il lit et écrit les mêmes données que les cartes. */
+  _appTheme() {
+    if (!THEMES || !THEMES.resolveTheme) return null;
+    const t = THEMES.resolveTheme(this._themeId || (this._app && this._app.theme));
+    return t && t.app ? t : null;
+  }
+
+  _paintApp() {
+    const t = this._appTheme();
+    if (!t) return;
+    const src = `${t.app}?v=${encodeURIComponent(SELF_VERSION || '')}`;
+    if (this._frame && this._frame.isConnected && this._frame.dataset.src === src) { this._pushApp(); return; }
+    this._mounted = {};
+    this.shadowRoot.innerHTML = `<style>:host{display:block;height:100%;background:#F2F2F7}
+@media(prefers-color-scheme:dark){:host{background:#000}}
+iframe{display:block;width:100%;height:100%;border:0}</style>
+<iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
+    const f = this.shadowRoot.querySelector('iframe');
+    f.dataset.src = src;
+    this._frame = f;
+    f.addEventListener('load', () => this._pushApp());
+    f.src = src;
+  }
+
+  _pushApp() {
+    const f = this._frame;
+    if (!f || !f.isConnected || !this._hass) return;
+    let w;
+    try { w = f.contentWindow; } catch (e) { return; }
+    if (!w) return;
+    const host = this;
+    const bridge = w.SHF || (w.SHF = {
+      get hass() { return host._hass; },
+      get app() { return host._app; },
+      version: SELF_VERSION,
+      callWS: (msg) => host._hass.callWS(msg),
+      callService: (d, s, data, target) => host._hass.callService(d, s, data, target),
+      refresh: () => host._refreshData(),
+      setTheme: async (id) => {
+        await host._hass.callWS({ type: 'skylight_hub_family/settings', theme: id });
+        window.dispatchEvent(new CustomEvent('skylight-theme-changed', { detail: { theme: id } }));
+      },
+      toggleMenu: () => host.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true })),
+      get narrow() { return !!host._narrow; },
+    });
+    try { w.dispatchEvent(new w.CustomEvent('shf-update', { detail: bridge })); } catch (e) { /* le cadre recharge */ }
+  }
+
   _paint() {
+    this._frame = null;
     const items = this._items();
     const main = items.filter((n) => !n.last);
     const bottom = items.filter((n) => n.last);
@@ -1175,6 +1245,7 @@ ${this._themeCss()}</style>
     this._obConfig = false;
     this._ob = null;
     this._mounted = {};
+    if (this._appTheme()) { this._paintApp(); return; }
     this._paint();
     this._show(this._view || 'calendrier');
   }
@@ -1292,10 +1363,48 @@ ${this._themeCss()}</style>
     }
   }
 
+  /* Premier lancement au style Apple (firstrun.js), quel que soit le thème. */
+  async _renderAppleOnboarding() {
+    let m = null;
+    try { m = await firstrun(); } catch (e) { this._trace('firstrun ' + (e && e.message)); }
+    if (!m) { this._renderOnboarding(); return; }
+    this._frame = null;
+    this._mounted = {};
+    this.shadowRoot.innerHTML = '';
+    this._obApple = m.mountOnboarding(this.shadowRoot, {
+      hass: () => this._hass,
+      done: (theme) => this._obAppleDone(theme),
+    });
+  }
+
+  async _obAppleDone(theme) {
+    this._obApple = null;
+    this._mounted = {};
+    await this._load();
+    if (THEMES) { try { THEMES.applyTheme(this, theme || (this._app && this._app.theme)); } catch (e) { /* thème de base */ } }
+    if (this._appTheme()) { this._paintApp(); return; }
+    this._paint();
+    await this._show(this._view || 'calendrier');
+  }
+
+  /* Tutoriel de première visite d'une vue (thème Skylight ; le thème Apple
+     montre les siens depuis son cadre). */
+  async _tour(view) {
+    if (this._appTheme() || this._obConfig) return;
+    let m = null;
+    try { m = await firstrun(); } catch (e) { return; }
+    if (!m || this._view !== view || this._appTheme()) return;
+    const app = this._app || {};
+    if (!app.tours || typeof app.tours !== 'object') app.tours = {};
+    const v = view === 'repas-test' ? 'repas' : view;
+    m.showTour(this.shadowRoot, { key: 'skylight:' + v, view: v, tours: app.tours, callWS: (msg) => this._hass.callWS(msg) });
+  }
+
   async _obEnter() {
     if (this._obPreview) { location.href = '/skylight'; return; }
     this._mounted = {};
     await this._load();
+    if (this._appTheme()) { this._paintApp(); return; }
     this._paint();
     await this._show(this._view);
   }
@@ -1359,12 +1468,17 @@ ${this._themeCss()}</style>
       days: 4,
     };
 
-    const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-    /* Le magasin de l'app stocke `entité -> valeur`, jamais l'inverse. Semaine 1
-       = `repas_<jour>`, semaine 2 = `repas_<jour>2` (sélecteur S1/S2 de la carte). */
-    const dayList = (suffix) => DAYS.map((d) => ({ label: d.charAt(0).toUpperCase() + d.slice(1), entity: 'input_text.repas_' + d + suffix }));
-    const days = dayList('');
-    const days2 = dayList('2');
+    /* Repas DATÉS : chaque jour affiché est une vraie date (`input_text.repas_d_AAAAMMJJ`).
+       Semaine 1 = la semaine en cours, semaine 2 = la suivante (sélecteur S1/S2).
+       Le panneau traduit ces clés vers le planning daté de l'intégration. */
+    const dates = Object.keys((app && app.plan_text) || {}).sort();
+    const dayList = (from) => dates.slice(from, from + 7).map((iso) => {
+      const d = new Date(iso + 'T12:00:00');
+      const w = d.toLocaleDateString('fr-FR', { weekday: 'long' });
+      return { label: w.charAt(0).toUpperCase() + w.slice(1), date: iso, entity: 'input_text.repas_d_' + iso.replace(/-/g, '') };
+    });
+    const days = dayList(0);
+    const days2 = dayList(7);
 
     return {
       calendrier: cal,
@@ -1415,6 +1529,7 @@ ${this._themeCss()}</style>
         stars_per_task: stars,
         version: (app && app.version) || '',
         theme: (app && app.theme) || 'skylight',
+        has_backup: !!(app && app.has_backup),
         themes: (THEMES && THEMES.themeList) ? THEMES.themeList() : [{ id: 'skylight', name: 'Skylight Calendar', status: 'ready' }],
       },
     };
@@ -1528,6 +1643,7 @@ ${this._themeCss()}</style>
       if (m && m.wrap) m.wrap.classList.toggle('on', k === view);
     }
     setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+    setTimeout(() => this._tour(view), 450);
   }
 
   /* ---------- adaptateur : les cartes parlent à Home Assistant, la V2 répond ---------- */
@@ -1542,16 +1658,7 @@ ${this._themeCss()}</style>
         delete st[key];
       }
     }
-    const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-    for (const day of DAYS) {
-      const key = 'input_text.repas_' + day;
-      st[key] = { entity_id: key, state: String((app.meals || {})[key] || ''), attributes: {} };
-    }
-    for (const day of DAYS) {
-      const key = 'input_text.repas_' + day + '2';
-      st[key] = { entity_id: key, state: String((app.meals || {})[key] || ''), attributes: {} };
-    }
-    for (const extra of ['lignes', 'couleurs', 'report']) {
+    for (const extra of ['couleurs', 'report']) {
       const key = 'input_text.repas_' + extra;
       st[key] = { entity_id: key, state: String((app.meals || {})[key] || ''), attributes: {} };
     }
@@ -1560,8 +1667,15 @@ ${this._themeCss()}</style>
       st[id] = { entity_id: id, state: String((app.stars || {})[p.id] || 0), attributes: {} };
     }
     for (const [ent, val] of Object.entries(app.meals || {})) {
+      if (/^input_text\.repas_(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)2?$/.test(ent)) continue; // anciens repas (avant les dates)
       st[ent] = { entity_id: ent, state: String(val == null ? '' : val), attributes: {} };
     }
+    /* repas datés et créneaux, lus dans le planning de l'intégration */
+    for (const [iso, val] of Object.entries(app.plan_text || {})) {
+      const key = 'input_text.repas_d_' + iso.replace(/-/g, '');
+      st[key] = { entity_id: key, state: String(val || ''), attributes: {} };
+    }
+    st['input_text.repas_lignes'] = { entity_id: 'input_text.repas_lignes', state: String(app.plan_rows || ''), attributes: {} };
     st['input_boolean.mode_kiosque'] = {
       entity_id: 'input_boolean.mode_kiosque',
       state: app.kiosk ? 'on' : 'off',
@@ -1680,10 +1794,20 @@ ${this._themeCss()}</style>
         return;
       }
       if (domain === 'input_text' && service === 'set_value') {
+        const md = String(ent).match(/^input_text\.repas_d_(\d{4})(\d{2})(\d{2})$/);
+        if (md) {
+          await this._hass.callWS({ type: 'skylight_hub_family/plan_text', date: `${md[1]}-${md[2]}-${md[3]}`, value: String(d.value == null ? '' : d.value) });
+          await this._refreshData();
+          return;
+        }
+        if (ent === 'input_text.repas_lignes') {
+          await this._hass.callWS({ type: 'skylight_hub_family/slots_text', value: String(d.value == null ? '' : d.value) });
+          await this._refreshData();
+          return;
+        }
         /* Garde-fou : seules les clés de repas connues sont acceptées. Une carte
            qui se tromperait d'`entity_id` ne doit pas créer de clé parasite. */
-        if (!/^input_text\.repas_(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(2)?$/.test(ent)
-          && !/^input_text\.repas_(lignes|couleurs|report)$/.test(ent)) {
+        if (!/^input_text\.repas_(couleurs|report)$/.test(ent)) {
           this._trace('input_text ignore ' + ent);
           return;
         }
@@ -1708,6 +1832,7 @@ ${this._themeCss()}</style>
       this._app = await this._hass.callWS({ type: 'skylight_hub_family/config' });
       this._cfgs = this._buildConfigs(this._app, this._app.profiles || [], null);
       this._proxy = null;
+      this._pushApp();
       const ph = this._appHass();
       for (const m of Object.values(this._mounted)) {
         if (m && m.el) { try { m.el.hass = ph; } catch (e) { /* ignore */ } }

@@ -1,0 +1,669 @@
+/* Pont entre l'application Apple et l'intégration Home Assistant.
+ *
+ * Chargé AVANT tous les autres scripts. Deux modes :
+ *   - dans Home Assistant (cadre affiché par le panneau) : on lit les données de
+ *     l'intégration, on construit l'état de l'application, puis on charge les
+ *     scripts ; chaque `save()` renvoie les changements à l'intégration ;
+ *   - seule (ouverte directement, pour le développement) : données d'exemple.
+ *
+ * RÈGLE : les deux thèmes partagent EXACTEMENT les mêmes données. On écrit dans
+ * le format des cartes Skylight (listes `todo.*`, description JSON) ; ce que
+ * seule l'application Apple sait faire s'ajoute en champs supplémentaires, sans
+ * jamais retirer un champ existant (on repart toujours de la description lue).
+ */
+(function () {
+  'use strict';
+  const SCRIPTS = ['emoji', 'agenda', 'app', 'mural', 'rewards', 'accueil', 'taches-verre', 'profils'];
+  /* dans Home Assistant seulement : les rendez-vous viennent des vrais calendriers */
+  const HA_SCRIPTS = SCRIPTS.concat(['ha-cal']);
+  const D = 'skylight_hub_family';
+  const VER = (document.currentScript && (document.currentScript.src.match(/[?&]v=([^&]+)/) || [])[1]) || '';
+
+  /* L'hôte : le panneau qui contient ce cadre (même origine). */
+  function panelHost() {
+    try {
+      const fe = window.frameElement;
+      const root = fe && fe.getRootNode && fe.getRootNode();
+      const host = root && root.host;
+      return host && host._hass ? host : null;
+    } catch (e) { return null; }
+  }
+
+  function loadScripts(list, done) {
+    const next = (i) => {
+      if (i >= list.length) { if (done) done(); return; }
+      const s = document.createElement('script');
+      s.src = `js/${list[i]}.js${VER ? '?v=' + VER : ''}`;
+      s.async = false;
+      s.onload = () => next(i + 1);
+      s.onerror = () => next(i + 1);
+      document.body.appendChild(s);
+    };
+    next(0);
+  }
+
+  const host = panelHost();
+  if (!host) { window.HA = null; loadScripts(SCRIPTS); return; }
+
+  /* ------------------------------------------------------------ outils */
+  const ws = (msg) => host._hass.callWS(Object.assign({}, msg, { type: `${D}/${msg.type}` }));
+  const meta = (it) => { try { const v = JSON.parse((it && it.description) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+  const p2 = (n) => String(n).padStart(2, '0');
+  const localDay = (t) => { const d = t ? new Date(t) : new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+  const clone = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const hex = (h) => { const m = String(h || '').replace('#', ''); return m.length >= 6 ? [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16)) : null; };
+  const dist = (a, b) => (a && b ? (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 : 1e9);
+
+  /* Clés internes d'une lettre : le code de l'application s'appuie sur une
+     lettre par personne (classes `p-x`, identifiants de routine). On évite
+     `x` et `f`, réservés (plusieurs personnes, famille). */
+  const KEYS = 'abcdeghijklmnopqrstuvwyz'.split('');
+
+  const APP = () => window.__app;
+  const HA = window.HA = {
+    host, ws, ready: false, keyOf: {}, idOf: {}, items: {}, snap: null, busy: false, again: false,
+    cfg: null, starsPer: 10,
+  };
+
+  /* ------------------------------------------------------------ lecture */
+  async function readAll() {
+    const cfg = await ws({ type: 'config' });
+    const L = cfg.lists || {};
+    const keys = [L.profiles || 'todo.profils', L.chores || 'todo.taches_famille', L.rewards || 'todo.recompenses', L.recipes || 'todo.plats'];
+    (cfg.profiles || []).forEach((p) => { if (p.routine) keys.push(p.routine); });
+    const lists = {};
+    await Promise.all(keys.map(async (k) => {
+      try { lists[k] = ((await ws({ type: 'list', entity: k })).items) || []; } catch (e) { lists[k] = []; }
+    }));
+    /* repas datés : de 5 semaines avant à 8 semaines après le lundi en cours */
+    const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const at = (n) => { const d = new Date(mon); d.setDate(d.getDate() + n); return localDay(d.getTime()); };
+    let plan = { plan: {}, slots: [] };
+    try { plan = await ws({ type: 'plan_get', start: at(-35), end: at(56) }); } catch (e) { /* ancienne intégration */ }
+    return { cfg, lists, plan };
+  }
+
+  /* La palette de l'application est connue après le chargement de profils.js :
+     on la lit à la demande. */
+  const pal = () => (typeof PAL !== 'undefined' ? PAL : null); // eslint-disable-line no-undef
+  function palOf(m) {
+    const P = pal();
+    if (!P) return m.pc || 'bleu';
+    if (m.pc && P[m.pc]) return m.pc;
+    const a = hex(m.a || m.c);
+    let best = 'bleu', bd = 1e12;
+    Object.entries(P).forEach(([id, v]) => { const d = dist(a, hex(v[1][2])); if (d < bd) { bd = d; best = id; } });
+    return best;
+  }
+
+  function build(data) {
+    const { cfg, lists } = data;
+    const L = cfg.lists || {};
+    HA.cfg = cfg;
+    HA.lists = { profiles: L.profiles || 'todo.profils', chores: L.chores || 'todo.taches_famille', rewards: L.rewards || 'todo.recompenses', recipes: L.recipes || 'todo.plats' };
+    HA.starsPer = Number(cfg.stars_per_task) || 10;
+    HA.items = {};
+    Object.entries(lists).forEach(([k, arr]) => { HA.items[k] = {}; arr.forEach((it) => { HA.items[k][it.uid] = it; }); });
+
+    /* ---- profils */
+    const profItems = lists[HA.lists.profiles] || [];
+    const P = [], IMG = {}, prof = {}, stars = {};
+    HA.keyOf = {}; HA.idOf = {}; HA.profUid = {}; HA.routineOf = {};
+    (cfg.profiles || []).forEach((p, i) => {
+      const k = KEYS[i] || ('q' + i);
+      HA.keyOf[p.id] = k; HA.idOf[k] = p.id; HA.routineOf[k] = p.routine;
+      const it = profItems.find((x) => (meta(x).i || '') === p.id) || profItems.find((x) => x.summary === p.name);
+      if (it) HA.profUid[k] = it.uid;
+      const m = it ? meta(it) : { c: p.color, a: p.accent };
+      P.push([k, p.name]);
+      const ph = p.photo || '';
+      if (ph && ph[0] !== ':') IMG[k] = ph;
+      prof[k] = { n: p.name, col: m.pc || '', img: ph && ph[0] !== ':' ? ph : '', emo: ph && ph[0] === ':' ? ph.slice(1) : '', _hex: m.a || p.accent || p.color };
+      stars[k] = Number((cfg.stars || {})[p.id]) || 0;
+    });
+    const key = (pid) => (pid ? HA.keyOf[pid] || null : null);
+
+    /* ---- tâches ponctuelles (todo.taches_famille) */
+    const tasks = (lists[HA.lists.chores] || []).map((it) => {
+      const m = meta(it);
+      return {
+        id: it.uid, t: it.summary || '', who: key(m.o), pool: !!m.grab, per: m.p || 'afternoon', em: m.e || '',
+        done: it.status === 'completed', dd: it.status === 'completed' ? (m.done || localDay()) : null,
+        st: Number(m.s) || HA.starsPer, ln: m.ln || undefined, rep: m.rep || undefined,
+        s: m.rs ? new Date(m.rs + 'T00:00:00').getTime() : undefined,
+      };
+    });
+
+    /* ---- routines : une liste par personne, un item par (personne, moment).
+       L'application regroupe les items identiques en une seule définition. */
+    const rts = [], rt = {}, today = localDay();
+    const groups = new Map();
+    (cfg.profiles || []).forEach((p) => {
+      const k = key(p.id);
+      (lists[p.routine] || []).forEach((it) => {
+        const m = meta(it);
+        const days = (Array.isArray(m.d) && m.d.length ? m.d : [1, 2, 3, 4, 5, 6, 7]).map((d) => (Number(d) + 6) % 7).sort();
+        const g = m.g || [it.summary, m.e || '', Number(m.s) || HA.starsPer, days.join(''), Number(m.n) || 1].join('|');
+        let r = groups.get(g);
+        if (!r) {
+          r = { id: 'h' + rts.length, t: it.summary || '', em: m.e || '', st: Number(m.s) || HA.starsPer, who: [], pers: [], rep: { u: 'w', n: Number(m.n) || 1, days }, s: 0, _u: {} };
+          groups.set(g, r); rts.push(r);
+        }
+        const per = m.p || 'morning';
+        if (!r.who.includes(k)) r.who.push(k);
+        if (!r.pers.includes(per)) r.pers.push(per);
+        r._u[k + per] = it.uid;
+        if (it.status === 'completed') rt[today + k + r.id + per[0]] = true;
+      });
+    });
+
+    /* ---- récompenses : l'historique EST la liste (items « completed ») */
+    const rewards = [], rwlog = [];
+    (lists[HA.lists.rewards] || []).forEach((it) => {
+      const m = meta(it);
+      const at = m.d ? new Date(m.d + 'T12:00:00').getTime() : 0;
+      if (it.status === 'completed') rwlog.push({ t: it.summary || '', em: m.e || '', who: key(m.by || m.o), cost: Number(m.c) || 0, at, _uid: it.uid });
+      if (it.status === 'completed' && m.copy) return;
+      rewards.push({ id: it.uid, t: it.summary || '', who: key(m.o), cost: Number(m.c) || 0, em: m.e || '', done: it.status === 'completed', rep: !!m.rep, n: it.status === 'completed' ? 1 : (Number(m.n) || 0), at });
+    });
+    rwlog.sort((a, b) => b.at - a.at);
+
+    /* ---- repas datés : même planning que la vue Repas de Skylight */
+    const mc = ((data.plan && data.plan.slots) || []).map((x) => ({ id: x.id, n: x.n, h: x.h || '', c: x.c || '#8E8E93', ic: x.ic || '', on: x.on !== false, main: !!x.main }));
+    const plan = {};
+    let nd = 0;
+    Object.entries((data.plan && data.plan.plan) || {}).forEach(([day, cell]) => {
+      plan[day] = {};
+      Object.entries(cell || {}).forEach(([slot, dishes]) => {
+        plan[day][slot] = (dishes || []).map((x) => ({ id: 'p' + (nd++), t: x.t, em: x.e || '', who: (x.w || []).map(key).filter(Boolean), left: x.l || undefined }));
+      });
+    });
+    const dishes = (lists[HA.lists.recipes] || []).map((it) => { const m = meta(it); return { id: it.uid, t: it.summary || '', em: m.e || '', n: Number(m.n) || 0 }; });
+
+    return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog, mc, plan, dishes };
+  }
+
+  /* ------------------------------------------------------------ état initial
+     Ce que l'application lit au démarrage (voir app.js). Les réglages propres
+     à l'appareil (ville, veille…) restent dans le navigateur. */
+  function initialState(b) {
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}; } catch (e) { local = {}; }
+    return {
+      ev: [], tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog,
+      plan: b.plan, dishes: b.dishes, mc: b.mc.length ? b.mc : undefined, prof: b.prof, set: local.set || {}, agv: 1, cdv: 1,
+    };
+  }
+
+  function snapshot(S) {
+    return clone({ tasks: S.tasks, rts: S.rts, rt: S.rt, stars: S.stars, rewards: S.rewards, prof: S.prof, plan: S.plan, mc: S.mc, dishes: S.dishes });
+  }
+
+  /* ------------------------------------------------------------ écriture */
+  const pid = (k) => HA.idOf[k];
+  function descFor(list, uid, extra) {
+    const it = (HA.items[list] || {})[uid];
+    const m = Object.assign(meta(it), extra);
+    Object.keys(m).forEach((x) => { if (m[x] === undefined || m[x] === null) delete m[x]; });
+    return JSON.stringify(m);
+  }
+  async function todo(list, op, args) {
+    const r = await ws(Object.assign({ type: 'todo', entity: list, op }, args));
+    const it = r && r.item;
+    if (it) { (HA.items[list] = HA.items[list] || {})[it.uid] = it; }
+    if (op === 'remove' && args.item_uid && HA.items[list]) delete HA.items[list][args.item_uid];
+    return it;
+  }
+
+  /* Étoiles d'une tâche cochée : la règle de Skylight (une seule fois par
+     jour, marqueur `cd`). Renvoie le changement de description à écrire. */
+  async function credit(list, uid, k, n, done) {
+    if (!k || !pid(k) || !(n > 0)) return {};
+    const m = meta((HA.items[list] || {})[uid]);
+    const today = localDay();
+    if (done) {
+      if (m.cd === today) return {};
+      await ws({ type: 'stars', profile: pid(k), delta: n });
+      return { cd: today };
+    }
+    if (m.cd !== today) return {};
+    const cur = Number(HA.serverStars[pid(k)] || 0);
+    const back = Math.min(n, Math.max(0, cur));
+    if (back > 0) await ws({ type: 'stars', profile: pid(k), delta: -back });
+    return back >= n ? { cd: null } : {};
+  }
+
+  async function syncProfiles(S, O) {
+    const P = pal();
+    for (const k of Object.keys(S.prof || {})) {
+      const a = S.prof[k], b = (O.prof || {})[k] || {};
+      const uid = HA.profUid[k];
+      if (!uid || (a.n === b.n && a.col === b.col && a.img === b.img)) continue;
+      const v = P && P[a.col];
+      const extra = { pc: a.col || undefined, p: a.img || undefined };
+      /* comme l’onboarding : la même teinte vive pour c et a (Skylight en tire le pastel de la colonne) */
+      if (v) { extra.a = v[1][2]; extra.c = v[1][2]; }
+      await todo(HA.lists.profiles, 'update', { item_uid: uid, rename: a.n, description: descFor(HA.lists.profiles, uid, extra) });
+      HA.profilesChanged = true;
+    }
+  }
+
+  async function syncTasks(S, O) {
+    const L = HA.lists.chores;
+    const before = new Map((O.tasks || []).map((t) => [t.id, t]));
+    const now = new Set();
+    for (const t of S.tasks || []) {
+      now.add(t.id);
+      const o = before.get(t.id);
+      const fields = { t: 'chore', o: t.who ? pid(t.who) : null, grab: t.pool || !t.who ? 1 : null, e: t.em || null, s: t.st || null, p: t.per || null, ln: t.ln || null, rep: t.rep || null, rs: t.rep && t.s ? localDay(t.s) : null };
+      if (!o || !HA.items[L] || !HA.items[L][t.id]) {
+        if (o) continue;
+        const it = await todo(L, 'add', { item: t.t, description: JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null))) });
+        if (it) { HA.remap.set(t.id, it.uid); t.id = it.uid; if (t.done) await todo(L, 'update', { item_uid: it.uid, status: 'completed' }); }
+        continue;
+      }
+      const doneNow = !!t.done, doneBefore = !!o.done;
+      let extra = {};
+      if (doneNow !== doneBefore) {
+        const k = t.who || o.who;
+        extra = await credit(L, t.id, k, t.st || HA.starsPer, doneNow);
+        HA.toggleStars[k] = (HA.toggleStars[k] || 0) + (doneNow ? 1 : -1) * (t.st || 0);
+        if (doneNow) { extra.done = localDay(); if (t.pool) extra.by = pid(t.who); }
+      }
+      const changed = !same([o.t, o.who, o.pool, o.per, o.em, o.st, o.rep], [t.t, t.who, t.pool, t.per, t.em, t.st, t.rep]);
+      if (!changed && doneNow === doneBefore) continue;
+      await todo(L, 'update', {
+        item_uid: t.id, rename: t.t, status: doneNow ? 'completed' : 'needs_action',
+        description: descFor(L, t.id, Object.assign({}, fields, extra)),
+      });
+    }
+    for (const o of O.tasks || []) if (!now.has(o.id) && HA.items[L] && HA.items[L][o.id]) await todo(L, 'remove', { item_uid: o.id });
+  }
+
+  async function syncRoutines(S, O) {
+    const today = localDay();
+    const before = new Map((O.rts || []).map((r) => [r.id, r]));
+    const keep = new Set();
+    for (const r of S.rts || []) {
+      const o = before.get(r.id);
+      r._u = r._u || {};
+      const days = ((r.rep && r.rep.days && r.rep.days.length) ? r.rep.days : [0, 1, 2, 3, 4, 5, 6]).map((d) => d + 1);
+      const fields = { t: 'routine', e: r.em || null, s: r.st || null, d: days, n: (r.rep && r.rep.n) || 1 };
+      for (const k of r.who) {
+        const list = HA.routineOf[k];
+        if (!list) continue;
+        for (const per of r.pers) {
+          const slot = k + per;
+          let uid = r._u[slot];
+          const doneNow = !!S.rt[today + k + r.id + per[0]];
+          const doneBefore = !!(O.rt || {})[today + k + r.id + per[0]];
+          if (!uid || !(HA.items[list] || {})[uid]) {
+            const it = await todo(list, 'add', { item: r.t, description: JSON.stringify(Object.assign({}, fields, { p: per })) });
+            if (!it) continue;
+            uid = r._u[slot] = it.uid;
+            if (doneNow) await todo(list, 'update', { item_uid: uid, status: 'completed' });
+            keep.add(list + uid);
+            continue;
+          }
+          keep.add(list + uid);
+          let extra = {};
+          if (doneNow !== doneBefore) {
+            extra = await credit(list, uid, k, r.st || HA.starsPer, doneNow);
+            HA.toggleStars[k] = (HA.toggleStars[k] || 0) + (doneNow ? 1 : -1) * (r.st || 0);
+          }
+          const changed = !o || !same([o.t, o.em, o.st, o.rep], [r.t, r.em, r.st, r.rep]);
+          if (!changed && doneNow === doneBefore) continue;
+          await todo(list, 'update', { item_uid: uid, rename: r.t, status: doneNow ? 'completed' : 'needs_action', description: descFor(list, uid, Object.assign({}, fields, { p: per }, extra)) });
+        }
+      }
+    }
+    /* items de routine qui ne correspondent plus à rien : retirés */
+    for (const o of O.rts || []) {
+      for (const [slot, uid] of Object.entries(o._u || {})) {
+        const list = HA.routineOf[slot[0]];
+        if (list && !keep.has(list + uid) && (HA.items[list] || {})[uid]) await todo(list, 'remove', { item_uid: uid });
+      }
+    }
+  }
+
+  async function syncRewards(S, O) {
+    const L = HA.lists.rewards;
+    const before = new Map((O.rewards || []).map((r) => [r.id, r]));
+    const now = new Set();
+    for (const r of S.rewards || []) {
+      now.add(r.id);
+      const o = before.get(r.id);
+      const fields = { e: r.em || null, c: r.cost, o: r.who ? pid(r.who) : null, rep: r.rep ? 1 : null };
+      if (!o || !(HA.items[L] || {})[r.id]) {
+        if (o) continue;
+        const it = await todo(L, 'add', { item: r.t, description: JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null))) });
+        if (it) { HA.remap.set(r.id, it.uid); r.id = it.uid; }
+        continue;
+      }
+      const redeemed = (r.n || 0) > (o.n || 0) || (r.done && !o.done);
+      const changed = !same([o.t, o.em, o.cost, o.who, o.rep, o.done], [r.t, r.em, r.cost, r.who, r.rep, r.done]);
+      if (redeemed) {
+        const by = pid(r.who);
+        if (r.rep) {
+          /* récompense réutilisable : elle reste, et l'échange est noté dans
+             l'historique comme un item « completed » marqué `copy` */
+          const it = await todo(L, 'add', { item: r.t, description: JSON.stringify({ e: r.em, c: r.cost, o: by, by, d: localDay(), copy: 1 }) });
+          if (it) await todo(L, 'update', { item_uid: it.uid, status: 'completed' });
+        } else {
+          await todo(L, 'update', { item_uid: r.id, rename: r.t, status: 'completed', description: descFor(L, r.id, Object.assign({}, fields, { by, d: localDay() })) });
+          continue;
+        }
+      }
+      if (changed) await todo(L, 'update', { item_uid: r.id, rename: r.t, status: r.done ? 'completed' : 'needs_action', description: descFor(L, r.id, fields) });
+    }
+    for (const o of O.rewards || []) if (!now.has(o.id) && (HA.items[L] || {})[o.id]) await todo(L, 'remove', { item_uid: o.id });
+  }
+
+  /* Étoiles : le serveur fait foi. Ce qui n'est pas expliqué par une tâche
+     cochée (don d'étoiles, échange d'une récompense) est envoyé tel quel. */
+  async function syncStars(S, O) {
+    for (const k of Object.keys(S.stars || {})) {
+      if (!pid(k)) continue;
+      const diff = (Number(S.stars[k]) || 0) - (Number((O.stars || {})[k]) || 0) - (HA.toggleStars[k] || 0);
+      if (diff) await ws({ type: 'stars', profile: pid(k), delta: diff });
+    }
+  }
+
+  /* Repas datés : une case (date, créneau) envoyée dès qu'elle change. */
+  const cellOut = (arr) => (arr || []).filter((x) => x && String(x.t || '').trim()).map((x) => {
+    const o = { t: String(x.t).trim() };
+    if (x.em) o.e = x.em;
+    const w = (x.who || []).map(pid).filter(Boolean);
+    if (w.length) o.w = w;
+    if (x.left) o.l = String(x.left);
+    return o;
+  });
+  async function syncMeals(S, O) {
+    const a = S.plan || {}, b = O.plan || {};
+    const days = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const day of days) {
+      const slotsIds = new Set([...Object.keys(a[day] || {}), ...Object.keys(b[day] || {})]);
+      for (const slot of slotsIds) {
+        const now = cellOut((a[day] || {})[slot]), was = cellOut((b[day] || {})[slot]);
+        if (!same(now, was)) await ws({ type: 'plan_set', date: day, slot, dishes: now });
+      }
+    }
+    const mcOut = (v) => (v || []).map((x) => ({ id: x.id, n: x.n, h: x.h || '', c: x.c || '', ic: x.ic || '', on: x.on !== false, main: !!x.main }));
+    if (S.mc && !same(mcOut(S.mc), mcOut(O.mc))) await ws({ type: 'slots_set', slots: mcOut(S.mc) });
+    /* « Mes plats » = la liste todo.plats de Skylight (emoji et compteur en plus) */
+    const L = HA.lists.recipes;
+    const before = new Map((O.dishes || []).map((d) => [d.id, d]));
+    const now = new Set();
+    for (const d of S.dishes || []) {
+      now.add(d.id);
+      const o = before.get(d.id);
+      if (!o || !(HA.items[L] || {})[d.id]) {
+        if (o) continue;
+        const it = await todo(L, 'add', { item: d.t, description: JSON.stringify({ e: d.em || undefined, n: d.n || undefined }) });
+        if (it) { HA.remap.set(d.id, it.uid); d.id = it.uid; }
+        continue;
+      }
+      if (!same([o.t, o.em, o.n], [d.t, d.em, d.n])) await todo(L, 'update', { item_uid: d.id, rename: d.t, description: descFor(L, d.id, { e: d.em || null, n: d.n || null }) });
+    }
+    for (const o of O.dishes || []) if (!now.has(o.id) && (HA.items[L] || {})[o.id]) await todo(L, 'remove', { item_uid: o.id });
+  }
+
+  async function flush() {
+    if (!HA.ready || !APP().S) return;
+    if (HA.busy) { HA.again = true; return; }
+    HA.busy = true;
+    const S = APP().S;
+    const O = HA.snap;
+    HA.snap = snapshot(S);
+    HA.toggleStars = {}; HA.remap = new Map(); HA.profilesChanged = false;
+    try {
+      HA.serverStars = ((await ws({ type: 'config' })).stars) || {};
+      await syncProfiles(S, O);
+      await syncTasks(S, O);
+      await syncRoutines(S, O);
+      await syncRewards(S, O);
+      await syncStars(S, O);
+      await syncMeals(S, O);
+      /* après écriture : soldes réels, et identifiants donnés par le serveur */
+      const cfg = await ws({ type: 'config' });
+      let redraw = HA.remap.size > 0;
+      Object.entries(HA.keyOf).forEach(([id, k]) => {
+        const v = Number((cfg.stars || {})[id]) || 0;
+        if (S.stars[k] !== v) { S.stars[k] = v; redraw = true; }
+      });
+      HA.snap = snapshot(S);
+      if (HA.profilesChanged && host._refreshData) host._refreshData();
+      if (redraw && APP()) APP().draw();
+    } catch (e) {
+      console.warn('[skylight] synchronisation', e);
+      if (APP()) APP().toast('Enregistrement impossible, nouvel essai…');
+      HA.snap = O;
+      setTimeout(flush, 3000);
+    } finally {
+      HA.busy = false;
+      if (HA.again) { HA.again = false; flush(); }
+    }
+  }
+
+  let timer = null;
+  HA.save = function (S) {
+    try { localStorage.setItem('shf-apple-device', JSON.stringify({ set: S.set || {} })); } catch (e) { /* plein */ }
+    clearTimeout(timer);
+    timer = setTimeout(flush, 250);
+  };
+
+  /* Relire ce que l'autre thème (ou une autre tablette) a changé. Jamais
+     pendant une fiche ouverte ni pendant un envoi. */
+  HA.reload = async function () {
+    if (!HA.ready || HA.busy || timer && HA.pending) return;
+    const ov = document.getElementById('ov');
+    if (ov && ov.childElementCount) return;
+    try {
+      const b = build(await readAll());
+      const S = APP().S;
+      Object.assign(S, { tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog, plan: b.plan, dishes: b.dishes });
+      if (b.mc.length) S.mc = b.mc;
+      HA.snap = snapshot(S);
+      if (APP()) APP().draw();
+    } catch (e) { /* hors ligne : on garde l'état */ }
+  };
+
+
+  /* ------------------------------------------------------------ propre à Home Assistant
+   * Météo de Home Assistant (plus aucun appel à internet), réglages de
+   * l'intégration dans Plus (style, plein écran, calendriers, tutoriels,
+   * anciennes données) et tutoriels de première visite. */
+  const FR_URL = `/skylight-static/firstrun.js${VER ? '?v=' + VER : ''}`;
+  let FR = null;
+  const firstrun = () => (FR ? Promise.resolve(FR) : import(FR_URL).then((m) => { FR = m; return m; }));
+  const W2C = { 'clear-night': 0, sunny: 0, partlycloudy: 2, cloudy: 3, fog: 45, rainy: 61, pouring: 65, 'snowy-rainy': 67, snowy: 71, hail: 96, lightning: 95, 'lightning-rainy': 95, windy: 3, 'windy-variant': 3, exceptional: 3 };
+  const wcode = (c) => (W2C[c] != null ? W2C[c] : 3);
+  function autoWx() {
+    const st = host._hass.states || {};
+    const ids = Object.keys(st).filter((id) => id.startsWith('weather.') && st[id].state !== 'unavailable' && st[id].state !== 'unknown');
+    for (const p of ['weather.forecast_home', 'weather.home', 'weather.forecast_maison', 'weather.meteo', 'weather.maison']) if (ids.indexOf(p) !== -1) return p;
+    return ids[0] || '';
+  }
+  const wxEnt = () => { const S = APP().S, st = host._hass.states || {}; const e = S.set && S.set.haWx; return e && st[e] ? e : autoWx(); };
+  let wxBusyHA = 0;
+  async function haWxLoad(force) {
+    const S = APP().S;
+    const ent = wxEnt();
+    const st = ent && host._hass.states[ent];
+    /* le nom affiché : le lieu de Home Assistant, sinon le nom de l'entité */
+    const cfg = host._hass.config || {};
+    S.set.city = { n: cfg.location_name || (st && st.attributes && st.attributes.friendly_name) || 'Maison', lat: cfg.latitude || 0, lon: cfg.longitude || 0 };
+    if (!st) { WX = null; wxPaint(); return; }
+    if (wxBusyHA) return;
+    if (!force && WX && WX.ha === ent && Date.now() - WX.at < 15 * 6e4) return;
+    wxBusyHA = 1;
+    const h = [], v = [], c = [];
+    const push = (t, temp, code) => { if (typeof temp === 'number' && isFinite(t)) { h.push(t); v.push(temp); c.push(code); } };
+    try {
+      let list = null;
+      const sf = +((((host._hass.states || {})[ent] || {}).attributes || {}).supported_features) || 0;
+      for (const type of ['hourly', 'daily']) {
+        if (!(sf & (type === 'hourly' ? 2 : 1))) continue;
+        try {
+          const r = await host._hass.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', service_data: { type }, target: { entity_id: ent }, return_response: true });
+          const f = r && r.response && r.response[ent] && r.response[ent].forecast;
+          if (Array.isArray(f) && f.length) { list = { type, f }; break; }
+        } catch (e) { /* ce type n'est pas proposé */ }
+      }
+      if (list && list.type === 'hourly') {
+        list.f.forEach((x) => push(new Date(x.datetime).getTime(), x.temperature, wcode(x.condition)));
+      } else if (list) {
+        list.f.forEach((x) => {
+          const d0 = new Date(x.datetime); d0.setHours(0, 0, 0, 0);
+          const hi = x.temperature, lo = typeof x.templow === 'number' ? x.templow : hi - 6;
+          for (let i = 0; i < 24; i++) push(d0.getTime() + i * 36e5, +(lo + (hi - lo) * (0.5 + 0.5 * Math.sin((i - 9) / 24 * 2 * Math.PI))).toFixed(1), wcode(x.condition));
+        });
+      }
+      const now = Date.now(), cur = st.attributes && st.attributes.temperature;
+      if (!h.length || h[0] > now) {
+        const t0 = new Date(); t0.setMinutes(0, 0, 0);
+        for (let i = -1; i < 24; i++) push(t0.getTime() + i * 36e5, typeof cur === 'number' ? cur : 0, wcode(st.state));
+        h.sort((a, b) => a - b);
+      }
+      WX = { at: Date.now(), demo: 0, ha: ent, lat: S.set.city.lat, lon: S.set.city.lon, h, v, c };
+    } catch (e) { /* on garde la dernière météo */ }
+    wxBusyHA = 0;
+    wxPaint();
+  }
+
+  function haSettings() {
+    const cfg = HA.cfg || {};
+    const sq = (i, c) => `<span class="sq" style="--q:${c}" aria-hidden="true">${ic(i, 17)}</span>`;
+    return `<section class="grp" aria-label="Application"><h2 class="gh">Application</h2><div class="card lst st">
+      <button class="row" data-a="hatheme">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</button>
+      <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
+      <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
+      ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
+    </div><p class="gf">Le style Skylight affiche les mêmes données avec l’apparence d’origine. Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
+    ${cfg.has_backup ? `<section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="harestore"><b style="color:var(--blue,#007AFF)">Récupérer mes anciennes données</b></button></div>
+    <p class="gf">Avant la mise à jour 0.6, vos données ont été mises de côté pour repartir à neuf. Vous pouvez les retrouver : ce que vous avez créé depuis sera remplacé.</p></section>` : ''}`;
+  }
+
+  function calPage() {
+    const cfg = HA.cfg || {};
+    const st = host._hass.states || {};
+    const cals = Object.keys(st).filter((id) => id.startsWith('calendar.')).map((id) => ({ id, n: (st[id].attributes && st[id].attributes.friendly_name) || id })).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    const profs = cfg.profiles || [];
+    const body = profs.map((p) => {
+      const mine = (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : []));
+      return `<section class="grp" aria-label="${esc(p.name)}"><h2 class="gh">${esc(p.name)}</h2><div class="card lst st">${cals.length ? cals.map((c) => `<button class="row" data-a="hacal" data-p="${esc(p.id)}" data-c="${esc(c.id)}" role="checkbox" aria-checked="${mine.indexOf(c.id) >= 0}"><span class="sq" style="--q:#FF3B30" aria-hidden="true">${ic('i-cal', 17)}</span><b>${esc(c.n)}<small>${esc(c.id)}</small></b>${mine.indexOf(c.id) >= 0 ? ic('i-ok', 15) : ''}</button>`).join('') : '<div class="row"><span class="rv mu-none">Aucun calendrier dans Home Assistant.</span></div>'}</div></section>`;
+    }).join('');
+    return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l', 14)}Plus</a><h1 class="r">Calendriers</h1></div></header>${body}
+      <p class="gf" style="margin:0 20px 30px">Cochez le ou les calendriers de chaque personne. Pour ajouter un compte Apple ou Google : Paramètres de Home Assistant › Appareils et services › Ajouter une intégration (CalDAV pour Apple, Google Agenda).</p></div>`;
+  }
+
+  function tourView() {
+    if (typeof U === 'undefined' || !U) return '';
+    if (U.route === 'more') return U.sub === 'profils' ? 'profils' : (U.sub ? '' : 'reglages');
+    return { home: 'accueil', cal: 'calendrier', meals: 'repas', tasks: 'taches', rewards: 'recompenses' }[U.route] || '';
+  }
+  let tourT = 0;
+  function maybeTour() {
+    clearTimeout(tourT);
+    tourT = setTimeout(async () => {
+      const v = tourView();
+      const ov = document.getElementById('ov');
+      if (!v || (ov && ov.childElementCount) || document.querySelector('.amb.on,.amb-on')) return;
+      try {
+        const m = await firstrun();
+        if (tourView() !== v) return;
+        if (!HA.cfg.tours || typeof HA.cfg.tours !== 'object') HA.cfg.tours = {};
+        m.showTour(document.body, { key: 'apple:' + v, view: v, tours: HA.cfg.tours, callWS: (msg) => host._hass.callWS(msg) });
+      } catch (e) { /* le tutoriel ne bloque jamais l'app */ }
+    }, 650);
+  }
+
+  function haExtras() {
+    const A = APP();
+    /* météo */
+    window.wxLoad = haWxLoad;
+    window.geoFind = function () {};
+    const mw0 = window.muWx;
+    window.muWx = function () {
+      const top = String(mw0()).split('<section class="grp" aria-label="Ville">')[0];
+      const st = host._hass.states || {};
+      const ids = Object.keys(st).filter((id) => id.startsWith('weather.'));
+      const cur = wxEnt();
+      return `${top}<section class="grp" aria-label="Source"><h2 class="gh">Source</h2><div class="card lst st mu">${ids.length ? ids.map((id) => `<button class="row" data-a="hawx" data-v="${esc(id)}">${ic('i-wcsun', 16)}<b>${esc((st[id].attributes && st[id].attributes.friendly_name) || id)}<small>${esc(id)}</small></b>${id === cur ? ic('i-ok', 15) : ''}</button>`).join('') : '<div class="row"><span class="rv mu-none">Aucune météo dans Home Assistant. Ajoutez l’intégration Met.no (Paramètres › Appareils et services).</span></div>'}</div>
+        <p class="gf">La météo vient de Home Assistant${WX && WX.at ? ' · mise à jour à ' + hm(WX.at) : ''}. Rien n’est demandé à internet par l’application.</p></section>`;
+    };
+    /* Plus */
+    MSUB.calendriers = ['Calendriers', 'i-cal', '#FF3B30'];
+    const mv0 = window.moreV;
+    window.moreV = function () {
+      if (U.sub === 'calendriers') return calPage();
+      return String(mv0()).replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
+    };
+    VIEWS.more = window.moreV;
+    document.addEventListener('click', async (e) => {
+      const t = e.target.closest && e.target.closest('[data-a^="ha"]');
+      if (!t) return;
+      const a = t.dataset.a;
+      if (!/^ha(theme|kiosk|tour|restore|cal|wx|menu)$/.test(a)) return;
+      e.stopPropagation(); e.preventDefault();
+      try {
+        if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
+        else if (a === 'hatheme') { if (window.SHF && SHF.setTheme) await SHF.setTheme('skylight'); }
+        else if (a === 'hakiosk') { const on = !(HA.cfg && HA.cfg.kiosk); await ws({ type: 'settings', kiosk: on }); HA.cfg.kiosk = on; if (window.SHF) SHF.refresh(); draw(); toast(on ? 'Plein écran activé' : 'Plein écran désactivé'); }
+        else if (a === 'hamenu') { SHF.toggleMenu(); }
+        else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
+        else if (a === 'harestore') {
+          const m = await firstrun();
+          const ok = await m.confirmAlert(document.body, { title: 'Récupérer vos anciennes données ?', text: 'Les profils, tâches, étoiles et repas d’avant la mise à jour reviennent. Ce que vous avez créé depuis sera remplacé.', ok: 'Récupérer', danger: true });
+          if (!ok) return;
+          await ws({ type: 'restore_backup' });
+          try { window.top.location.reload(); } catch (x) { location.reload(); }
+        } else if (a === 'hacal') {
+          const p = (HA.cfg.profiles || []).find((x) => x.id === t.dataset.p);
+          if (!p) return;
+          const list = (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : [])).slice();
+          const i = list.indexOf(t.dataset.c);
+          if (i >= 0) list.splice(i, 1); else list.push(t.dataset.c);
+          await ws({ type: 'calendars', profile: p.id, calendars: list });
+          HA.cfg = await ws({ type: 'config' });
+          if (window.SHF) SHF.refresh();
+          if (HA.cal && HA.cal.refresh) HA.cal.refresh(true);
+          draw();
+        }
+      } catch (err) { toast('Impossible : ' + ((err && err.message) || err)); }
+    }, true);
+    window.addEventListener('hashchange', maybeTour);
+    haWxLoad(true);
+    setInterval(() => haWxLoad(false), 15 * 6e4);
+  }
+
+  /* couleurs : un profil créé par Skylight prend la teinte la plus proche */
+  HA.palOf = (p) => palOf({ a: p && p._hex });
+
+  /* ------------------------------------------------------------ démarrage */
+  readAll().then((data) => {
+    const b = build(data);
+    window.__P0 = b.P;
+    window.__IMG0 = b.IMG;
+    window.__S0 = initialState(b);
+    window.__FAMILY = data.cfg.family_name || '';
+    /* une classe `p-<lettre>` par personne (le CSS n'en prévoit que quelques-unes) */
+    const st = document.createElement('style');
+    st.textContent = b.P.map(([k]) => `.p-${k}{--t:var(--${k}-t);--k:var(--${k}-k);--c:var(--${k}-c)}`).join('');
+    document.head.appendChild(st);
+    loadScripts(HA_SCRIPTS, () => {
+      HA.ready = true;
+      try { haExtras(); } catch (e) { console.warn('skylight: réglages HA', e); }
+      Object.values(APP().S.prof || {}).forEach((p) => { delete p._hex; });
+      if (typeof window.applyProf === 'function') window.applyProf();
+      HA.snap = snapshot(APP().S);
+      if (APP()) APP().draw();
+      maybeTour();
+      setInterval(HA.reload, 30000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) HA.reload(); });
+    });
+  }).catch((e) => {
+    document.body.innerHTML = `<p style="font:17px -apple-system,system-ui;padding:40px;color:#3C3C43">Impossible de lire les données de l’application.<br><small>${String(e && e.message || e)}</small></p>`;
+  });
+})();

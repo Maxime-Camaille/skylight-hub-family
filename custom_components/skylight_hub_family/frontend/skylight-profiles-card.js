@@ -35,23 +35,15 @@ const BLUE = "var(--f-blue, #007AFF)";
  * Les 14 ont été écartées d'au moins 50 unités RVB entre elles : à taille de
  * pastille, aucune ne se confond avec sa voisine. */
 const COLORS = [
-  "#2E9E63", /* vert     */
-  "#A8D46A", /* lime              */
-  "#4FC3D0", /* cyan              */
-  "#0F5F6E", /* sarcelle         */
-  "#4677A8", /* bleu     */
-  "#8E5BD9", /* violet           */
-  "#D9548C", /* rose     */
-  "#C2185B", /* cramoisi         */
-  "#C22F2F", /* rouge            */
-  "#E0622A", /* orange           */
-  "#7A4B2A", /* café             */
-  "#A9762F", /* ocre     */
-  "#F5A623", /* ambre            */
-  "#2B3038", /* charbon (neutre) */
+  /* Les 20 teintes communes aux deux thèmes (mêmes valeurs que le thème Apple
+     et que l'installation) : une couleur choisie ici est la même là-bas. */
+  "#FF3B30", "#FF7A59", "#FF9500", "#FFCC00", "#A4C639",
+  "#34C759", "#2E8B57", "#00C7BE", "#30B0C7", "#32ADE6",
+  "#007AFF", "#5856D6", "#9B8CF2", "#AF52DE", "#8E3A82",
+  "#E040A8", "#FF2D55", "#A2845E", "#5A7D9A", "#8E8E93",
 ];
 /* couleur par défaut d'un profil qu'on crée (teinte libre de la palette) */
-const DEFAULT_ACCENT = "#4FC3D0";
+const DEFAULT_ACCENT = "#30B0C7";
 /* avatars « illustration » par défaut (à la place des animaux dessinés de Skylight) */
 const ANIMALS = ["🦊", "🐰", "🐼", "🦄", "🐶", "🐱", "🐸", "🐨", "🦁", "🐵", "🐯", "🐷"];
 
@@ -235,7 +227,7 @@ function mix(a, b, p) {
  * La règle (même teinte, même saturation, luminosité 82 %) vit dans le tronc
  * commun : une seule implémentation pour l'écran Profils et la vue Tâches.
  * `CORE_URL` porte la version — l'incrémenter avec la ressource famille-core. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.5.66';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.0';
 let CORE = null;
 let pastelOf;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)

@@ -43,6 +43,23 @@ const isAllDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const whenRaw = (v) => (v && typeof v === 'object') ? (v.dateTime || v.date) : v;
 const isAllDayRaw = (v) => (v && typeof v === 'object' ? !!v.date : isAllDay(v));
 
+/* Rappels : mêmes clés que le thème Apple (gardés par l'intégration). */
+/* Répétition : mêmes choix que le thème Apple (règle iCalendar). */
+const REP = [['', 'Jamais'], ['FREQ=DAILY', 'Chaque jour'], ['FREQ=WEEKLY', 'Chaque semaine'], ['FREQ=WEEKLY;INTERVAL=2', 'Toutes les 2 semaines'], ['FREQ=MONTHLY', 'Chaque mois'], ['FREQ=YEARLY', 'Chaque année']];
+const repOf = (rr) => { const r = String(rr || '').replace(/^RRULE:/, ''); const hit = REP.find(([v]) => v && v === r); return hit ? hit[0] : (r ? r : ''); };
+const AL_T = [['', 'Aucune'], ['0', 'À l’heure de l’événement'], ['5', '5 min avant'], ['15', '15 min avant'], ['30', '30 min avant'], ['60', '1 h avant'], ['1440', '1 jour avant']];
+const AL_AD = [['', 'Aucune'], ['-540', 'Le jour même (9:00)'], ['900', 'La veille (9:00)'], ['2340', '2 jours avant (9:00)']];
+const alertKey = (title, s, allDay, rrule) => {
+  const t = String(title || '').trim() || 'Sans titre';
+  if (rrule) return `${t}|R|${rrule}|${allDay ? 'J' : timeShort(s)}`;
+  return `${t}|${allDay ? dateKey(s) : dateKey(s) + 'T' + timeShort(s)}`;
+};
+const alertText = (m, allDay) => {
+  if (m == null) return '';
+  const f = (allDay ? AL_AD : AL_T).find((x) => x[0] !== '' && Number(x[0]) === Number(m));
+  return f ? f[1] : 'Rappel';
+};
+
 const CSS = `
 :host{display:block;height:100%;font-family:var(--skylight-sans,Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);color:#1F2328;--line:#E9EAF1;--muted:#8A8F9C}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -105,12 +122,23 @@ button{font:inherit;color:inherit}
 .evm{font-size:11.5px;font-weight:500;color:#3F4653;opacity:.88;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evo{position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;overflow:hidden;background:var(--ac);display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
 .evo img{width:100%;height:100%;object-fit:cover;display:block}
+.evos{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:row-reverse}
+.evos .evo{position:static;margin-left:-7px}
+.evos .evo:last-child{margin-left:0}
+.ev.multi{padding-right:58px}
+.evb{font-size:11px;margin-left:4px;opacity:.75}
+.alertbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;width:min(420px,92vw)}
+.alertbar button{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:16px;padding:12px 14px;background:#fff;box-shadow:0 12px 34px rgba(15,23,42,.22);font:inherit;cursor:pointer;border-left:5px solid var(--ac,#0A7CFF)}
+.alertbar b{display:block;font-size:14px;color:#1F2328}
+.alertbar small{display:block;font-size:12px;color:#5C6370}
 .scrim{position:fixed;inset:0;background:rgba(18,22,32,.32);backdrop-filter:blur(2px);z-index:40}
 .sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:88vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:20px 20px 16px;z-index:41}
 .stitle{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:22px;font-weight:600;margin:0 0 14px}
 .slab{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:650;color:#4A505E;margin-bottom:10px}
 .slab input{border:1.5px solid #DDE3EC;border-radius:11px;height:42px;padding:0 12px;font:inherit;font-size:14.5px;font-weight:500;color:#1F2328;background:#fff;outline:none}
 .slab input:focus{border-color:#0A7CFF;box-shadow:0 0 0 3px rgba(10,124,255,.12)}
+.slab select{appearance:none;-webkit-appearance:none;border:1.5px solid #DDE3EC;border-radius:11px;height:42px;padding:0 36px 0 12px;font:inherit;font-size:14.5px;font-weight:500;color:#1F2328;outline:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%237A8596' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/18px}
+.slab select:focus{border-color:#0A7CFF;box-shadow:0 0 0 3px rgba(10,124,255,.12)}
 .srow{display:grid;grid-template-columns:1.15fr .85fr .85fr;gap:8px}
 .srow .slab{margin-bottom:8px}
 .calpick{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
@@ -175,7 +203,7 @@ class SkylightCalendarCard extends HTMLElement {
 
   connectedCallback() {
     this._render();
-    if (!this._tick) this._tick = setInterval(() => this._clock(), 30000);
+    if (!this._tick) this._tick = setInterval(() => { this._clock(); this._checkAlerts(); }, 30000);
   }
 
   disconnectedCallback() {
@@ -307,6 +335,11 @@ class SkylightCalendarCard extends HTMLElement {
       const next = {};
       for (const [id, arr] of results) next[id] = arr;
       this._events = next;
+      /* rappels gardés par l'intégration (communs avec le thème Apple) */
+      try {
+        const c = await this._hass.callWS({ type: 'skylight_hub_family/config' });
+        this._alerts = (c && c.cal_alerts) || {};
+      } catch (e) { /* on garde les précédents */ }
       if (failures === ents.length) this._err = 'Impossible de charger les calendriers reliés.';
     } catch (e) {
       this._err = (e && e.message) || 'Impossible de charger les calendriers.';
@@ -315,6 +348,7 @@ class SkylightCalendarCard extends HTMLElement {
     this._loaded = true;
     this._loading = false;
     this._render();
+    this._checkAlerts();
   }
 
   _shift(n) {
@@ -356,6 +390,10 @@ class SkylightCalendarCard extends HTMLElement {
       start: timeShort(start),
       end: timeShort(end),
       profile: this._creatable()[0].id,
+      who: [this._creatable()[0].id],
+      alert: '',
+      loc: '',
+      rep: '',
       allday: false,
       err: '',
     };
@@ -370,106 +408,124 @@ class SkylightCalendarCard extends HTMLElement {
     this._render();
   }
 
+  _readForm() {
+    const root = this.shadowRoot;
+    const v = (id) => (root.getElementById(id) || {}).value || '';
+    const d = this._draft || {};
+    return {
+      title: v('evt-title'), date: v('evt-date'), start: v('evt-start'), end: v('evt-end'),
+      allday: !!(root.getElementById('evt-allday') || {}).checked,
+      alert: v('evt-alert'),
+      loc: v('evt-loc').trim(),
+      rep: v('evt-rep'),
+      who: (d.who || []).slice(), profile: d.profile, err: '',
+    };
+  }
+
+  /* Dates du formulaire → { s, e, sIso, eIso } ou un message d'erreur. */
+  _slotOf(f) {
+    if (!f.title.trim()) return 'Donne un titre à l’événement.';
+    if (!f.date) return 'Renseigne la date.';
+    if (f.allday) {
+      const d0 = parseWhen(f.date);
+      if (!d0) return 'Date invalide.';
+      return { s: d0, e: addDays(d0, 1), sIso: f.date, eIso: dateKey(addDays(d0, 1)) };
+    }
+    if (!f.start || !f.end) return 'Renseigne les heures.';
+    const s = new Date(`${f.date}T${f.start}:00`);
+    let e = new Date(`${f.date}T${f.end}:00`);
+    /* une fin plus tôt que le début : l'événement finit le lendemain (23 h → 0 h) */
+    if (s.getTime() && e.getTime() && e <= s && f.end < f.start) e = addDays(e, 1);
+    if (!(s.getTime() && e.getTime()) || e <= s) return 'L’heure de fin doit être après le début.';
+    return { s, e, sIso: s.toISOString(), eIso: e.toISOString() };
+  }
+
+  async _createOn(prof, title, slot, allday, extra = {}) {
+    /* `calendar/event/create` (et non le service create_event) : c'est la
+       seule voie qui accepte une répétition. */
+    const event = { summary: title, dtstart: slot.sIso, dtend: slot.eIso };
+    if (extra.loc) event.location = extra.loc;
+    if (extra.rep) event.rrule = extra.rep;
+    await this._hass.callWS({ type: 'calendar/event/create', entity_id: this._cals(prof)[0], event });
+  }
+
+  async _setAlert(key, minutes) {
+    await this._hass.callWS({ type: 'skylight_hub_family/cal_alert', key, minutes: minutes === '' || minutes == null ? null : Number(minutes) });
+    this._alerts = this._alerts || {};
+    if (minutes === '' || minutes == null) delete this._alerts[key]; else this._alerts[key] = Number(minutes);
+  }
+
   async _create() {
     const root = this.shadowRoot;
     if (!root) return;
     if (this._edit) { await this._saveEdit(); return; }
-    const title = (root.getElementById('evt-title') || {}).value || '';
-    const date = (root.getElementById('evt-date') || {}).value || '';
-    const start = (root.getElementById('evt-start') || {}).value || '';
-    const end = (root.getElementById('evt-end') || {}).value || '';
-    const allday = !!(root.getElementById('evt-allday') || {}).checked;
-    const profs = this._creatable();
-    const prof = profs.find((p) => p.id === (this._draft && this._draft.profile)) || profs[0];
-    this._draft = { title, date, start, end, allday, profile: prof ? prof.id : '', err: '' };
-    if (!title.trim()) { this._draft.err = 'Donne un titre à l’événement.'; this._render(); return; }
-    if (!date) { this._draft.err = 'Renseigne la date.'; this._render(); return; }
-    if (!prof) { this._draft.err = 'Aucun calendrier ne permet la création.'; this._render(); return; }
-    let data;
-    if (allday) {
-      const d0 = parseWhen(date);
-      if (!d0) { this._draft.err = 'Date invalide.'; this._render(); return; }
-      data = {
-        entity_id: this._cals(prof)[0],
-        summary: title.trim(),
-        start_date: date,
-        end_date: dateKey(addDays(d0, 1)),
-      };
-    } else {
-      if (!start || !end) { this._draft.err = 'Renseigne les heures.'; this._render(); return; }
-      const s = new Date(`${date}T${start}:00`);
-      const e = new Date(`${date}T${end}:00`);
-      if (!(s.getTime() && e.getTime()) || e <= s) { this._draft.err = 'L’heure de fin doit être après le début.'; this._render(); return; }
-      data = {
-        entity_id: this._cals(prof)[0],
-        summary: title.trim(),
-        start_date_time: s.toISOString(),
-        end_date_time: e.toISOString(),
-      };
-    }
+    const f = this._readForm();
+    this._draft = f;
+    const slot = this._slotOf(f);
+    if (typeof slot === 'string') { f.err = slot; this._render(); return; }
+    const profs = this._creatable().filter((p) => f.who.includes(p.id));
+    if (!profs.length) { f.err = 'Choisis au moins une personne.'; this._render(); return; }
+    const title = f.title.trim();
     try {
-      await this._hass.callService('calendar', 'create_event', data);
+      for (const p of profs) await this._createOn(p, title, slot, f.allday, f);
+      if (f.alert !== '') await this._setAlert(alertKey(title, slot.s, f.allday, f.rep || ''), f.alert);
       this._dialog = false;
       this._draft = null;
       this._key = '';
       await this._refresh(true);
     } catch (err) {
-      this._draft.err = (err && err.message) || 'Création impossible sur ce calendrier.';
+      f.err = (err && err.message) || 'Création impossible sur ce calendrier.';
       this._render();
     }
+  }
+
+  _target(copy, item, op) {
+    const p = { type: 'skylight_hub_family/cal_event', op, entity_id: copy.entity || copy.prof.calendar, uid: copy.ev.uid || '' };
+    if (!copy.ev.uid) {
+      /* HA n'expose pas l'uid des événements CalDAV : l'API retrouve
+         l'événement par son titre + son début. */
+      p.match_summary = copy.ev.summary || '';
+      p.match_start = item.allDay ? dateKey(item.s) : dateKey(item.s) + 'T' + timeShort(item.s) + ':00';
+    }
+    return p;
   }
 
   async _saveEdit() {
     const root = this.shadowRoot;
     if (!root || !this._edit) return;
     const item = this._edit.item;
-    const ev = item.ev;
-    const title = (root.getElementById('evt-title') || {}).value || '';
-    const date = (root.getElementById('evt-date') || {}).value || '';
-    const start = (root.getElementById('evt-start') || {}).value || '';
-    const end = (root.getElementById('evt-end') || {}).value || '';
-    const allday = !!(root.getElementById('evt-allday') || {}).checked;
-    this._draft = { title, date, start, end, allday, profile: item.prof.id, err: '' };
-    if (!title.trim()) { this._draft.err = 'Donne un titre à l’événement.'; this._render(); return; }
-    if (!date) { this._draft.err = 'Renseigne la date.'; this._render(); return; }
-    let sIso;
-    let eIso;
-    if (allday) {
-      const d0 = parseWhen(date);
-      if (!d0) { this._draft.err = 'Date invalide.'; this._render(); return; }
-      sIso = date;
-      eIso = dateKey(addDays(d0, 1));
-    } else {
-      if (!start || !end) { this._draft.err = 'Renseigne les heures.'; this._render(); return; }
-      const s = new Date(`${date}T${start}:00`);
-      const e = new Date(`${date}T${end}:00`);
-      if (!(s.getTime() && e.getTime()) || e <= s) { this._draft.err = 'L’heure de fin doit être après le début.'; this._render(); return; }
-      sIso = s.toISOString();
-      eIso = e.toISOString();
-    }
+    const f = this._readForm();
+    this._draft = f;
+    const slot = this._slotOf(f);
+    if (typeof slot === 'string') { f.err = slot; this._render(); return; }
+    if (!f.who.length) { f.err = 'Choisis au moins une personne.'; this._render(); return; }
+    const title = f.title.trim();
+    const one = !!(item.ev.rrule && this._edit.scope === 'one');
+    const rid = item.allDay ? dateKey(item.s) : dateKey(item.s) + 'T' + timeShort(item.s) + ':00';
+    const copies = item.copies && item.copies.length ? item.copies : [{ ev: item.ev, prof: item.prof, entity: item.entity }];
     try {
-      const payload = {
-        type: 'skylight_hub_family/cal_event',
-        op: 'update',
-        entity_id: item.entity || item.prof.calendar,
-        uid: ev.uid || '',
-        summary: title.trim(),
-        start: sIso,
-        end: eIso,
-        allday,
-      };
-      if (!ev.uid) {
-        payload.match_summary = ev.summary || '';
-        payload.match_start = item.allday
-          ? dateKey(item.s)
-          : dateKey(item.s) + 'T' + timeShort(item.s) + ':00';
+      const kept = new Set();
+      for (const c of copies) {
+        if (f.who.includes(c.prof.id)) {
+          kept.add(c.prof.id);
+          const payload = Object.assign(this._target(c, item, 'update'), { summary: title, start: slot.sIso, end: slot.eIso, allday: f.allday, location: f.loc || '' });
+          if (one) payload.recurrence_id = rid;
+          else if (f.rep !== repOf(item.ev.rrule)) payload.rrule = f.rep || '';
+          await this._hass.callWS(payload);
+        } else {
+          const payload = this._target(c, item, 'delete');
+          if (one || (c.ev.rrule && this._edit.scope === 'one')) payload.recurrence_id = rid;
+          await this._hass.callWS(payload);
+        }
       }
-      if (ev.rrule && this._edit.scope === 'one') {
-        payload.recurrence_id = item.allday
-          ? dateKey(item.s)
-          : dateKey(item.s) + 'T' + timeShort(item.s) + ':00';
+      /* participants ajoutés : une copie dans leur calendrier */
+      for (const p of this._creatable().filter((x) => f.who.includes(x.id) && !kept.has(x.id))) {
+        await this._createOn(p, title, slot, f.allday, { loc: f.loc, rep: one ? '' : f.rep });
       }
-      await this._hass.callWS(payload);
+      const old = this._alertOf(item);
+      const key = alertKey(title, slot.s, f.allday, one ? '' : (item.ev.rrule || ''));
+      if (old && old.key !== key) await this._setAlert(old.key, null);
+      if ((old ? String(old.m) : '') !== f.alert || (old && old.key !== key)) await this._setAlert(key, f.alert);
       this._dialog = false;
       this._draft = null;
       this._edit = null;
@@ -477,27 +533,34 @@ class SkylightCalendarCard extends HTMLElement {
       this._key = '';
       await this._refresh(true);
     } catch (err) {
-      this._draft.err = (err && err.message) || 'Modification impossible sur ce calendrier.';
+      f.err = (err && err.message) || 'Modification impossible sur ce calendrier.';
       this._render();
     }
   }
 
   _dayEvents(day) {
-    const out = [];
+    /* Rendez-vous à plusieurs : une copie dans le calendrier de chaque
+       participant. Des copies identiques (même titre, mêmes heures) chez
+       plusieurs personnes ne font qu'UN rendez-vous, avec tous ses visages. */
+    const groups = new Map();
     for (const p of this._withCal()) {
       for (const entity of this._cals(p)) {
-      const evs = this._events[entity] || [];
-      for (const ev of evs) {
-        const allDay = isAllDayRaw(ev.start);
-        const s = parseWhen(whenRaw(ev.start));
-        const e = parseWhen(whenRaw(ev.end)) || (s ? addDays(s, 1) : null);
-        if (!s) continue;
-        const visible = allDay ? (s <= day && (!e || day < e)) : sameDay(s, day);
-        if (!visible) continue;
-        out.push({ ev, prof: p, entity, allDay, s, e });
-      }
+        for (const ev of this._events[entity] || []) {
+          const allDay = isAllDayRaw(ev.start);
+          const s = parseWhen(whenRaw(ev.start));
+          const e = parseWhen(whenRaw(ev.end)) || (s ? addDays(s, 1) : null);
+          if (!s) continue;
+          const visible = allDay ? (s <= day && (!e || day < e)) : sameDay(s, day);
+          if (!visible) continue;
+          const key = [String(ev.summary || '').trim().toLowerCase(), s.getTime(), e ? e.getTime() : 0, allDay ? 1 : 0].join('|');
+          let g = groups.get(key);
+          if (!g) { g = { ev, prof: p, entity, allDay, s, e, copies: [], profs: [] }; groups.set(key, g); }
+          g.copies.push({ ev, prof: p, entity });
+          if (!g.profs.includes(p)) g.profs.push(p);
+        }
       }
     }
+    const out = [...groups.values()];
     out.sort((a, b) => {
       if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
       return (a.s ? a.s.getTime() : 0) - (b.s ? b.s.getTime() : 0);
@@ -505,14 +568,29 @@ class SkylightCalendarCard extends HTMLElement {
     return out;
   }
 
+  _alertOf(item) {
+    const a = this._alerts || {};
+    const k1 = alertKey(item.ev.summary, item.s, item.allDay, item.ev.rrule || '');
+    const k2 = alertKey(item.ev.summary, item.s, item.allDay, '');
+    if (a[k1] != null) return { key: k1, m: a[k1] };
+    if (a[k2] != null) return { key: k2, m: a[k2] };
+    return null;
+  }
+
   _eventHtml(item, idx) {
     const { ev, prof, allDay, s, e } = item;
+    const profs = item.profs && item.profs.length ? item.profs : [prof];
     const when = allDay ? 'Toute la journée' : `${timeShort(s)} – ${timeShort(e || s)}`;
-
-    return `<article class="ev" data-ev="${idx}" role="button" tabindex="0" style="--ev:${esc(prof.pastel || '#EAF1FC')};--ac:${esc(prof.accent || prof.color || '#7A8596')}">
+    const al = this._alertOf(item);
+    const multi = profs.length > 1;
+    const bg = multi
+      ? `background:linear-gradient(135deg,${profs.slice(0, 3).map((p) => esc(p.pastel || '#EAF1FC')).join(',')})`
+      : '';
+    const faces = profs.slice(0, 3).map((p) => `<span class="evo" style="--ac:${esc(p.accent || p.color || '#7A8596')}">${this._face(p, 24)}</span>`).join('');
+    return `<article class="ev${multi ? ' multi' : ''}" data-ev="${idx}" role="button" tabindex="0" style="--ev:${esc(prof.pastel || '#EAF1FC')};--ac:${esc(prof.accent || prof.color || '#7A8596')};${bg}" aria-label="${esc((ev.summary || 'Sans titre') + ', ' + when + ', ' + profs.map((p) => p.name).join(', '))}">
       <div class="evt">${esc(ev.summary || 'Sans titre')}</div>
-      <div class="evm">${esc(when)}</div>
-      <span class="evo">${this._face(prof, 24)}</span>
+      <div class="evm">${esc(when)}${al ? '<span class="evb" aria-label="Rappel">🔔</span>' : ''}</div>
+      ${multi ? `<span class="evos">${faces}</span>` : faces.replace('class="evo" style', 'class="evo" data-one style')}
     </article>`;
   }
 
@@ -636,7 +714,9 @@ class SkylightCalendarCard extends HTMLElement {
   _dialogHtml(withCal) {
     const d = this._draft || {};
     const edit = !!this._edit;
-    const profs = withCal.map((p) => `<button type="button" class="${p.id === d.profile ? 'on' : ''}" data-cal="${esc(p.id)}">${esc(p.name || '')}</button>`).join('');
+    const who = d.who || [];
+    const profs = withCal.map((p) => `<button type="button" class="${who.includes(p.id) ? 'on' : ''}" data-who="${esc(p.id)}" aria-pressed="${who.includes(p.id)}">${esc(p.name || '')}</button>`).join('');
+    const opts = (d.allday ? AL_AD : AL_T).map(([v, l]) => `<option value="${v}"${String(d.alert || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('');
     return `<div class="scrim" data-close></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${edit ? 'Modifier l’événement' : 'Nouvel événement'}">
         <h2 class="stitle">${edit ? 'Modifier l’événement' : 'Nouvel événement'}</h2>
@@ -652,9 +732,14 @@ class SkylightCalendarCard extends HTMLElement {
             <button type="button" class="${(this._edit.scope || 'one') === 'one' ? 'on' : ''}" data-scope="one">Cette occurrence</button>
             <button type="button" class="${this._edit.scope === 'all' ? 'on' : ''}" data-scope="all">Toute la série</button>
           </div>` : ''}
-        ${edit ? '' : `<label class="slab">Calendrier</label><div class="calpick">${profs}</div>`}
+        <label class="slab">Lieu<input id="evt-loc" maxlength="120" placeholder="Facultatif" value="${esc(d.loc || '')}"></label>
+        <label class="slab">Pour qui</label><div class="calpick">${profs}</div>
+        <div class="srow">
+          <label class="slab">Répétition<select id="evt-rep"${edit && this._edit.item.ev.rrule && (this._edit.scope || 'one') === 'one' ? ' disabled' : ''}>${(REP.some(([v]) => v === (d.rep || '')) ? REP : REP.concat([[d.rep, 'Personnalisée']])).map(([v, l]) => `<option value="${esc(v)}"${(d.rep || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+          <label class="slab">Rappel<select id="evt-alert">${opts}</select></label>
+        </div>
         ${d.err ? `<div class="serr">${esc(d.err)}</div>` : ''}
-        <p class="sfine">${edit ? 'La modification est écrite dans le calendrier d’origine.' : 'Création sur un calendrier relié. Google/Apple peuvent refuser la création depuis Home Assistant.'}</p>
+        <p class="sfine">${edit ? 'La modification est écrite dans le calendrier de chaque participant.' : 'Avec plusieurs personnes, l’événement est ajouté dans le calendrier de chacune.'}</p>
         <div class="sbtns"><button class="cancel" type="button" data-close>Annuler</button><button class="go" type="button" data-create>${edit ? 'Enregistrer' : 'Créer'}</button></div>
       </div>`;
   }
@@ -684,6 +769,10 @@ class SkylightCalendarCard extends HTMLElement {
       start: timeShort(s),
       end: timeShort(e || s),
       profile: prof.id,
+      who: (d.item.profs && d.item.profs.length ? d.item.profs : [prof]).map((p) => p.id),
+      alert: (() => { const a = this._alertOf(d.item); return a ? String(a.m) : ''; })(),
+      loc: ev.location || '',
+      rep: repOf(ev.rrule),
       allday: allDay,
       err: '',
     };
@@ -699,7 +788,7 @@ class SkylightCalendarCard extends HTMLElement {
     return `<div class="scrim" data-close></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Événement">
         <h2 class="stitle">${esc(ev.summary || 'Sans titre')}</h2>
-        <div class="dmeta">${esc(when)}<br>${esc(prof.name || '')}${loc}</div>
+        <div class="dmeta">${esc(when)}<br>${esc((d.item.profs && d.item.profs.length ? d.item.profs : [prof]).map((p) => p.name || '').join(', '))}${loc}${(() => { const a = this._alertOf(d.item); return a ? '<br>🔔 ' + esc(alertText(a.m, allDay)) : ''; })()}</div>
         ${d.err ? `<div class="serr">${esc(d.err)}</div>` : ''}
         ${ev.rrule ? '<p class="sfine">Événement récurrent : la modification porte sur toute la série ; la suppression peut ne viser qu’une occurrence.</p>' : ''}
         ${d.confirm ? `<p class="sfine">${ev.rrule ? 'Supprimer seulement cette occurrence, ou toute la série ?' : 'Supprimer cet événement ?'}</p>` : ''}
@@ -714,26 +803,20 @@ class SkylightCalendarCard extends HTMLElement {
   async _deleteDetail(scope) {
     const d = this._detail;
     if (!d || !d.item) return;
-    const ev = d.item.ev;
-    /* HA n'expose pas l'uid des événements CalDAV : dans ce cas l'API retrouve
-       l'événement côté serveur par son titre + son début. */
-    const payload = { type: 'skylight_hub_family/cal_event', op: 'delete', entity_id: d.item.entity || d.item.prof.calendar, uid: ev.uid || '' };
-    if (!ev.uid) {
-      payload.match_summary = ev.summary || '';
-      payload.match_start = d.item.allday
-        ? dateKey(d.item.s)
-        : dateKey(d.item.s) + 'T' + timeShort(d.item.s) + ':00';
-    }
-    /* `scope === 'one'` : on envoie le début de l'occurrence affichée ; l'API
-       l'exclut de la série (EXDATE) au lieu de supprimer l'événement entier. */
-    if (scope === 'one' && ev.rrule) {
-      const day = dateKey(d.item.s);
-      payload.recurrence_id = d.item.allday ? day : day + 'T' + timeShort(d.item.s) + ':00';
-    } else if (ev.recurrence_id) {
-      payload.recurrence_id = ev.recurrence_id;
-    }
+    const item = d.item;
+    const copies = item.copies && item.copies.length ? item.copies : [{ ev: item.ev, prof: item.prof, entity: item.entity }];
+    const rid = item.allDay ? dateKey(item.s) : dateKey(item.s) + 'T' + timeShort(item.s) + ':00';
     try {
-      await this._hass.callWS(payload);
+      for (const c of copies) {
+        const payload = this._target(c, item, 'delete');
+        /* `scope === 'one'` : l'API exclut cette date de la série (EXDATE)
+           au lieu de supprimer l'événement entier. */
+        if (scope === 'one' && c.ev.rrule) payload.recurrence_id = rid;
+        else if (c.ev.recurrence_id && !c.ev.rrule) payload.recurrence_id = c.ev.recurrence_id;
+        await this._hass.callWS(payload);
+      }
+      const old = this._alertOf(item);
+      if (old && scope !== 'one') await this._setAlert(old.key, null);
       this._detail = null;
       this._key = '';
       await this._refresh(true);
@@ -741,6 +824,41 @@ class SkylightCalendarCard extends HTMLElement {
       d.err = (err && err.message) || 'Suppression impossible sur ce calendrier.';
       this._render();
     }
+  }
+
+  /* Rappels : bannière quand l'app est ouverte (Home Assistant ne les gère pas). */
+  _checkAlerts() {
+    if (!this._alerts || !Object.keys(this._alerts).length) return;
+    const now = Date.now();
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem('shf-alx') || '{}') || {}; } catch (e) { seen = {}; }
+    const today = startOfDay(new Date());
+    const fresh = [];
+    for (const day of [today, addDays(today, 1), addDays(today, 2), addDays(today, 3)]) {
+      for (const it of this._dayEvents(day)) {
+        const a = this._alertOf(it);
+        if (!a) continue;
+        const at = it.s.getTime() - a.m * 60000;
+        const k = a.key + '@' + it.s.getTime();
+        if (at <= now && at > now - 10 * 60000 && !seen[k]) { seen[k] = now; fresh.push(it); }
+      }
+    }
+    Object.keys(seen).forEach((k) => { if (seen[k] < now - 4 * 864e5) delete seen[k]; });
+    try { localStorage.setItem('shf-alx', JSON.stringify(seen)); } catch (e) { /* ignore */ }
+    if (!fresh.length) return;
+    let bar = this.shadowRoot.querySelector('.alertbar');
+    if (!bar) { bar = document.createElement('div'); bar.className = 'alertbar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Rappels'); this.shadowRoot.appendChild(bar); }
+    fresh.forEach((it) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'alert');
+      b.style.setProperty('--ac', (it.prof && (it.prof.accent || it.prof.color)) || '#0A7CFF');
+      const when = it.allDay ? 'Aujourd’hui' : `${timeShort(it.s)} – ${timeShort(it.e || it.s)}`;
+      b.innerHTML = `<span aria-hidden="true">🔔</span><span><b>${esc(it.ev.summary || 'Sans titre')}</b><small>${esc(when)} · ${esc(it.profs.map((p) => p.name).join(', '))}</small></span>`;
+      b.addEventListener('click', () => b.remove());
+      bar.prepend(b);
+      setTimeout(() => b.remove(), 15 * 60000);
+    });
   }
 
   _bind() {
@@ -758,6 +876,7 @@ class SkylightCalendarCard extends HTMLElement {
     on('[data-scope]', 'click', (e) => {
       if (!this._edit) return;
       this._edit.scope = e.currentTarget.getAttribute('data-scope');
+      { const r = root.getElementById('evt-rep'); if (r) r.disabled = this._edit.scope === 'one' && !!this._edit.item.ev.rrule; }
       root.querySelectorAll('[data-scope]').forEach((b) => {
         b.classList.toggle('on', b.getAttribute('data-scope') === this._edit.scope);
       });
@@ -776,6 +895,12 @@ class SkylightCalendarCard extends HTMLElement {
         el.style.opacity = allday.checked ? '.4' : '1';
       });
       allday.addEventListener('change', sync);
+      /* les choix de rappel ne sont pas les mêmes pour une journée entière */
+      allday.addEventListener('change', () => {
+        const sel = root.getElementById('evt-alert');
+        if (!sel) return;
+        sel.innerHTML = (allday.checked ? AL_AD : AL_T).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+      });
       sync();
     }
     on('[data-addcal]', 'click', (e) => {
@@ -800,10 +925,14 @@ class SkylightCalendarCard extends HTMLElement {
     on('[data-profiles]', 'click', () => {
       try { window.dispatchEvent(new CustomEvent('skylight-navigate', { detail: { view: 'profils' } })); } catch (e) { /* ignore */ }
     });
-    on('[data-cal]', 'click', (e) => {
-      const id = e.currentTarget.getAttribute('data-cal');
-      if (this._draft) this._draft.profile = id;
-      root.querySelectorAll('[data-cal]').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
+    on('[data-who]', 'click', (e) => {
+      const id = e.currentTarget.getAttribute('data-who');
+      if (!this._draft) return;
+      const w = this._draft.who = this._draft.who || [];
+      const i = w.indexOf(id);
+      if (i === -1) w.push(id); else w.splice(i, 1);
+      e.currentTarget.classList.toggle('on', i === -1);
+      e.currentTarget.setAttribute('aria-pressed', String(i === -1));
     });
   }
 }
