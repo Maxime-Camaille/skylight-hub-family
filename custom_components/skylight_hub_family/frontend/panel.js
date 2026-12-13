@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.2';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.2';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.3';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.3';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.2';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.3';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -464,6 +464,8 @@ class FamillePanel extends HTMLElement {
     };
     window.addEventListener('skylight-theme-changed', this._onTheme);
     await this._load();
+    /* Plein écran dès l'ouverture, sans attendre la prochaine mise à jour de hass. */
+    this._syncKiosk();
     if (THEMES) {
       try { THEMES.applyTheme(this, this._app && this._app.theme); } catch (e) { /* fallback base */ }
     }
@@ -1384,6 +1386,7 @@ ${this._themeCss()}</style>
     this._obApple = null;
     this._mounted = {};
     await this._load();
+    this._syncKiosk();
     if (THEMES) { try { THEMES.applyTheme(this, theme || (this._app && this._app.theme)); } catch (e) { /* thème de base */ } }
     if (this._appTheme()) { this._paintApp(); return; }
     this._paint();
