@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.6';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.6';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.7';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.6';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.7';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -58,12 +58,12 @@ function toDataUri(url) {
 const CSS = `
 :host{--skylight-sans:var(--theme-sans,Figtree,system-ui,-apple-system,"Segoe UI",sans-serif);
   --skylight-serif:var(--theme-serif,Literata,"Iowan Old Style",Georgia,serif);
-  display:block;height:100vh;overflow:hidden;background:#fff;color:#1F2328;
+  display:block;height:var(--shf-h,100vh);overflow:hidden;background:#fff;color:#1F2328;
   font-family:var(--skylight-sans)}
-.app{display:flex;height:100vh;overflow:hidden;background:#fff}
+.app{display:flex;height:var(--shf-h,100vh);overflow:hidden;background:#fff}
 /* En kiosque, l'app se pose par-dessus la mise en page de HA : masquer la
    sidebar ne suffit pas, son conteneur garde une colonne de 255 px. */
-:host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:100vh;z-index:9999}
+:host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100vh);z-index:9999}
 .main{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
 .body{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 .view{position:absolute;inset:0;display:none}
@@ -345,6 +345,56 @@ class FamillePanel extends HTMLElement {
     }
     this._pushApp();
     this._syncKiosk();
+    this._fitSoon();
+  }
+
+  /* ---------- hauteur et zones de sécurité ----------
+   * Le panneau prend exactement la hauteur visible sous son bord haut : ni plus (la barre
+   * d'onglets passait sous le bas de l'écran et toute la page glissait dans l'app
+   * Home Assistant), ni moins. Les marges de l'encoche et de la barre d'accueil sont
+   * transmises au style Apple, dont le cadre ne les voit pas (env() vaut 0 dans un iframe). */
+  connectedCallback() {
+    if (!this._onFit) {
+      this._onFit = () => this._fitSoon();
+      window.addEventListener('resize', this._onFit);
+      window.addEventListener('orientationchange', this._onFit);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', this._onFit);
+    }
+    this._fitSoon();
+  }
+
+  _fitSoon() {
+    if (this._fitRaf) return;
+    this._fitRaf = requestAnimationFrame(() => { this._fitRaf = 0; this._fit(); });
+  }
+
+  _fit() {
+    if (!this.isConnected) return;
+    let probe = document.getElementById('skylight-safe-probe');
+    if (!probe) {
+      probe = document.createElement('div');
+      probe.id = 'skylight-safe-probe';
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+        + 'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+      document.body.appendChild(probe);
+    }
+    const cs = getComputedStyle(probe);
+    const safeTop = parseFloat(cs.paddingTop) || 0;
+    const safeBottom = parseFloat(cs.paddingBottom) || 0;
+    const kiosk = this.classList.contains('skylight-kiosk');
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top);
+    const h = Math.max(240, Math.round(vh - top));
+    if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
+    const sat = Math.max(0, Math.round(safeTop - top));
+    const sab = Math.max(0, Math.round(safeBottom));
+    const f = this._frame;
+    if (f && f.isConnected) {
+      try {
+        const de = f.contentDocument && f.contentDocument.documentElement;
+        if (de) { de.style.setProperty('--sat', sat + 'px'); de.style.setProperty('--sab', sab + 'px'); }
+      } catch (e) { /* cadre pas encore prêt */ }
+    }
   }
 
   /* ---------- mode kiosque ----------
@@ -374,6 +424,7 @@ class FamillePanel extends HTMLElement {
     if (on === this._kioskOn) return;
     this._kioskOn = on;
     this.classList.toggle('skylight-kiosk', on);
+    this._fitSoon();
     const root = this._drawerRoot();
     if (!root || !root.getElementById) return;
     let style = root.getElementById('skylight-kiosk');
@@ -402,6 +453,12 @@ class FamillePanel extends HTMLElement {
 
   disconnectedCallback() {
     this._removeKiosk();
+    if (this._onFit) {
+      window.removeEventListener('resize', this._onFit);
+      window.removeEventListener('orientationchange', this._onFit);
+      if (window.visualViewport) window.visualViewport.removeEventListener('resize', this._onFit);
+      this._onFit = null;
+    }
     if (this._onLoc) window.removeEventListener('location-changed', this._onLoc);
     if (this._onNav) window.removeEventListener('skylight-navigate', this._onNav);
     if (this._onProfiles) window.removeEventListener('skylight-profiles-changed', this._onProfiles);
@@ -559,17 +616,17 @@ class FamillePanel extends HTMLElement {
     const src = `${t.app}?v=${encodeURIComponent(SELF_VERSION || '')}`;
     if (this._frame && this._frame.isConnected && this._frame.dataset.src === src) { this._pushApp(); return; }
     this._mounted = {};
-    /* Hauteur : 100vh comme le thème Skylight. Avec height:100%, le cadre
-       retombait à 150 px quand HA ne donne pas de hauteur au conteneur. */
-    this.shadowRoot.innerHTML = `<style>:host{display:block;height:100vh;height:100dvh;overflow:hidden;background:#F2F2F7}
-:host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:9999}
+    /* Hauteur : la place réellement disponible sous le haut du panneau (--shf-h, voir _fit).
+       100vh débordait dans l'app Home Assistant, qui place le panneau sous la barre d'état. */
+    this.shadowRoot.innerHTML = `<style>:host{display:block;height:var(--shf-h,100dvh);overflow:hidden;overscroll-behavior:none;background:#F2F2F7}
+:host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100dvh);z-index:9999}
 @media(prefers-color-scheme:dark){:host{background:#000}}
 iframe{display:block;width:100%;height:100%;border:0}</style>
 <iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
     const f = this.shadowRoot.querySelector('iframe');
     f.dataset.src = src;
     this._frame = f;
-    f.addEventListener('load', () => this._pushApp());
+    f.addEventListener('load', () => { this._pushApp(); this._fit(); });
     f.src = src;
   }
 

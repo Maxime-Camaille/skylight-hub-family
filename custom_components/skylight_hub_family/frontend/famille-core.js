@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.6';
+import { SF_ICON } from './skylight-icons.js?v=0.6.7';
 
 /* =========================================================================
  * 1. JETONS
@@ -1280,6 +1280,14 @@ export function installPullToRefresh(threshold = 96) {
   const pill = document.createElement('div');
   pill.className = 'f-ptr';
   pill.innerHTML = '<span class="sp"></span><span class="tx">Tirer pour recharger</span>';
+  /* La pastille vit dans la page (hors du shadow root) : son style doit y être aussi,
+     sinon elle s'ajoutait en bas de la page et la faisait défiler de 16 px. */
+  if (!document.getElementById('f-ptr-css')) {
+    const st = document.createElement('style');
+    st.id = 'f-ptr-css';
+    st.textContent = `.f-ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);\n  z-index:10003;display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;\n  background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);\n  box-shadow:0 8px 26px rgba(20,24,40,.18),inset 0 0 0 1px rgba(20,24,40,.06);\n  font-family:var(--skylight-sans,Figtree,system-ui,sans-serif);font-size:13.5px;font-weight:600;color:#2B2F38;\n  opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}\n.f-ptr.on{opacity:1}\n.f-ptr .sp{width:15px;height:15px;border-radius:50%;border:2px solid var(--f-blue,#007AFF);\n  border-right-color:transparent;transform:rotate(-45deg)}\n.f-ptr.ready .sp{border-right-color:var(--f-blue,#007AFF);transform:rotate(0)}\n.f-ptr.loading .sp{animation:f-ptrspin .7s linear infinite}\n@keyframes f-ptrspin{to{transform:rotate(360deg)}}`;
+    document.head.appendChild(st);
+  }
   document.body.appendChild(pill);
 
   let startY = null;
