@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.12';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.12';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.13';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.13';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.12';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.13';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -458,6 +458,11 @@ class FamillePanel extends HTMLElement {
     document.__shfOn = true;
     if (!this._onFit) {
       this._onFit = () => this._fitSoon();
+      /* Un champ touché (style Skylight ici, style Apple dans le cadre) : le clavier monte en
+         ≈ ½ s et iOS fait défiler la page pendant ce temps. On recale l'app tout au long. */
+      this._onFocusKb = () => this._kbBurst();
+      document.addEventListener('focusin', this._onFocusKb, true);
+      document.addEventListener('focusout', this._onFocusKb, true);
       window.addEventListener('resize', this._onFit);
       window.addEventListener('orientationchange', this._onFit);
       if (window.visualViewport) {
@@ -507,8 +512,60 @@ class FamillePanel extends HTMLElement {
     this._fitRaf = requestAnimationFrame(() => { this._fitRaf = 0; this._fit(); });
   }
 
+  _kbBurst() {
+    for (const t of [0, 50, 120, 250, 400, 600, 900, 1300]) setTimeout(() => this._fit(), t);
+  }
+
+  /* Clavier de l'iPhone : pour montrer le champ, iOS fait défiler la page de Home Assistant
+     elle-même, ou l'un des conteneurs de HA autour de l'app, même s'ils ne défilent jamais
+     d'habitude. L'app remontait alors sous l'heure et le fond noir apparaissait sous elle.
+     Rien autour de l'app ne doit défiler : on remet tout à zéro, de l'app jusqu'à la page. */
+  _unscroll() {
+    const moved = [];
+    try {
+      if (window.scrollX || window.scrollY) { moved.push('page ' + Math.round(window.scrollY)); window.scrollTo(0, 0); }
+      let n = this;
+      while (n) {
+        n = n.assignedSlot || n.parentNode || n.host || null;
+        if (n && n.nodeType === 1 && (n.scrollTop || n.scrollLeft)) {
+          moved.push((n.localName || '?') + ' ' + Math.round(n.scrollTop));
+          n.scrollTop = 0; n.scrollLeft = 0;
+        }
+      }
+    } catch (e) { /* rien */ }
+    if (moved.length) this._lastMoved = moved.join(', ');
+    return moved;
+  }
+
+  /* Mesures temporaires (0.6.13) : une ligne en bas de l'app, seulement pendant la saisie
+     d'un texte, pour voir sur un vrai iPhone ce que fait le clavier. À retirer ensuite. */
+  _diag(d) {
+    const root = this.shadowRoot;
+    if (!root) return;
+    let el = root.getElementById('shf-diag');
+    let typing = false;
+    try {
+      let a = document.activeElement;
+      while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+      if (a && a.localName === 'iframe') { try { a = a.contentDocument.activeElement; } catch (e) { a = null; } }
+      typing = !!(a && (a.localName === 'textarea' || a.isContentEditable
+        || (a.localName === 'input' && !/^(checkbox|radio|range|button|submit|color|file)$/.test(a.type))));
+    } catch (e) { /* rien */ }
+    if (!typing) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'shf-diag';
+      el.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:2147483647;pointer-events:none;'
+        + 'font:600 11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.78);'
+        + 'border-radius:8px;padding:5px 8px;white-space:pre-wrap';
+      root.appendChild(el);
+    }
+    el.textContent = d;
+  }
+
   _fit() {
     if (!this.isConnected) return;
+    const moved = this._unscroll();
     let probe = document.getElementById('skylight-safe-probe');
     if (!probe) {
       probe = document.createElement('div');
@@ -571,6 +628,14 @@ class FamillePanel extends HTMLElement {
         if (f.contentWindow && f.contentWindow.__shfPin) f.contentWindow.__shfPin();
       } catch (e) { /* cadre pas encore prêt */ }
     }
+    try {
+      const r = this.getBoundingClientRect();
+      let fy = '?';
+      try { fy = Math.round(f.contentWindow.scrollY); } catch (e) { /* rien */ }
+      this._diag(`v0.6.13 · écran ${vh} · visible ${vv ? Math.round(vv.height) : '-'} décalé ${vv ? Math.round(vv.offsetTop) : '-'} (page ${vv ? Math.round(vv.pageTop) : '-'})
+app ${Math.round(r.top)}→${Math.round(r.bottom)} · haut. ${h} · glisse ${shift} · clavier ${kb ? 'oui' : 'non'} · cadre ${fy}
+remis à zéro : ${moved.length ? moved.join(', ') : (this._lastMoved ? '(avant) ' + this._lastMoved : 'rien')}`);
+    } catch (e) { /* rien */ }
   }
 
   /* ---------- mode kiosque ----------
@@ -651,6 +716,10 @@ class FamillePanel extends HTMLElement {
     if (this._onFit) {
       window.removeEventListener('resize', this._onFit);
       window.removeEventListener('orientationchange', this._onFit);
+      if (this._onFocusKb) {
+        document.removeEventListener('focusin', this._onFocusKb, true);
+        document.removeEventListener('focusout', this._onFocusKb, true);
+      }
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', this._onFit);
         window.visualViewport.removeEventListener('scroll', this._onFit);
@@ -827,7 +896,9 @@ ${habarHtml(this._barTitle())}<iframe title="Skylight Hub Family" allow="fullscr
     const f = this.shadowRoot.querySelector('iframe');
     f.dataset.src = src;
     this._frame = f;
-    f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); shfPin(f.contentWindow); } catch (e) { /* cadre pas prêt */ } });
+    f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); shfPin(f.contentWindow);
+      f.contentDocument.addEventListener('focusin', () => this._kbBurst(), true);
+      f.contentDocument.addEventListener('focusout', () => this._kbBurst(), true); } catch (e) { /* cadre pas prêt */ } });
     f.src = src;
   }
 
