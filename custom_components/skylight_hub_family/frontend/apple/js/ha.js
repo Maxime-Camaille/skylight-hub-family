@@ -97,6 +97,12 @@
     return best;
   }
 
+  /* Historique des étoiles (le plus récent d'abord) : chaque gain et chaque perte, avec sa raison. */
+  function readLog(cfg) {
+    return (cfg.star_log || []).map((x) => ({ who: (HA.keyOf || {})[x.p] || null, d: Number(x.d) || 0, v: Number(x.v) || 0, why: x.w || '', em: x.e || '', k: x.k || '', at: Date.parse(x.t) || 0 }))
+      .filter((x) => x.who && x.d).reverse();
+  }
+
   function build(data) {
     const { cfg, lists } = data;
     const L = cfg.lists || {};
@@ -181,7 +187,8 @@
     });
     const dishes = (lists[HA.lists.recipes] || []).map((it) => { const m = meta(it); return { id: it.uid, t: it.summary || '', em: m.e || '', n: Number(m.n) || 0 }; });
 
-    return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog, mc, plan, dishes };
+    const slog = readLog(cfg);
+    return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog, mc, plan, dishes, slog };
   }
 
   /* ------------------------------------------------------------ état initial
@@ -191,7 +198,7 @@
     let local = {};
     try { local = JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}; } catch (e) { local = {}; }
     return {
-      ev: [], tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog,
+      ev: [], tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog, slog: b.slog,
       plan: b.plan, dishes: b.dishes, mc: b.mc.length ? b.mc : undefined, prof: b.prof, set: local.set || {}, agv: 1, cdv: 1,
     };
   }
@@ -220,17 +227,19 @@
      jour, marqueur `cd`). Renvoie le changement de description à écrire. */
   async function credit(list, uid, k, n, done) {
     if (!k || !pid(k) || !(n > 0)) return {};
-    const m = meta((HA.items[list] || {})[uid]);
+    const item = (HA.items[list] || {})[uid] || {};
+    const m = meta(item);
     const today = localDay();
+    const why = { why: (item.summary || '').slice(0, 80), em: m.e || null, kind: list === HA.lists.chores ? 'task' : 'routine' };
     if (done) {
       if (m.cd === today) return {};
-      await ws({ type: 'stars', profile: pid(k), delta: n });
+      await ws(Object.assign({ type: 'stars', profile: pid(k), delta: n }, why));
       return { cd: today };
     }
     if (m.cd !== today) return {};
     const cur = Number(HA.serverStars[pid(k)] || 0);
     const back = Math.min(n, Math.max(0, cur));
-    if (back > 0) await ws({ type: 'stars', profile: pid(k), delta: -back });
+    if (back > 0) await ws(Object.assign({ type: 'stars', profile: pid(k), delta: -back }, why, { kind: 'undo' }));
     return back >= n ? { cd: null } : {};
   }
 
@@ -363,11 +372,21 @@
   /* Étoiles : le serveur fait foi. Ce qui n'est pas expliqué par une tâche
      cochée (don d'étoiles, échange d'une récompense) est envoyé tel quel. */
   async function syncStars(S, O) {
+    const done = (window.__SW || []).slice();
     for (const k of Object.keys(S.stars || {})) {
       if (!pid(k)) continue;
-      const diff = (Number(S.stars[k]) || 0) - (Number((O.stars || {})[k]) || 0) - (HA.toggleStars[k] || 0);
-      if (diff) await ws({ type: 'stars', profile: pid(k), delta: diff });
+      let diff = (Number(S.stars[k]) || 0) - (Number((O.stars || {})[k]) || 0) - (HA.toggleStars[k] || 0);
+      /* chaque don, retrait ou échange part avec sa raison (file remplie par l'application) */
+      const q = (window.__SW || []).filter((x) => x.k === k);
+      for (const x of q) {
+        if (!diff || Math.sign(x.d) !== Math.sign(diff)) continue;
+        const d = Math.abs(x.d) <= Math.abs(diff) ? x.d : diff;
+        await ws({ type: 'stars', profile: pid(k), delta: d, why: x.w || null, em: x.e || null, kind: x.kind || null });
+        diff -= d;
+      }
+      if (diff) await ws({ type: 'stars', profile: pid(k), delta: diff, kind: 'undo', why: 'Correction' });
     }
+    window.__SW = (window.__SW || []).filter((x) => !done.includes(x));
   }
 
   /* Repas datés : une case (date, créneau) envoyée dès qu'elle change. */
@@ -432,6 +451,8 @@
         const v = Number((cfg.stars || {})[id]) || 0;
         if (S.stars[k] !== v) { S.stars[k] = v; redraw = true; }
       });
+      const lg = readLog(cfg);
+      if (JSON.stringify(lg) !== JSON.stringify(S.slog || [])) { S.slog = lg; redraw = true; }
       HA.snap = snapshot(S);
       if (HA.profilesChanged && host._refreshData) host._refreshData();
       if (redraw && APP()) APP().draw();
@@ -462,7 +483,7 @@
     try {
       const b = build(await readAll());
       const S = APP().S;
-      Object.assign(S, { tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog, plan: b.plan, dishes: b.dishes });
+      Object.assign(S, { tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog, slog: b.slog, plan: b.plan, dishes: b.dishes });
       if (b.mc.length) S.mc = b.mc;
       HA.snap = snapshot(S);
       if (APP()) APP().draw();

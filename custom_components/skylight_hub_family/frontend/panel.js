@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.18';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.18';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.19';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.19';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.18';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.19';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -2067,7 +2067,11 @@ ${HABAR_CSS}
         }
       }
       if (domain === 'script' && (service === 'etoiles' || service === 'turn_on') && d.profil) {
-        await this._hass.callWS({ type: 'skylight_hub_family/stars', profile: d.profil, delta: Number(d.delta || 0) });
+        const msg = { type: 'skylight_hub_family/stars', profile: d.profil, delta: Number(d.delta || 0) };
+        if (d.why) msg.why = String(d.why).slice(0, 80);
+        if (d.kind) msg.kind = d.kind;
+        if (d.em) msg.em = String(d.em).slice(0, 16);
+        await this._hass.callWS(msg);
         await this._refreshData();
         return;
       }

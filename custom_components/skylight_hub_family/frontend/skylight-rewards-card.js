@@ -34,6 +34,8 @@ const SVG = {
   starOut: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.39L8.24,17.66L9.23,13.38L5.91,10.5L10.29,10.13L12,6.09L13.71,10.13L18.09,10.5L14.77,13.38L15.76,17.66M22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.45,13.97L5.82,21L12,17.27L18.18,21L16.54,13.97L22,9.24Z"/></svg>`,
   back: `<svg viewBox="0 0 24 24"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg>`,
   plus: `<svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>`,
+  minus: `<svg viewBox="0 0 24 24"><path d="M19,13H5V11H19V13Z"/></svg>`,
+  chev: `<svg viewBox="0 0 24 24"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg>`,
   trash: `<svg viewBox="0 0 24 24"><path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"/></svg>`,
   check: `<svg viewBox="0 0 24 24"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg>`,
   gift: `<svg viewBox="0 0 24 24"><path d="M22,12V20A2,2 0 0,1 20,22H4A2,2 0 0,1 2,20V12A1,1 0 0,1 1,11V8A2,2 0 0,1 3,6H6.17C6.06,5.69 6,5.35 6,5C6,3.34 7.34,2 9,2C10,2 10.88,2.5 11.43,3.24V3.23L12,4L12.57,3.23V3.24C13.12,2.5 14,2 15,2C16.66,2 18,3.34 18,5C18,5.35 17.94,5.69 17.83,6H21A2,2 0 0,1 23,8V11A1,1 0 0,1 22,12M4,20H11V12H4V20M20,20H13V12H20V20M13,10H20V8H13V10M4,10H11V8H4V10M9,4C8.45,4 8,4.45 8,5C8,5.55 8.45,6 9,6C9.55,6 10,5.55 10,5C10,4.45 9.55,4 9,4M15,4C14.45,4 14,4.45 14,5C14,5.55 14.45,6 15,6C15.55,6 16,5.55 16,5C16,4.45 15.55,4 15,4Z"/></svg>`,
@@ -94,7 +96,7 @@ function slug(s) {
  * Jetons, en-tête et calculs viennent de famille-core.js : cette carte n'en
  * garde plus de copie. `CORE_URL` porte la version — l'incrémenter en même
  * temps que la ressource `famille-core` (ETAT-CHANTIER.md §9.2). */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.18';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.19';
 let CORE = null;
 let localDay;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -192,6 +194,33 @@ const CSS = `
 .erow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .erow button{width:40px;height:40px;border:0;border-radius:12px;background:#F4F6F8;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .erow button[data-on="1"]{background:var(--f-blue-soft,#E5F0FF);box-shadow:inset 0 0 0 2px var(--f-blue,#007AFF)}
+/* en-tête de colonne : un bouton qui ouvre l'historique des étoiles */
+.head.hbtn{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;border-radius:18px;-webkit-tap-highlight-color:transparent}
+.head.hbtn:active{opacity:.6}
+.head .hchev{margin-left:auto;display:grid;place-items:center;color:#A0A7B4}
+.head .hchev svg{width:20px;height:20px;fill:currentColor}
+.solde .sl{font-size:12.5px;font-weight:600;color:#6B7280;margin-left:2px}
+.llist{display:flex;flex-direction:column;background:rgba(255,255,255,.72);border-radius:16px;overflow:hidden}
+.lrow{display:flex;align-items:center;gap:11px;padding:10px 13px;min-height:44px}
+.lrow+.lrow{box-shadow:inset 0 1px 0 rgba(60,60,67,.12)}
+.lem{width:26px;flex:0 0 26px;font-size:19px;text-align:center;line-height:1}
+.lmi{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#FF3B30;color:#fff;font-size:16px;font-weight:800;line-height:1}
+.ltx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lw{font-size:14.5px;font-weight:600;color:#2B2F38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls{font-size:12px;color:#8A8F9C}
+.ld{flex:0 0 auto;display:flex;align-items:center;gap:2px;font-size:15px;font-weight:800}
+.ld svg{width:13px;height:13px;fill:#F5B93E}
+.ld.pos{color:#248A3D}.ld.neg{color:#D70015}
+.lall{display:flex;align-items:center;justify-content:center;gap:2px;width:100%;min-height:44px;margin-top:4px;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--accent,#2B2F38);cursor:pointer}
+.lall svg{width:16px;height:16px;fill:currentColor}
+.htop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 4px}
+.htop .hn{display:flex;align-items:center;gap:6px;font-size:44px;font-weight:800;color:#2B2F38;line-height:1}
+.htop .hn svg{width:30px;height:30px;fill:#F5B93E}
+.htop .hs{font-size:13.5px;color:#6B7280;font-weight:600}
+.amts{display:flex;gap:8px;flex-wrap:wrap}
+.amts button{flex:1 1 0;min-width:52px;height:48px;border:0;border-radius:14px;background:#F4F6F8;font:inherit;font-size:17px;font-weight:700;color:#2B2F38;cursor:pointer}
+.amts button[data-on="1"]{background:var(--f-blue-soft,#E5F0FF);box-shadow:inset 0 0 0 2px var(--f-blue,#007AFF);color:var(--f-blue,#007AFF)}
+.ghint{font-size:12.5px;color:#8A8F9C;margin:7px 2px 0}
 .glist{display:flex;flex-direction:column;gap:8px}
 .grow{display:flex;align-items:center;gap:14px;border:0;background:#F7F8FB;border-radius:20px;padding:8px 14px 8px 8px;font:inherit;cursor:pointer;text-align:left;width:100%}
 .grow .ga{width:40px;height:40px;flex:0 0 40px;border-radius:50%;overflow:hidden;background:var(--accent);display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px;box-shadow:0 0 0 3px var(--halo),0 2px 9px var(--halo)}
@@ -277,7 +306,9 @@ class SkylightRewardsCard extends HTMLElement {
        maison, ce qui reconstruisait 4 colonnes pour un capteur de température. */
     const ssig = this._starsSig(hass);
     if (ssig !== this._ssig) {
+      const first = this._ssig === undefined;
       this._ssig = ssig;
+      if (!first) { clearTimeout(this._slogT); this._slogT = setTimeout(() => this._load(), 400); }
       this._render();
     }
   }
@@ -328,13 +359,15 @@ class SkylightRewardsCard extends HTMLElement {
     this._root = this.attachShadow({ mode: 'open' });
     this._root.innerHTML = `<style>${CORE.coreCss()}${CSS}</style>
       <div class="page">
-        ${CORE.headerHtml({ variant: 'flat', dayNav: false })}
+        ${CORE.headerHtml({ variant: 'flat', dayNav: false, actions: [`<button class="chip" id="give">${SVG.plus}<span class="lbl">Donner</span></button>`, `<button class="chip" id="take">${SVG.minus}<span class="lbl">Retirer</span></button>`] })}
         <div class="board" id="board"></div>
       </div>
       <div class="scrim" id="scrim"></div>
       <div class="panel" id="panel"></div>
       <div class="celebrate" id="celebrate"></div>`;
     this._board = this._root.getElementById('board');
+    this._root.getElementById('give').addEventListener('click', () => this._givePanel(1));
+    this._root.getElementById('take').addEventListener('click', () => this._givePanel(-1));
     this._built = true;
     this._load();
     this._fit();
@@ -372,8 +405,10 @@ class SkylightRewardsCard extends HTMLElement {
     Promise.all([
       this._fetchItems(this._cfg.rewards_entity),
       this._fetchItems(this._cfg.profiles_entity || 'todo.profils'),
-    ]).then(([rewards, profiles]) => {
+      h.callWS({ type: 'skylight_hub_family/config' }).catch(() => null),
+    ]).then(([rewards, profiles, app]) => {
       if (token !== this._loadToken) return;
+      if (app && Array.isArray(app.star_log)) this._slog = app.star_log;
       this._rewards = rewards || [];
       this._profilesRaw = profiles || [];
       this._render();
@@ -544,16 +579,18 @@ class SkylightRewardsCard extends HTMLElement {
         ? 'Tout est gagné !' : 'Aucune récompense pour le moment.'}</div>${wonHtml}`;
 
     return `<section class="col" data-prof="${esc(p.id)}" style="${style}">
-      <div class="head">
+      <button class="head hbtn" data-hist="${esc(p.id)}" aria-label="Historique des étoiles de ${esc(p.name)}">
         <div class="ava">${avatar}</div>
         <div class="who">
           <div class="nm">${esc(p.name)}</div>
-          <div class="solde" data-solde="${esc(p.id)}">${SVG.star}<span class="n">${solde}</span></div>
+          <div class="solde" data-solde="${esc(p.id)}">${SVG.star}<span class="n">${solde}</span><span class="sl">à dépenser</span></div>
         </div>
-      </div>
+        <span class="hchev">${SVG.chev}</span>
+      </button>
       <div class="scroll" data-scroll="${esc(p.id)}">
         ${body}
         <button class="addrow" data-add="${esc(p.id)}"><span class="plus">${SVG.plus}</span>Ajouter une récompense</button>
+        ${this._histHtml(p)}
       </div>
     </section>`;
   }
@@ -614,6 +651,105 @@ class SkylightRewardsCard extends HTMLElement {
     });
     root.querySelectorAll('[data-add]').forEach((el) => {
       el.addEventListener('click', () => this._addPanel(el.dataset.add));
+    });
+    root.querySelectorAll('[data-hist]').forEach((el) => {
+      el.addEventListener('click', () => this._histPanel(el.dataset.hist));
+    });
+  }
+
+  /* ---------- historique des étoiles (journal tenu par le serveur, partagé avec le thème Apple) ---------- */
+
+  _logOf(id) {
+    return (this._slog || []).filter((x) => x && x.p === id && Number(x.d)).slice().reverse();
+  }
+
+  _logRow(x, mini) {
+    const KIND = { task: 'Tâche', routine: 'Routine', give: 'Bonus', take: 'Retrait', reward: 'Récompense', undo: 'Correction', set: 'Réglage' };
+    const d = Number(x.d);
+    const neg = d < 0;
+    const what = x.w || (x.k === 'take' ? 'Étoiles retirées' : x.k === 'give' ? 'Étoiles données' : x.k === 'reward' ? 'Récompense' : 'Étoiles');
+    const t = x.t ? new Date(x.t) : null;
+    const hm = t && !isNaN(t) ? `${t.getHours()} h ${String(t.getMinutes()).padStart(2, '0')}` : '';
+    const sub = mini ? hm : [KIND[x.k] || '', hm].filter(Boolean).join(' · ');
+    const em = x.e && x.e !== '➖' ? esc(x.e) : (neg ? '<span class="lmi">−</span>' : '⭐');
+    return `<div class="lrow"><span class="lem">${em}</span><span class="ltx"><span class="lw">${esc(what)}</span><span class="ls">${esc(sub)}</span></span><span class="ld ${neg ? 'neg' : 'pos'}">${neg ? '−' : '+'}${Math.abs(d)}${SVG.star}</span></div>`;
+  }
+
+  _histHtml(p) {
+    const l = this._logOf(p.id);
+    if (!l.length) return '';
+    return `<div class="sect">Historique des étoiles</div><div class="llist">${l.slice(0, 4).map((x) => this._logRow(x, true)).join('')}</div>
+      <button class="lall" data-hist="${esc(p.id)}">Tout l’historique${SVG.chev}</button>`;
+  }
+
+  _histPanel(id) {
+    const p = this._profiles().find((x) => x.id === id);
+    if (!p) return;
+    const l = this._logOf(id);
+    const today = localDay();
+    const won = l.filter((x) => x.t && x.t.slice(0, 10) === today && Number(x.d) > 0 && x.k !== 'undo').reduce((a, x) => a + Number(x.d), 0);
+    const solde = this._solde(p);
+    const groups = [];
+    l.forEach((x) => {
+      const k = (x.t || '').slice(0, 10);
+      let g = groups[groups.length - 1];
+      if (!g || g.k !== k) { g = { k, l: [] }; groups.push(g); }
+      g.l.push(x);
+    });
+    const yest = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    const lab = (k) => {
+      if (k === today) return 'Aujourd’hui';
+      if (k === yest) return 'Hier';
+      const d = new Date(k + 'T12:00:00');
+      return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    };
+    this._sheet(`Étoiles de ${p.name}`, `
+      <div class="htop" style="--accent:${esc(p.accent || '#7A8596')}"><span class="hn">${solde === null ? '–' : solde}${SVG.star}</span>
+        <span class="hs">étoiles à dépenser${won ? ` · +${won} gagnées aujourd’hui` : ''}</span></div>
+      ${groups.length ? groups.map((g) => `<div class="sect">${esc(lab(g.k))}</div><div class="llist">${g.l.map((x) => this._logRow(x)).join('')}</div>`).join('')
+    : '<div class="empty"><span class="e">⭐</span>Rien pour le moment.<br>Chaque tâche faite, chaque bonus ou retrait s’inscrit ici, avec sa raison.</div>'}`);
+  }
+
+  /* Donner (sign = 1) ou retirer (sign = -1) des étoiles : deux boutons, deux fiches distinctes. */
+  _givePanel(sign) {
+    const profs = this._profiles().filter((p) => this._soldeEntity(p));
+    const neg = sign < 0;
+    const AMTS = [1, 2, 5, 10, 20];
+    const close = this._sheet(neg ? 'Retirer des étoiles' : 'Donner des étoiles', `
+      <div class="fld"><label>À qui</label><div class="glist">${profs.map((p) => this._profileRow(p)).join('')}</div></div>
+      <div class="fld"><label>Combien</label><div class="amts">${AMTS.map((n, i) => `<button type="button" data-amt="${n}" data-on="${i === 2 ? 1 : 0}">${neg ? '−' : '+'}${n}</button>`).join('')}</div></div>
+      <div class="fld"><label>Pourquoi (facultatif)</label><input id="g-why" type="text" maxlength="80" placeholder="${neg ? 'A tapé sa sœur' : 'A aidé à ranger'}" autocomplete="off">
+        <div class="ghint">La raison est gardée dans l’historique des étoiles de la personne.</div></div>
+    `, `<button class="go" id="g-go" data-on="0">${neg ? 'Retirer' : 'Donner'}</button>`);
+    const root = this._root;
+    let who = '';
+    let amt = 5;
+    const go = root.getElementById('g-go');
+    root.querySelectorAll('.glist [data-pick]').forEach((b) => {
+      b.addEventListener('click', () => {
+        who = b.dataset.pick;
+        root.querySelectorAll('.glist [data-pick]').forEach((x) => { x.dataset.on = x === b ? '1' : '0'; });
+        go.dataset.on = '1';
+      });
+    });
+    root.querySelectorAll('[data-amt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        amt = Number(b.dataset.amt);
+        root.querySelectorAll('[data-amt]').forEach((x) => { x.dataset.on = x === b ? '1' : '0'; });
+      });
+    });
+    go.addEventListener('click', () => {
+      if (!who) return;
+      const p = profs.find((x) => x.id === who);
+      const why = (root.getElementById('g-why').value || '').trim();
+      let n = amt;
+      if (neg) { const s0 = this._solde(p); if (s0 !== null) n = Math.min(n, Math.max(0, s0)); }
+      close();
+      if (!n) return;
+      const pr = this._hass.callService('script', this._cfg.stars_script || 'etoiles',
+        { profil: who, delta: neg ? -n : n, kind: neg ? 'take' : 'give', ...(why ? { why } : {}) });
+      if (pr && pr.catch) pr.catch((e) => console.warn('[skylight-rewards-card] étoiles :', e));
+      setTimeout(() => this._load(), 700);
     });
   }
 
@@ -845,7 +981,7 @@ class SkylightRewardsCard extends HTMLElement {
     const ent = this._soldeEntity(p);
     if (ent && h.states[ent]) {
       const pr = h.callService('script', this._cfg.stars_script || 'etoiles',
-        { profil: p.id, delta: -r.cost });
+        { profil: p.id, delta: -r.cost, why: r.title, em: r.emoji, kind: 'reward' });
       if (pr && pr.catch) pr.catch((e) => console.warn('[skylight-rewards-card] débit étoiles :', e));
     }
     if (raw) { raw.status = 'completed'; raw.description = desc; }

@@ -348,7 +348,8 @@ const SVG = {
   close: '<svg viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg>',
   emojiPlus: '<svg viewBox="0 0 24 24"><path d="M15 18H18V15H20V18H23V20H20V23H18V20H15V18M12 17.5C9.67 17.5 7.69 16.04 6.89 14H15.69C14.5 14.78 13.62 15.97 13.23 17.36C12.83 17.45 12.42 17.5 12 17.5M8.5 11C7.67 11 7 10.33 7 9.5C7 8.67 7.67 8 8.5 8C9.33 8 10 8.67 10 9.5C10 10.33 9.33 11 8.5 11M15.5 11C14.67 11 14 10.33 14 9.5C14 8.67 14.67 8 15.5 8C16.33 8 17 8.67 17 9.5C17 10.33 16.33 11 15.5 11M12 20L13.07 19.93C13.18 20.61 13.4 21.26 13.72 21.85C13.16 21.95 12.58 22 12 22C6.47 22 2 17.5 2 12C2 6.5 6.47 2 12 2C17.5 2 22 6.5 22 12C22 12.59 21.95 13.16 21.85 13.72C21.26 13.4 20.62 13.18 19.93 13.07L20 12C20 7.58 16.42 4 12 4C7.58 4 4 7.58 4 12C4 16.42 7.58 20 12 20Z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>',
-  homeGroup: '<img src="/local/family-house.png" alt="">',
+  /* maison dessinée ici : l'ancienne image /local/family-house.png n'existait que chez l'auteur */
+  homeGroup: '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></svg>',
 };
 
 const PERIODS = [
@@ -386,7 +387,7 @@ const CARD_VERSION = 'v127';
  * ressource `famille-core` (voir ETAT-CHANTIER.md). En production la ressource
  * est déjà chargée : cet import retrouve le MÊME module, évalué une seule fois.
  * Hors Home Assistant, le banc d'essai pose `window.FAMILLE_CORE_URL`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.18';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.19';
 
 let CORE = null;
 let esc; let mix; let alpha; let localDay; let pastelOf; let tokens;
@@ -1337,7 +1338,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     const starsDefault = Number(this._cfg.stars_per_task || 10);
     return (this._data[this._cfg.chores_entity] || [])
       .map((it) => this._item(it, starsDefault))
-      .filter((it) => it.meta.grab && !it.meta.o && !it.done);
+      .filter((it) => it.meta.grab && !it.meta.o && !it.done && this._repToday(it.meta, this._today()));
   }
 
   _openGrab(uid) {
@@ -1397,7 +1398,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
       target.classList.add('pulse');
     }
     /* la tâche ouverte à tous crédite la personne qui l'a prise */
-    this._credit(profId, Number(meta.s) || Number(this._cfg.stars_per_task || 10));
+    this._credit(profId, Number(meta.s) || Number(this._cfg.stars_per_task || 10), { why: raw.summary, em: meta.e, kind: 'task' });
     h.callService('todo', 'update_item',
       { item: uid, status: 'completed', description: desc },
       { entity_id: this._cfg.chores_entity });
@@ -1434,7 +1435,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     return CORE.data.attach(this._hass).starsOf(p);
   }
 
-  _credit(profId, n) {
+  _credit(profId, n, why) {
     if (!profId || !n) return;
     const p = this._cfg.profiles.find((x) => x.id === profId);
     if (!p || !this._profileShowStars(profId)) return;
@@ -1442,6 +1443,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     CORE.data.attach(this._hass).credit(profId, n, {
       entity: CORE.data.starsEntity(p),
       script: this._cfg.stars_script || 'etoiles',
+      ...(why || {}),
     });
   }
 
@@ -1606,14 +1608,14 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     if (prof && wantStars && nStars > 0) {
       if (to === 'completed') {
         if (!paidToday) {
-          this._credit(profId, nStars);
+          this._credit(profId, nStars, { why: it.summary, em: meta.e, kind: meta.t === 'routine' ? 'routine' : 'task' });
           meta.cd = today;
           desc = JSON.stringify(meta);
         }
       } else if (paidToday) {
         const dispo = this._solde(prof);
         const reprise = Math.min(nStars, dispo === null ? nStars : Math.max(0, dispo));
-        if (reprise > 0) this._credit(profId, -reprise);
+        if (reprise > 0) this._credit(profId, -reprise, { why: it.summary, em: meta.e, kind: 'undo' });
         /* reprise complète → la tâche redevient payante (sinon on la garde) */
         if (reprise >= nStars) {
           delete meta.cd;
@@ -2335,13 +2337,13 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
         <button class="tbtn" data-type="chore" data-on="0"><span class="c">${SVG.broom}</span><span class="t">Tâche</span></button>
         <button class="tbtn" data-type="routine" data-on="1"><span class="c">${SVG.sun}</span><span class="t">Routine</span></button>
       </div>
+      <div class="hint" id="a-kindhint">Revient les jours choisis, le matin, l’après-midi ou le soir.</div>
       <div class="trow">
         <label class="field"><span class="ic">${SVG.line}</span><input id="a-title" placeholder="Titre" maxlength="80"></label>
         <button class="emobtn" id="a-emoji-btn" data-mode="icon" aria-label="Changer l'emoji">${SVG.emojiPlus}</button>
       </div>
       <div class="box" id="a-profbox"><div class="lbl">${SVG.people}Assigner</div><div class="profiles">${profs}<button class="pf addp" id="a-addprof" aria-label="Ajouter un profil"><span class="a">${SVG.plus}</span><span class="n">Ajouter</span></button></div></div>
-      <div class="box"><button class="togrow" id="a-grab"><span class="tic">${SVG.homeGroup}</span><span class="ttl">Ouvert à tous</span><span class="sw" data-on="0"></span></button></div>
-      <div class="box" id="a-repbox" style="display:none"><button class="togrow" id="a-rep"><span class="tic">${SVG.sync}</span><span class="ttl">Répéter</span><span class="sw" data-on="0"></span></button></div>
+      <div class="box"><button class="togrow" id="a-grab"><span class="tic">${SVG.homeGroup}</span><span class="ttl">N’importe qui</span><span class="sw" data-on="0"></span></button><div class="hint" id="a-grabhint">Personne n’est désigné : le premier qui la fait gagne les étoiles.</div></div>
       <div class="box" id="a-when">
         <div class="lbl">${SVG.sync}Tous les</div>
         <div class="row"><input class="num" id="a-every" value="1" inputmode="numeric">
@@ -2369,20 +2371,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
         if (sw) sw.dataset.on = state.grab ? '1' : '0';
         const pbox = root.getElementById('a-profbox');
         if (pbox) pbox.classList.toggle('off', state.grab);
-        /* une tâche ouverte à tous vit dans la liste familiale */
-        if (state.grab) {
-          state.type = 'chore';
-          root.querySelectorAll('#a-type button').forEach((x) => { x.dataset.on = x.dataset.type === 'chore' ? '1' : '0'; });
-          const when = root.getElementById('a-when');
-          if (when) when.style.display = 'none';
-          const per = root.getElementById('a-period');
-          if (per) per.style.display = 'none';
-        } else {
-          const when = root.getElementById('a-when');
-          if (when) when.style.display = '';
-          const per = root.getElementById('a-period');
-          if (per) per.style.display = '';
-        }
+        /* « N’importe qui » marche pour une tâche comme pour une routine (même règle que le thème Apple) */
         this._checkAdd();
       });
     }
@@ -2402,18 +2391,12 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
         b.dataset.on = '1';
         state.type = b.dataset.type;
         /* une tâche peut se répéter (même règle que le thème Apple) ; une routine se répète toujours */
-        root.getElementById('a-repbox').style.display = state.type === 'chore' && !state.grab ? '' : 'none';
-        root.getElementById('a-when').style.display = state.type === 'routine' || state.rep ? '' : 'none';
+        root.getElementById('a-when').style.display = state.type === 'routine' ? '' : 'none';
+        const kh = root.getElementById('a-kindhint');
+        if (kh) kh.textContent = state.type === 'routine' ? 'Revient les jours choisis, le matin, l’après-midi ou le soir.' : 'À faire une seule fois. Pour une chose qui revient, choisis « Routine ».';
         root.getElementById('a-period').style.display = state.type === 'routine' ? '' : 'none';
         this._checkAdd();
       });
-    });
-    const repBtn = root.getElementById('a-rep');
-    if (repBtn) repBtn.addEventListener('click', () => {
-      state.rep = !state.rep;
-      const sw = repBtn.querySelector('.sw');
-      if (sw) sw.dataset.on = state.rep ? '1' : '0';
-      root.getElementById('a-when').style.display = state.rep ? '' : 'none';
     });
     root.querySelectorAll('.seg button').forEach((b) => {
       b.addEventListener('click', () => {
@@ -2452,7 +2435,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     if (!go) return;
     const bad = Array.from(st.profiles).some((id) => {
       const p = this._cfg.profiles.find((x) => x.id === id);
-      return p && st.type === 'routine' && !p.routine_entity;
+      return p && !st.grab && st.type === 'routine' && !p.routine_entity;
     });
     go.dataset.on = (title && title.value.trim() && (st.grab || st.profiles.size) && !bad) ? '1' : '0';
     const warn = root.getElementById('a-warn');
@@ -2560,7 +2543,17 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     if (st.grab) {
       const ent = this._cfg.chores_entity;
       if (ent) {
-        const desc = JSON.stringify({ t: 'chore', grab: 1, e: emoji, s: stars });
+        const m = { t: 'chore', grab: 1, e: emoji, s: stars };
+        if (st.type === 'routine') {
+          /* routine libre : même forme que le thème Apple { u, n, days : 0 = lundi }, avec son moment */
+          const days = st.unit === 'day' ? [0, 1, 2, 3, 4, 5, 6] : Array.from(st.days).sort((a, b) => a - b).map((d) => d - 1);
+          if (!days.length) return;
+          m.rep = { u: st.unit === 'day' ? 'd' : 'w', n: every, days };
+          m.p = st.per;
+          const d0 = new Date();
+          m.rs = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+        }
+        const desc = JSON.stringify(m);
         h.callService('todo', 'add_item', { item: title, description: desc }, { entity_id: ent });
       }
       this._closePanel();
@@ -2583,13 +2576,6 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
         ent = this._cfg.chores_entity;
         if (!ent) return;
         const m = { t: 'chore', o: id, e: emoji, s: stars };
-        if (st.rep) {
-          /* même forme que le thème Apple : { u: jour|semaine, n: tous les n, days: 0 = lundi } */
-          m.rep = st.unit === 'day'
-            ? { u: 'd', n: every, days: [0, 1, 2, 3, 4, 5, 6] }
-            : { u: 'w', n: every, days: Array.from(st.days).sort((a, b) => a - b).map((d) => d - 1) };
-          m.rs = new Date().toISOString().slice(0, 10);
-        }
         desc = JSON.stringify(m);
       }
       h.callService('todo', 'add_item', { item: title, description: desc }, { entity_id: ent });

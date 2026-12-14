@@ -114,6 +114,7 @@
     HA.cal.failed = ents.length > 0 && fails === ents.length;
     if (HA.cal.failed) return null;
     const alerts = (HA.cfg && HA.cfg.cal_alerts) || {};
+    const cds = (HA.cfg && HA.cfg.cal_countdowns) || {};
     const out = [];
     groups.forEach((g, gk) => {
       const e = { id: 'h' + hash(gk), t: g.t, pl: g.pl, who: [...g.who], s: g.s, f: g.f, hx: { src: g.src, rrule: g.rrule } };
@@ -122,6 +123,7 @@
       if (rr) e.rr = rr;
       const k1 = alertKey(g.t, g.s, g.ad, g.rrule), k2 = alertKey(g.t, g.s, g.ad, '');
       if (alerts[k1] != null) e.al = alerts[k1]; else if (alerts[k2] != null) e.al = alerts[k2];
+      if (cds[k1] || cds[k2]) e.cd = true;
       out.push(e);
     });
     HA.cal.loaded = true;
@@ -150,9 +152,11 @@
 
   async function setAlert(o, rrule) {
     const key = alertKey(o.t, o.s, o.ad, rrule);
-    await HA.ws({ type: 'cal_alert', key, minutes: o.al == null ? null : o.al });
+    await HA.ws({ type: 'cal_alert', key, minutes: o.al == null ? null : o.al, countdown: !!o.cd });
     HA.cfg.cal_alerts = HA.cfg.cal_alerts || {};
     if (o.al == null) delete HA.cfg.cal_alerts[key]; else HA.cfg.cal_alerts[key] = o.al;
+    HA.cfg.cal_countdowns = HA.cfg.cal_countdowns || {};
+    if (o.cd) HA.cfg.cal_countdowns[key] = true; else delete HA.cfg.cal_countdowns[key];
   }
 
   function targetsFor(who) {
@@ -181,7 +185,7 @@
     if (!out.length) throw new Error(miss.length ? `Aucun calendrier n’est relié à ${miss.join(', ')}.` : 'Aucun calendrier n’est relié aux participants.');
     const rrule = toRRULE(o.rr, o.ad);
     await createOn(out, o, rrule);
-    if (o.al != null) await setAlert(o, rrule);
+    if (o.al != null || o.cd) await setAlert(o, rrule);
   }
 
   /* une copie existante : titre + début suffisent à iCloud (pas d'identifiant dans HA) */
@@ -223,8 +227,8 @@
       const known = new Set(src.map((x) => x.ent));
       await createOn(out.filter((c) => !known.has(c)), o, rrule);
     }
-    if (base.al !== o.al || base.t !== o.t || base.s !== o.s) {
-      if (base.al != null && (base.t !== o.t || base.s !== o.s)) await HA.ws({ type: 'cal_alert', key: alertKey(base.t, base.s, base.ad, base.hx.rrule), minutes: null });
+    if (base.al !== o.al || !!base.cd !== !!o.cd || base.t !== o.t || base.s !== o.s) {
+      if ((base.al != null || base.cd) && (base.t !== o.t || base.s !== o.s)) await HA.ws({ type: 'cal_alert', key: alertKey(base.t, base.s, base.ad, base.hx.rrule), minutes: null, countdown: false });
       await setAlert(o, base.hx.rrule && !one ? (rrule || base.hx.rrule) : '');
     }
   }

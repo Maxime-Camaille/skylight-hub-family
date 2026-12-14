@@ -42,8 +42,11 @@ DEFAULTS: dict[str, Any] = {
     "lists": {},
     "meals": {},
     "stars": {},
+    "star_log": [],
     "order": 0,
 }
+
+STAR_LOG_MAX = 400
 
 
 async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
@@ -60,6 +63,7 @@ async def async_get_data(hass: HomeAssistant) -> dict[str, Any]:
         data[key] = raw.get(key) or {}
         if key == "profiles":
             data[key] = raw.get(key) or []
+    data["star_log"] = list(raw.get("star_log") or [])
     holder = {"store": store, "data": data, "has_backup": has_backup}
     hass.data[DATA] = holder
     changed = _ensure_routines(data)
@@ -211,8 +215,10 @@ def payload(hass: HomeAssistant) -> dict[str, Any]:
         "plan_text": plan_mod.window_text(data),
         "plan_rows": plan_mod.rows_text(data),
         "stars": data.get("stars") or {},
+        "star_log": (data.get("star_log") or [])[-STAR_LOG_MAX:],
         # rappels des rendez-vous (HA ne les enregistre pas dans les calendriers)
         "cal_alerts": data.get("cal_alerts") or {},
+        "cal_countdowns": data.get("cal_countdowns") or {},
         # tutoriels déjà vus (« thème:vue »), et sauvegarde d'avant la v0.6
         "tours": data.get("tours") or {},
         "has_backup": bool(hass.data.get(DATA, {}).get("has_backup")),
@@ -851,18 +857,33 @@ async def ws_todo(hass, connection, msg):
         vol.Required("profile"): cv.string,
         vol.Optional("delta"): vol.Coerce(int),
         vol.Optional("value"): vol.Coerce(int),
+        # pour l'historique : la raison (titre de la tâche, récompense, mot libre) et son emoji
+        vol.Optional("why"): vol.Any(None, vol.All(cv.string, vol.Length(max=80))),
+        vol.Optional("em"): vol.Any(None, vol.All(cv.string, vol.Length(max=16))),
+        vol.Optional("kind"): vol.Any(None, vol.In(["task", "routine", "give", "take", "reward", "undo", "set"])),
     }
 )
 @websocket_api.async_response
 async def ws_stars(hass, connection, msg):
     data = _data(hass)
     stars = data.setdefault("stars", {})
-    current = int(stars.get(msg["profile"]) or 0)
+    before = int(stars.get(msg["profile"]) or 0)
+    current = before
     if "value" in msg:
         current = max(0, int(msg["value"]))
     elif "delta" in msg:
         current = max(0, current + int(msg["delta"]))
     stars[msg["profile"]] = current
+    if current != before:
+        # historique des étoiles : chaque gain et chaque perte, avec sa raison
+        log = data.setdefault("star_log", [])
+        log.append({
+            "p": msg["profile"], "d": current - before, "v": current,
+            "w": (msg.get("why") or "").strip() or None, "e": msg.get("em") or None,
+            "k": msg.get("kind") or ("set" if "value" in msg else None),
+            "t": dt_util.now().isoformat(timespec="seconds"),
+        })
+        del log[:-STAR_LOG_MAX]
     await _save(hass)
     connection.send_result(msg["id"], {"profile": msg["profile"], "value": current})
 
@@ -929,6 +950,8 @@ async def ws_calendars(hass, connection, msg):
         vol.Required("type"): f"{DOMAIN}/cal_alert",
         vol.Required("key"): cv.string,
         vol.Optional("minutes"): vol.Any(None, vol.Coerce(int)),
+        # « Compte à rebours » : le rendez-vous est affiché à l'Accueil et en veille avec les jours restants
+        vol.Optional("countdown"): vol.Any(None, cv.boolean),
     }
 )
 @websocket_api.async_response
@@ -946,6 +969,12 @@ async def ws_cal_alert(hass, connection, msg):
         alerts.pop(key, None)
     else:
         alerts[key] = int(msg["minutes"])
+    if "countdown" in msg:
+        cds = data.setdefault("cal_countdowns", {})
+        if msg.get("countdown"):
+            cds[key] = True
+        else:
+            cds.pop(key, None)
     await _save(hass)
     connection.send_result(msg["id"], {"ok": True})
 
@@ -1019,6 +1048,7 @@ async def ws_fresh_start(hass, connection, msg):
     for key in ("lists", "meals", "stars"):
         data[key] = {}
     data["profiles"] = []
+    data["star_log"] = []
     holder["data"] = data
     holder["has_backup"] = False
     await _save(hass)
