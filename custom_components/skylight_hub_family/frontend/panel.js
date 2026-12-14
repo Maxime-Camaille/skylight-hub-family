@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.13';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.13';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.14';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.14';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.13';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.14';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -533,34 +533,7 @@ class FamillePanel extends HTMLElement {
         }
       }
     } catch (e) { /* rien */ }
-    if (moved.length) this._lastMoved = moved.join(', ');
     return moved;
-  }
-
-  /* Mesures temporaires (0.6.13) : une ligne en bas de l'app, seulement pendant la saisie
-     d'un texte, pour voir sur un vrai iPhone ce que fait le clavier. À retirer ensuite. */
-  _diag(d) {
-    const root = this.shadowRoot;
-    if (!root) return;
-    let el = root.getElementById('shf-diag');
-    let typing = false;
-    try {
-      let a = document.activeElement;
-      while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
-      if (a && a.localName === 'iframe') { try { a = a.contentDocument.activeElement; } catch (e) { a = null; } }
-      typing = !!(a && (a.localName === 'textarea' || a.isContentEditable
-        || (a.localName === 'input' && !/^(checkbox|radio|range|button|submit|color|file)$/.test(a.type))));
-    } catch (e) { /* rien */ }
-    if (!typing) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'shf-diag';
-      el.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:2147483647;pointer-events:none;'
-        + 'font:600 11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.78);'
-        + 'border-radius:8px;padding:5px 8px;white-space:pre-wrap';
-      root.appendChild(el);
-    }
-    el.textContent = d;
   }
 
   _fit() {
@@ -628,14 +601,6 @@ class FamillePanel extends HTMLElement {
         if (f.contentWindow && f.contentWindow.__shfPin) f.contentWindow.__shfPin();
       } catch (e) { /* cadre pas encore prêt */ }
     }
-    try {
-      const r = this.getBoundingClientRect();
-      let fy = '?';
-      try { fy = Math.round(f.contentWindow.scrollY); } catch (e) { /* rien */ }
-      this._diag(`v0.6.13 · écran ${vh} · visible ${vv ? Math.round(vv.height) : '-'} décalé ${vv ? Math.round(vv.offsetTop) : '-'} (page ${vv ? Math.round(vv.pageTop) : '-'})
-app ${Math.round(r.top)}→${Math.round(r.bottom)} · haut. ${h} · glisse ${shift} · clavier ${kb ? 'oui' : 'non'} · cadre ${fy}
-remis à zéro : ${moved.length ? moved.join(', ') : (this._lastMoved ? '(avant) ' + this._lastMoved : 'rien')}`);
-    } catch (e) { /* rien */ }
   }
 
   /* ---------- mode kiosque ----------
