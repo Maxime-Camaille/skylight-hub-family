@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.11';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.11';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.12';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.12';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.11';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.12';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -342,6 +342,45 @@ button.o-select{display:inline-flex;align-items:center;justify-content:space-bet
    (une colonne, une liste, le tableau des repas…). Si oui, le geste lui appartient ; sinon, on
    l'annule : rien d'autre ne bouge, et la page ne se soulève plus. Les gestes propres à l'app
    (glisser les jours, tirer pour recharger) reçoivent toujours le doigt. */
+/* Clavier de l'iPhone dans le style Apple (cadre) : pour montrer le champ touché, iOS fait défiler
+   la page DU CADRE elle-même, et même ses conteneurs « overflow:hidden », bien au-delà de leur
+   contenu. Le panneau n'en voit rien : l'app remontait sous l'heure et le fond noir de l'app
+   apparaissait au-dessus du clavier. L'app ne défile jamais à ce niveau-là (seules ses listes
+   défilent) : on remet donc à zéro tout défilement de la page du cadre et de ses conteneurs fixes,
+   à chaque défilement et pendant l'animation du clavier. */
+function shfPin(win) {
+  if (!win || win.__shfPin) return;
+  const doc = win.document;
+  const fix = () => {
+    try {
+      if (win.scrollX || win.scrollY) win.scrollTo(0, 0);
+      for (const e of [doc.documentElement, doc.body]) {
+        if (e && (e.scrollTop || e.scrollLeft)) { e.scrollTop = 0; e.scrollLeft = 0; }
+      }
+    } catch (e) { /* cadre fermé */ }
+  };
+  const onScroll = (ev) => {
+    const t = ev.target;
+    if (t === doc || t === doc.documentElement || t === doc.body || t === win) { fix(); return; }
+    /* un conteneur qui ne doit pas défiler (overflow hidden/clip) : iOS seul l'a fait bouger */
+    if (t && t.nodeType === 1 && (t.scrollTop || t.scrollLeft)) {
+      /* axe par axe : une rangée qui défile en largeur (colonnes, repas) reste libre en largeur */
+      const cs = win.getComputedStyle(t), no = (o) => o === 'hidden' || o === 'clip';
+      if (t.scrollTop && no(cs.overflowY)) t.scrollTop = 0;
+      if (t.scrollLeft && no(cs.overflowX)) t.scrollLeft = 0;
+    }
+  };
+  doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  win.addEventListener('scroll', fix, { passive: true });
+  if (win.visualViewport) {
+    win.visualViewport.addEventListener('scroll', fix);
+    win.visualViewport.addEventListener('resize', fix);
+  }
+  /* pendant que le clavier monte (≈ ½ s), iOS peut redéfiler : on repasse derrière lui */
+  doc.addEventListener('focusin', () => { for (const t of [0, 60, 160, 320, 520, 800]) setTimeout(fix, t); }, true);
+  win.__shfPin = fix;
+}
+
 function shfNoBounce(doc) {
   if (!doc || doc.__shfNoBounce) return;
   const win = doc.defaultView || window;
@@ -529,6 +568,7 @@ class FamillePanel extends HTMLElement {
       try {
         const de = f.contentDocument && f.contentDocument.documentElement;
         if (de) { de.style.setProperty('--sat', sat + 'px'); de.style.setProperty('--sab', sab + 'px'); }
+        if (f.contentWindow && f.contentWindow.__shfPin) f.contentWindow.__shfPin();
       } catch (e) { /* cadre pas encore prêt */ }
     }
   }
@@ -787,7 +827,7 @@ ${habarHtml(this._barTitle())}<iframe title="Skylight Hub Family" allow="fullscr
     const f = this.shadowRoot.querySelector('iframe');
     f.dataset.src = src;
     this._frame = f;
-    f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); } catch (e) { /* cadre pas prêt */ } });
+    f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); shfPin(f.contentWindow); } catch (e) { /* cadre pas prêt */ } });
     f.src = src;
   }
 
