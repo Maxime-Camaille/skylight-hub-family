@@ -3046,3 +3046,5 @@ html.side-c .sbt{display:grid}
 .ev.t:not(.s)>b{flex:none}
 /* l'arc du widget se tourne au doigt : le geste horizontal lui appartient */
 .kw .wa{touch-action:pan-y;cursor:grab}
+/* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
+.tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
