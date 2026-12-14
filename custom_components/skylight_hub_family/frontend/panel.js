@@ -334,6 +334,49 @@ button.o-select{display:inline-flex;align-items:center;justify-content:space-bet
 .v2empty{color:#8A8F9C;margin:18px 0}
 `;
 
+
+/* Écran qui ne se soulève plus (14 déc. 2026, « je peux toujours soulever toute l'interface »).
+   Dans l'app Home Assistant de l'iPhone, la page entière est posée dans une couche qui défile et
+   rebondit, et le réglage CSS « overscroll-behavior » ne l'arrête pas toujours. Au premier
+   mouvement du doigt, on regarde si un élément sous le doigt peut vraiment défiler dans ce sens
+   (une colonne, une liste, le tableau des repas…). Si oui, le geste lui appartient ; sinon, on
+   l'annule : rien d'autre ne bouge, et la page ne se soulève plus. Les gestes propres à l'app
+   (glisser les jours, tirer pour recharger) reçoivent toujours le doigt. */
+function shfNoBounce(doc) {
+  if (!doc || doc.__shfNoBounce) return;
+  const win = doc.defaultView || window;
+  let x0 = 0, y0 = 0, decided = false, block = false;
+  const canScroll = (el, dx, dy) => {
+    if (!el || el.nodeType !== 1) return false;
+    const cs = win.getComputedStyle(el);
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      if (!/(auto|scroll)/.test(cs.overflowY) || el.scrollHeight <= el.clientHeight + 1) return false;
+      return dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    }
+    if (!/(auto|scroll)/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 1) return false;
+    return dx > 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+  };
+  doc.addEventListener('touchstart', (e) => {
+    decided = false; block = false;
+    if (e.touches.length !== 1) { decided = true; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true, capture: true });
+  doc.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 1) return;
+    if (!decided) {
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+      decided = true;
+      const path = e.composedPath ? e.composedPath() : [e.target];
+      const t = path[0];
+      const field = t && t.nodeType === 1 && t.matches && t.matches('input[type=range],textarea');
+      block = !field && !path.some((el) => el !== doc.documentElement && el !== doc.body && canScroll(el, dx, dy));
+    }
+    if (block && doc.__shfOn !== false && e.cancelable) e.preventDefault();
+  }, { passive: false, capture: true });
+  doc.__shfNoBounce = true;
+}
+
 class FamillePanel extends HTMLElement {
   constructor() {
     super();
@@ -372,6 +415,8 @@ class FamillePanel extends HTMLElement {
    * Home Assistant), ni moins. Les marges de l'encoche et de la barre d'accueil sont
    * transmises au style Apple, dont le cadre ne les voit pas (env() vaut 0 dans un iframe). */
   connectedCallback() {
+    shfNoBounce(document);
+    document.__shfOn = true;
     if (!this._onFit) {
       this._onFit = () => this._fitSoon();
       window.addEventListener('resize', this._onFit);
@@ -560,6 +605,7 @@ class FamillePanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.__shfOn = false;   /* hors de l'app, les autres pages de HA défilent comme d'habitude */
     this._removeKiosk();
     this._unlockRoot();
     if (this._onFit) {
@@ -741,7 +787,7 @@ ${habarHtml(this._barTitle())}<iframe title="Skylight Hub Family" allow="fullscr
     const f = this.shadowRoot.querySelector('iframe');
     f.dataset.src = src;
     this._frame = f;
-    f.addEventListener('load', () => { this._pushApp(); this._fit(); });
+    f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); } catch (e) { /* cadre pas prêt */ } });
     f.src = src;
   }
 
