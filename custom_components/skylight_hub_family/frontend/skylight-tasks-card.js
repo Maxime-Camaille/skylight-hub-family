@@ -387,7 +387,7 @@ const CARD_VERSION = 'v127';
  * ressource `famille-core` (voir ETAT-CHANTIER.md). En production la ressource
  * est déjà chargée : cet import retrouve le MÊME module, évalué une seule fois.
  * Hors Home Assistant, le banc d'essai pose `window.FAMILLE_CORE_URL`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.20';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.21';
 
 let CORE = null;
 let esc; let mix; let alpha; let localDay; let pastelOf; let tokens;
@@ -1868,6 +1868,17 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
   /* clic sur l'avatar : prénom, image et couleur se modifient ici.
      Le brouillon vit dans this._pd ; redessiner ne le réinitialise jamais. */
   _openProfile(id) {
+    /* la fiche commune (famille-core) : la même dans Récompenses ; ordre = celui des colonnes affichées */
+    if (CORE && CORE.profileEditor) {
+      CORE.profileEditor({
+        root: this.shadowRoot, hass: this._hass, entity: this._cfg.profiles_entity || 'todo.profils',
+        profiles: this._columnOrder().filter((e) => e.kind === 'p').map((e) => e.p), id,
+        open: (t, b, f) => this._openPanel(t, b, f, true),
+        close: () => this._closePanel(),
+        onSaved: () => { this._profLoaded = false; setTimeout(() => this._loadProfiles(), 300); },
+      });
+      return;
+    }
     const p = this._cfg.profiles.find((x) => x.id === id);
     if (!p) return;
     this._pd = {

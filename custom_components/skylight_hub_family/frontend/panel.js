@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.20';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.20';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.21';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.21';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.20';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.21';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -446,6 +446,22 @@ class FamillePanel extends HTMLElement {
     this._pushApp();
     this._syncKiosk();
     this._fitSoon();
+    this._subscribeChanges();
+  }
+
+  /* Le serveur prévient à chaque enregistrement (autre appareil, autre thème, échéance de 4 h) :
+     on relit les données, et les vues ouvertes se mettent à jour d'elles-mêmes. */
+  _subscribeChanges() {
+    const conn = this._hass && this._hass.connection;
+    if (!conn || this._subConn === conn) return;
+    this._subConn = conn;
+    try {
+      this._subOff = conn.subscribeMessage(() => {
+        clearTimeout(this._subT);
+        this._subT = setTimeout(() => this._refreshData(), 250);
+      }, { type: 'skylight_hub_family/subscribe' });
+      if (this._subOff && this._subOff.catch) this._subOff.catch(() => { this._subConn = null; });
+    } catch (e) { this._subConn = null; }
   }
 
   /* ---------- hauteur et zones de sécurité ----------
@@ -675,6 +691,7 @@ class FamillePanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    if (this._subOff) { Promise.resolve(this._subOff).then((off) => { if (typeof off === 'function') off(); }).catch(() => {}); this._subOff = null; this._subConn = null; }
     document.__shfOn = false;   /* hors de l'app, les autres pages de HA défilent comme d'habitude */
     this._removeKiosk();
     this._unlockRoot();
@@ -1997,6 +2014,21 @@ ${HABAR_CSS}
       state: String(app.order || 0),
       attributes: { min: 0, max: 20, step: 1 },
     };
+    /* Listes (tâches, routines, récompenses, profils) : un état qui change dès que leur contenu change.
+       Les vues comparent état + date de mise à jour pour savoir quand relire : sans ces états, une photo
+       modifiée dans Tâches n'arrivait dans Récompenses qu'au rechargement de la page. */
+    if (this._listSigApp !== app) {
+      this._listSigApp = app;
+      const hash = (v) => { const t = JSON.stringify(v || null); let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return String(x >>> 0); };
+      const sigs = {};
+      for (const [ent, items] of Object.entries(app.lists || {})) if (/^todo\./.test(ent)) sigs[ent] = [String((items || []).length), hash(items)];
+      sigs[PROFILES] = [String((app.profiles || []).length), hash(app.profiles)];
+      this._listSigs = sigs;
+    }
+    for (const [ent, [n, h]] of Object.entries(this._listSigs || {})) {
+      if (!st[ent]) st[ent] = { entity_id: ent, state: n, attributes: {}, last_updated: h, last_changed: h };
+      else st[ent] = Object.assign({}, st[ent], { last_updated: h + '|' + (st[ent].last_updated || '') });
+    }
     const now = new Date();
     st['sensor.heure_actuelle'] = {
       entity_id: 'sensor.heure_actuelle',

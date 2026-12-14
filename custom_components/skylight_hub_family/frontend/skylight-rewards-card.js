@@ -96,7 +96,7 @@ function slug(s) {
  * Jetons, en-tête et calculs viennent de famille-core.js : cette carte n'en
  * garde plus de copie. `CORE_URL` porte la version — l'incrémenter en même
  * temps que la ressource `famille-core` (ETAT-CHANTIER.md §9.2). */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.20';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.21';
 let CORE = null;
 let localDay;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -195,8 +195,11 @@ const CSS = `
 .erow button{width:40px;height:40px;border:0;border-radius:12px;background:#F4F6F8;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .erow button[data-on="1"]{background:var(--f-blue-soft,#E5F0FF);box-shadow:inset 0 0 0 2px var(--f-blue,#007AFF)}
 /* en-tête de colonne : un bouton qui ouvre l'historique des étoiles */
-.head.hbtn{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;border-radius:18px;-webkit-tap-highlight-color:transparent}
-.head.hbtn:active{opacity:.6}
+.head .hbtn{flex:1;min-width:0;display:flex;align-items:center;gap:11px;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:18px;-webkit-tap-highlight-color:transparent}
+.head .hbtn:active{opacity:.6}
+/* l'avatar ouvre « Modifier la personne », comme dans Tâches */
+.head .avb{border:0;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s}
+.head .avb:active{transform:scale(.92)}
 .head .hchev{margin-left:auto;display:grid;place-items:center;color:#A0A7B4}
 .head .hchev svg{width:20px;height:20px;fill:currentColor}
 .solde .sl{font-size:12.5px;font-weight:600;color:#6B7280;margin-left:2px}
@@ -579,14 +582,16 @@ class SkylightRewardsCard extends HTMLElement {
         ? 'Tout est gagné !' : 'Aucune récompense pour le moment.'}</div>${wonHtml}`;
 
     return `<section class="col" data-prof="${esc(p.id)}" style="${style}">
-      <button class="head hbtn" data-hist="${esc(p.id)}" aria-label="Historique des étoiles de ${esc(p.name)}">
-        <div class="ava">${avatar}</div>
+      <div class="head">
+        <button class="ava avb" data-edit="${esc(p.id)}" aria-label="Modifier ${esc(p.name)}">${avatar}</button>
+        <button class="hbtn" data-hist="${esc(p.id)}" aria-label="Historique des étoiles de ${esc(p.name)}">
         <div class="who">
           <div class="nm">${esc(p.name)}</div>
           <div class="solde" data-solde="${esc(p.id)}">${SVG.star}<span class="n">${solde}</span><span class="sl">à dépenser</span></div>
         </div>
         <span class="hchev">${SVG.chev}</span>
-      </button>
+        </button>
+      </div>
       <div class="scroll" data-scroll="${esc(p.id)}">
         ${body}
         <button class="addrow" data-add="${esc(p.id)}"><span class="plus">${SVG.plus}</span>Ajouter une récompense</button>
@@ -651,6 +656,19 @@ class SkylightRewardsCard extends HTMLElement {
     });
     root.querySelectorAll('[data-add]').forEach((el) => {
       el.addEventListener('click', () => this._addPanel(el.dataset.add));
+    });
+    root.querySelectorAll('[data-edit]').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (!CORE || !CORE.profileEditor) return;
+        let close = () => {};
+        CORE.profileEditor({
+          root, hass: this._hass, entity: this._cfg.profiles_entity || 'todo.profils',
+          profiles: this._profiles(), id: el.dataset.edit,
+          open: (t, b, f) => { close = this._sheet(t, b, f); },
+          close: () => close(),
+          onSaved: () => setTimeout(() => this._load(), 300),
+        });
+      });
     });
     root.querySelectorAll('[data-hist]').forEach((el) => {
       el.addEventListener('click', () => this._histPanel(el.dataset.hist));
