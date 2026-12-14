@@ -156,10 +156,11 @@ const CSS = `
 .calrow .cb svg{width:14px;height:14px;fill:#5D6573}
 .calrow .csub{display:block;font-size:11.5px;font-weight:600;color:#8A8F9C;margin-top:2px}
 .field .tg{display:flex;align-items:center;gap:10px}
-.tgl{width:48px;height:28px;border-radius:999px;border:0;background:#CFD6DE;position:relative;cursor:pointer;transition:background .16s ease;flex:0 0 48px}
-.tgl::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .16s ease;box-shadow:0 1px 2px rgba(0,0,0,.2)}
-.tgl[data-on="1"]{background:${BLUE}}
+.tgl{width:51px;height:31px;padding:0;border-radius:999px;border:0;background:#E3E6EA;position:relative;cursor:pointer;transition:background .2s ease;flex:0 0 51px}
+.tgl::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .16s ease;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tgl[data-on="1"]{background:#34C759}
 .tgl[data-on="1"]::after{transform:translateX(20px)}
+.tgl::after{box-shadow:0 2px 4px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.04)}
 .foot{flex:0 0 auto;padding:14px 22px 20px;display:flex;flex-direction:column;gap:10px;max-width:864px;width:100%}
 .btn{height:54px;border:0;border-radius:999px;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
 .btn:focus{outline:none}
@@ -227,7 +228,7 @@ function mix(a, b, p) {
  * La règle (même teinte, même saturation, luminosité 82 %) vit dans le tronc
  * commun : une seule implémentation pour l'écran Profils et la vue Tâches.
  * `CORE_URL` porte la version — l'incrémenter avec la ressource famille-core. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.21';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.22';
 let CORE = null;
 let pastelOf;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
