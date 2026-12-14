@@ -54,7 +54,17 @@ const slTxt=x=>x.why||(x.k==='take'?'Étoiles retirées':x.k==='give'?'Étoiles 
 const slEm=x=>(x.em&&x.em!=='➖')?x.em:x.k==='reward'?'🎁':x.k==='undo'||x.k==='set'?'↩️':x.d>0?'⭐':`<i class="ic i-minus sl-mi"></i>`;
 const slShort=t=>sod(t)===today()?slTime(t):rwWhen(t);
 const slTime=t=>{const d=new Date(t);return d.getHours()+' h '+String(d.getMinutes()).padStart(2,'0')};
-const slRow=(x,mini)=>`<div class="sl-r"><span class="sl-em" aria-hidden="true">${slEm(x)}</span><span class="sl-t"><b>${esc(slTxt(x))}</b><small>${mini?slShort(x.at):`${SLK[x.k]||''}${SLK[x.k]?' · ':''}${slTime(x.at)}`}</small></span><span class="sl-d ${x.d>0?'pos':'neg'}" aria-label="${x.d>0?'plus':'moins'} ${rwStars(Math.abs(x.d))}">${x.d>0?'+':'−'}${Math.abs(x.d)}${ic('i-star',12)}</span></div>`;
+const slRow=(x,mini)=>`<button class="sl-r" data-a="rwsld" data-i="${(S.slog||[]).indexOf(x)}"${mini?'':' data-from="h"'} aria-label="${esc(slTxt(x))}, ${x.d>0?'plus':'moins'} ${rwStars(Math.abs(x.d))}, ${slShort(x.at)}. Voir le détail"><span class="sl-em" aria-hidden="true">${slEm(x)}</span><span class="sl-t"><b>${esc(slTxt(x))}</b><small>${mini?slShort(x.at):`${SLK[x.k]||''}${SLK[x.k]?' · ':''}${slTime(x.at)}`}</small></span><span class="sl-d ${x.d>0?'pos':'neg'}" aria-label="${x.d>0?'plus':'moins'} ${rwStars(Math.abs(x.d))}">${x.d>0?'+':'−'}${Math.abs(x.d)}${ic('i-star',12)}</span></button>`;
+/* Détail d'une ligne de l'historique (14 déc. 2026, l'utilisateur : « quand on clique dessus ça fait quoi ? on voit
+   qu'il y a eu étoiles retirées, mais on connaît pas la raison ») : la raison en entier, le type, la date et l'heure
+   exactes, et le solde avant → après. Ouvert depuis « Tout l'historique », la flèche y ramène. */
+function slDet(i,from){const x=(S.slog||[])[+i];if(!x)return;const k=x.who,neg=x.d<0,n=Math.abs(x.d),v=Number.isFinite(x.v)?x.v:null,dt=new Date(x.at);
+const when=dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+slTime(x.at);
+const row=(l,r)=>`<div class="tf-row sl-dr"><span class="tf-rl">${l}</span><span class="sl-dv">${r}</span></div>`;
+ovSet(`<div class="scrim d" data-a="x"></div><div class="sh tf hs sld p-${k}" role="dialog" aria-modal="true" aria-labelledby="sldh"><header class="tf-bar">${from?`<button class="tf-x" data-a="rwhist" data-p="${k}" aria-label="Retour à l’historique">${ic('i-l',17)}</button>`:`<button class="tf-x" data-a="x" aria-label="Fermer">${ic('i-x',17)}</button>`}<h2 id="sldh">${neg?'Étoiles retirées':'Étoiles gagnées'}</h2>${from?`<button class="tf-x" data-a="x" aria-label="Fermer">${ic('i-x',17)}</button>`:'<span></span>'}</header><div class="tf-b">
+<div class="sld-top"><span class="sld-em" aria-hidden="true">${slEm(x)}</span><b class="sld-n ${neg?'neg':'pos'}">${neg?'−':'+'}${n}${ic('i-star',24)}</b><p class="sld-why${x.why?'':' none'}">${x.why?esc(x.why):'Aucune raison n’a été donnée.'}</p></div>
+<section class="tf-g">${row('Pour',`${avs([k],24)} ${esc(PN[k])}`)}${row('Type',SLK[x.k]||(x.d>0?'Gain':'Retrait'))}${row('Quand',when)}${v!==null?row('Solde',`${v-x.d} → <b>${v}</b>${ic('i-star',13)}`):''}</section>
+</div></div>`)}
 function slOpen(k){const l=slogOf(k),s=S.stars[k],groups=[];l.forEach(x=>{const lab=rwWhen(x.at),g=groups.at(-1);if(g&&g.lab===lab)g.l.push(x);else groups.push({lab,l:[x]})});
 const won=l.filter(x=>x.d>0&&sod(x.at)===today()).reduce((n,x)=>n+x.d,0);
 ovSet(`<div class="scrim d" data-a="x"></div><div class="sh tf hs p-${k}" role="dialog" aria-modal="true" aria-labelledby="slh"><header class="tf-bar"><button class="tf-x" data-a="x" aria-label="Fermer">${ic('i-x',17)}</button><h2 id="slh">Étoiles de ${esc(PN[k])}</h2><span></span></header><div class="tf-b">
@@ -135,7 +145,7 @@ function rwAct(a,t){const v=t.dataset.v;
 if(a==='rwgo')return rwGo(t.dataset.id);
 if(a==='rwnew')return rwOpen(null,t.dataset.p||(U.route==='family'?U.fp:null));
 if(a==='rwed')return rwOpen(t.dataset.id);
-if(a==='rwgive')return gsOpen();if(a==='rwtake')return gsOpen(1);if(a==='rwhist')return slOpen(t.dataset.p)}
+if(a==='rwgive')return gsOpen();if(a==='rwtake')return gsOpen(1);if(a==='rwhist')return slOpen(t.dataset.p);if(a==='rwsld')return slDet(t.dataset.i,t.dataset.from)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
 if(RF&&ov.querySelector('.sh.rf')&&a.startsWith('rf')){const F=RF;
  if(a==='rfok')return rfSave();
