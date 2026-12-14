@@ -10,8 +10,8 @@
  * un thème les redéfinit. Voir ../../../../THEMES.md (racine du dépôt) et
  * ./README.md.
  */
-import { SKYLIGHT } from './skylight.js?v=0.6.8';
-import { APPLE } from './apple.js?v=0.6.8';
+import { SKYLIGHT } from './skylight.js?v=0.6.9';
+import { APPLE } from './apple.js?v=0.6.9';
 
 export const THEMES = { skylight: SKYLIGHT, apple: APPLE };
 export const DEFAULT_THEME = 'skylight';
