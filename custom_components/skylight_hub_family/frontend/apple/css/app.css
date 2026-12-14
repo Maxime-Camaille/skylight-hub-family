@@ -3033,3 +3033,14 @@ html.side-c .sbt{display:grid}
    colonne des heures (l'heure H commence au pixel H×56, comme les évènements et la ligne
    rouge). Elles étaient 1 px plus haut, un décalage visible sur l'iPhone. */
 .colx{background-position:0 0!important}
+/* Carte d'une heure (« .t ») : titre, heure et pastille ne tenaient sur trois lignes qu'en
+   collant la pastille au bas de la carte (2 px). La pastille passe à droite de l'heure, sur
+   la même ligne, comme dans Calendrier sur l'iPhone : la carte respire autant en bas qu'à
+   gauche. Le lieu, quand il y en a, reste sous l'heure. */
+.ev.t:not(.s) .rwx{flex-direction:row!important;flex-wrap:wrap;align-items:center!important;column-gap:6px!important;row-gap:1px!important}
+.ev.t:not(.s) .rwx>small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.t:not(.s) .rwx .avs{order:2!important;margin-left:auto!important;flex:none}
+.ev.t:not(.s) .rwx .pl{order:3}
+/* … et son contenu se centre en hauteur : même marge au-dessus du titre et sous la pastille. */
+.ev.t:not(.s){display:flex!important;flex-direction:column;justify-content:center;padding-top:0!important;padding-bottom:0!important}
+.ev.t:not(.s)>b{flex:none}
