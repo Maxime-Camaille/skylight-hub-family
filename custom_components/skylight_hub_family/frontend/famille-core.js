@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.21';
+import { SF_ICON } from './skylight-icons.js?v=0.6.22';
 
 /* =========================================================================
  * 1. JETONS
@@ -962,8 +962,11 @@ export const TOAST_CSS = `
  * de socle, pas un réglage par écran — sinon on l'oublie dans une carte sur six. */
 export const TOUCH_CSS = `
 @media (pointer:coarse){
-  button[aria-label]{min-width:44px;min-height:44px}
+  button[aria-label]:not(.tgl):not(.f-evt-tog){min-width:44px;min-height:44px}
   button[aria-label] > svg{width:22px;height:22px}
+  /* Interrupteurs (14 déc. 2026, l'utilisateur : « ce machin bleu qui est censé ressembler à un slider ») : la règle des 44 px
+     les étirait en rond. Ils gardent leur forme iOS ; c'est une zone invisible autour qui atteint 44 px pour le doigt. */
+  .tgl::before,.f-evt-tog::before{content:'';position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 }`;
 
 /* Retour d'appui — règle Apple : TOUT élément qu'on touche doit répondre
