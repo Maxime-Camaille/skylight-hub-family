@@ -1,7 +1,7 @@
 {
   "domain": "skylight_hub_family",
   "name": "Skylight Hub Family",
-  "version": "0.6.22",
+  "version": "0.6.23",
   "codeowners": [
     "@Maxime-Camaille"
   ],

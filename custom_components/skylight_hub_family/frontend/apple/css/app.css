@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.22 =====
+/* ===== 0.6.23 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3165,3 +3165,7 @@ html.side-c .sbt{display:grid}
 .prf-pos button:not(:disabled):active{opacity:.6}
 .prf-pos b{font-size:1.0625rem;font-weight:600;font-variant-numeric:tabular-nums}
 .prf-pos b small{font-weight:400;font-size:0.9375rem;color:color-mix(in srgb,var(--ink) 55%,transparent)}
+/* Menu replié (14 déc. 2026, l'utilisateur : « une fois qu'on a rabattu le menu, ça sert à rien de laisser cette icône, ou alors il faut
+   expliquer qu'on peut agrandir le menu ») : le bouton devient une double flèche « Agrandir », légendée comme les autres entrées. */
+html.side-c .sbt{width:auto;height:auto;min-width:56px;padding:8px 6px;gap:3px;border-radius:14px;grid-auto-flow:row;justify-items:center}
+html.side-c .sbt small{font-size:0.6875rem;font-weight:600;line-height:1;letter-spacing:-.005em}
