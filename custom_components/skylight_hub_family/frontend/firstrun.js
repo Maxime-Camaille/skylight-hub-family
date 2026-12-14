@@ -17,6 +17,8 @@
 const BASE = '/skylight-static/';
 const SF = (n) => `${BASE}apple/assets/sf/${n}.png`;
 const OB_KEY = 'skylight.onboarding.apple.v1';
+/* logos officiels des sources de calendrier (les mêmes que dans les Réglages du style Apple) */
+const LOGO = {apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.71,19.5C17.88,20.74 17,21.95 15.66,21.97C14.32,22 13.89,21.18 12.37,21.18C10.84,21.18 10.37,21.95 9.1,22C7.79,22.05 6.8,20.68 5.96,19.47C4.25,17 2.94,12.45 4.7,9.39C5.57,7.87 7.13,6.91 8.82,6.88C10.1,6.86 11.32,7.75 12.11,7.75C12.89,7.75 14.37,6.68 15.92,6.84C16.57,6.87 18.39,7.1 19.56,8.82C19.47,8.88 17.39,10.1 17.41,12.63C17.44,15.65 20.06,16.66 20.09,16.67C20.06,16.74 19.67,18.11 18.71,19.5M13,3.5C13.73,2.67 14.94,2.04 15.94,2C16.07,3.17 15.6,4.35 14.9,5.19C14.21,6.04 13.07,6.7 11.95,6.61C11.8,5.46 12.36,4.26 13,3.5Z"/></svg>', google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>', ha: '<svg viewBox="0 0 240 240" aria-hidden="true"><path fill="currentColor" d="M120.001 0c-3.787 0-7.573 1.499-10.444 4.49L12.211 105.905a25.921 25.921 0 0 0-2.098 2.501 35.25 35.25 0 0 0-1.960 2.942c-3.010 5.021-5.285 11.318-6.074 16.898-.03.21-.088.429-.11.636a27.355 27.355 0 0 0-.213 3.317v93.023a14.78 14.78 90 0 0 14.78 14.78h90.92L67.422 198.29a20.2 20.2 90 1 1 12.542-13.06l31.17 32.474V98.726a20.2 20.2 90 1 1 17.734 0v83.44l31.001-32.299a20.2 20.2 90 1 1 12.267 13.357l-43.269 45.082V240h94.9a14.479 14.479 90 0 0 14.478-14.479v-93.314c0-1.059-.069-2.168-.214-3.314-.7-5.73-3.06-12.327-6.183-17.537a35.801 35.801 0 0 0-1.955-2.937 26.271 26.271 0 0 0-2.102-2.506L130.444 4.486C127.573 1.494 123.786-.002 120.001 0"/></svg>'};
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -92,6 +94,16 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .row .txt{flex:1 1 auto;min-width:0}
 .row .txt b{display:block;font-size:17px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .txt span{display:block;font-size:13px;color:var(--ink2);margin-top:1px}
+.src{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.14)}
+.src svg{width:18px;height:18px;display:block}.src.apple{color:#000}.src.ha{color:#18BCF2}.src.none{background:var(--fill);box-shadow:none;color:var(--ink2)}.src.none .sym{width:18px;height:18px}
+.row.cal{min-height:58px;--inset:58px}
+.row.cal .txt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.cal .ck{flex:none;width:22px;height:22px;color:var(--blue);opacity:0;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;background:currentColor;--m:url(${SF('checkmark')})}
+.row.cal.on .ck{opacity:1}
+.row.cal[aria-disabled=true]{opacity:.45}
+.grp-h.acc{display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13px}
+.grp-h.acc b{font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.row .txt span.who-cal{display:flex;align-items:center;gap:6px;min-width:0}.row .txt .who-cal span.src{display:grid;margin-top:0;font-size:0}.who-cal .src{width:20px;height:20px;border-radius:5px}.who-cal .src svg{width:12px;height:12px}
 .row.add{color:var(--blue);font-size:17px}
 .row.add .sym{width:22px;height:22px;--m:url(${SF('plus_circle_fill')})}
 .row:active{background:var(--fill)}
@@ -244,6 +256,18 @@ export function mountOnboarding(root, ctx) {
     if (p === 'local_calendar') return { o: 2, label: 'Home Assistant' };
     return { o: 3, label: p ? p : 'Calendriers de Home Assistant' };
   };
+  /* Prochain rendez-vous d'un calendrier (Home Assistant le donne avec le calendrier) : c'est ce
+     qui permet de reconnaître « Domicile » ou « Calendrier » parmi des noms qui se ressemblent. */
+  const nextEv = (id) => {
+    const h = ctx.hass(); const s = h && h.states && h.states[id]; const a = (s && s.attributes) || {};
+    if (!a.message || !a.start_time) return 'Aucun rendez-vous à venir';
+    const d = new Date(String(a.start_time).replace(' ', 'T'));
+    if (isNaN(d)) return 'Prochain : ' + a.message;
+    const j = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+    return 'Prochain : ' + a.message + ' · ' + j + (a.all_day ? '' : ', ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+  };
+  const srcOf = (id) => { const p = ((calMeta && calMeta[id]) || {}).p || ''; return p.indexOf('google') !== -1 ? 'google' : p === 'caldav' ? 'apple' : 'ha'; };
+  const tile = (k) => `<span class="src ${k}">${LOGO[k] || ''}</span>`;
   const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, at: Date.now() })); } catch (e) { /* ignore */ } };
   const go = (n) => { dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); paint(); ob.scrollTop = 0; };
   const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 5 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
@@ -287,26 +311,21 @@ export function mountOnboarding(root, ctx) {
         const c = cals.find((x) => x.id === p.cal);
         return c ? c.name : 'Aucun';
       };
-      const rows = st.people.map((p, i) => `<div class="row tall static">${avatar(p.name, p.color, 40)}<span class="txt"><b>${esc(p.name)}</b></span>
-        <label class="pop"><span>${esc(label(p))}</span><i class="sym"></i>
-          <select data-cal="${i}" aria-label="Calendrier de ${esc(p.name)}">
-            <option value="" ${!p.cal ? 'selected' : ''}>Aucun</option>
-            <option value="__new" ${p.cal === '__new' ? 'selected' : ''}>Nouveau calendrier « ${esc(p.name)} »</option>
-            ${(() => {
-              const g = {};
-              cals.forEach((c) => { const k = calGroup(c.id); (g[k.label] = g[k.label] || { o: k.o, rows: [] }).rows.push(c); });
-              return Object.entries(g).sort((a, b) => a[1].o - b[1].o || a[0].localeCompare(b[0], 'fr'))
-                .map(([label, x]) => `<optgroup label="${esc(label)}">${x.rows.map((c) => `<option value="${esc(c.id)}" ${p.cal === c.id ? 'selected' : ''} ${taken(c.id, i) ? 'disabled' : ''}>${esc(c.name)}${taken(c.id, i) ? ' — ' + esc(st.people.find((q, j) => j !== i && q.cal === c.id).name) : ''}</option>`).join('')}</optgroup>`).join('');
-            })()}
-          </select></label></div>`).join('');
+      const rows = st.people.map((p, i) => {
+        const c = cals.find((x) => x.id === p.cal);
+        const sub = p.cal === '__new' ? `<span class="who-cal">${tile('ha')}Nouveau calendrier « ${esc(p.name)} »</span>`
+          : c ? `<span class="who-cal">${tile(srcOf(c.id))}${esc(calGroup(c.id).label.split(' · ')[0])} · ${esc(c.name)}</span>`
+          : 'Pas encore choisi — touchez pour choisir';
+        return `<button class="row tall" data-pcal="${i}">${avatar(p.name, p.color, 40)}<span class="txt"><b>${esc(p.name)}</b><span>${sub}</span></span>${sym('chevron_right', 'chev')}</button>`;
+      }).join('');
       html = `<div class="ob-hero">${sym('calendar', 'glyph')}<h1>Calendriers</h1>
-        <p class="sub">Chacun peut afficher son propre calendrier : Apple, Google, ou un nouveau calendrier créé dans Home Assistant.</p></div>
+        <p class="sub">Touchez chaque personne et choisissez le calendrier où sont ses rendez-vous, celui de son iPhone ou de Google. Ses rendez-vous s'afficheront dans l'application, à sa couleur.</p></div>
         <div class="grp">${rows}</div>
-        <p class="grp-f">« Nouveau calendrier » en crée un dans Home Assistant, rien que pour l'application.</p>
+        <p class="grp-f">Pas de calendrier pour quelqu'un (un enfant par exemple) ? Choisissez « Créer un calendrier » ou « Aucun ». Vous pourrez changer plus tard dans les Réglages.</p>
         <div class="grp-h">Ajouter un compte</div>
         <div class="grp">
-          <button class="row tall" data-acct="apple"><span class="av" style="--c:#8E8E93;width:40px;height:40px;background:#000">${sym('calendar', '')}</span><span class="txt"><b>Calendrier Apple</b><span>iCloud · environ 2 minutes</span></span>${sym('chevron_right', 'chev')}</button>
-          <button class="row tall" data-acct="google"><span class="av" style="--c:#4285F4;width:40px;height:40px">${sym('calendar', '')}</span><span class="txt"><b>Google Agenda</b><span>Se fait dans Home Assistant</span></span>${sym('chevron_right', 'chev')}</button>
+          <button class="row tall" data-acct="apple">${tile('apple')}<span class="txt"><b>Calendrier Apple</b><span>iCloud · environ 2 minutes</span></span>${sym('chevron_right', 'chev')}</button>
+          <button class="row tall" data-acct="google">${tile('google')}<span class="txt"><b>Google Agenda</b><span>Se fait dans Home Assistant</span></span>${sym('chevron_right', 'chev')}</button>
         </div>
         <p class="grp-f">Une fois le compte ajouté, ses calendriers apparaissent dans la liste ci-dessus.</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
@@ -360,9 +379,7 @@ export function mountOnboarding(root, ctx) {
       q('[data-add]').onclick = () => openPerson(-1);
     }
     if (n === 3) {
-      qa('[data-cal]').forEach((s) => {
-        s.onchange = () => { st.people[Number(s.dataset.cal)].cal = s.value; save(); paint(); };
-      });
+      qa('[data-pcal]').forEach((b) => { b.onclick = () => openCal(Number(b.dataset.pcal)); });
       qa('[data-acct]').forEach((b) => { b.onclick = () => openAccount(b.dataset.acct); });
     }
     if (n === 4) {
@@ -424,6 +441,52 @@ export function mountOnboarding(root, ctx) {
   }
 
   /* --- fiche compte (Apple, Google) --- */
+  /* --- fiche « le calendrier de X » : les calendriers rangés par compte (logo, adresse du compte),
+     chacun avec son prochain rendez-vous pour le reconnaître ; un toucher choisit et referme. --- */
+  function openCal(i) {
+    const p = st.people[i];
+    const close = () => { sheetHost.innerHTML = ''; };
+    const draw = () => {
+      const cals = calendars();
+      const g = {};
+      cals.forEach((c) => { const k = calGroup(c.id); (g[k.label] = g[k.label] || { o: k.o, rows: [] }).rows.push(c); });
+      const groups = Object.entries(g).sort((a, b) => a[1].o - b[1].o || a[0].localeCompare(b[0], 'fr')).map(([label, x]) => {
+        const [kind, acc] = label.split(' · ');
+        const k = srcOf(x.rows[0].id);
+        return `<div class="grp-h acc"><b>${esc(kind)}</b>${acc ? `<span>· ${esc(acc)}</span>` : ''}</div><div class="grp">${x.rows.map((c) => {
+          const other = st.people.find((q, j) => j !== i && q.cal === c.id);
+          return `<button class="row cal${p.cal === c.id ? ' on' : ''}" data-pick="${esc(c.id)}" ${other ? 'aria-disabled="true"' : ''}>${tile(k)}<span class="txt"><b>${esc(c.name)}</b><span>${other ? 'Déjà choisi pour ' + esc(other.name) : esc(nextEv(c.id))}</span></span><i class="ck"></i></button>`;
+        }).join('')}</div>`;
+      }).join('');
+      sheetHost.innerHTML = `<div class="sh-wrap"><div class="sh-mask" data-x></div><div class="sh" role="dialog" aria-modal="true" aria-label="Calendrier de ${esc(p.name)}">
+        <div class="sh-bar"><button class="l" data-x>Annuler</button><b>Calendrier de ${esc(p.name)}</b><span></span></div>
+        <div class="sh-in">
+          <p class="help" style="margin-top:4px">Touchez le calendrier où sont les rendez-vous de ${esc(p.name)}. Le prochain rendez-vous de chacun est indiqué pour vous aider à le reconnaître.</p>
+          ${groups || '<p class="help">Aucun calendrier pour l’instant dans Home Assistant.</p>'}
+          <div class="grp-h">Autres choix</div>
+          <div class="grp">
+            <button class="row cal${p.cal === '__new' ? ' on' : ''}" data-pick="__new">${tile('ha')}<span class="txt"><b>Créer un calendrier « ${esc(p.name)} »</b><span>Rien que pour l’application, dans Home Assistant</span></span><i class="ck"></i></button>
+            <button class="row cal${!p.cal ? ' on' : ''}" data-pick="">${`<span class="src none">${sym('minus_circle_fill', '')}</span>`}<span class="txt"><b>Aucun pour l’instant</b><span>${esc(p.name)} n’aura pas de rendez-vous affichés</span></span><i class="ck"></i></button>
+          </div>
+          <div class="grp-h">Les calendriers de ${esc(p.name)} ne sont pas là ?</div>
+          <div class="grp">
+            <button class="row tall" data-acct="apple">${tile('apple')}<span class="txt"><b>Ajouter son compte Apple</b><span>Ses calendriers iCloud · environ 2 minutes</span></span>${sym('chevron_right', 'chev')}</button>
+            <button class="row tall" data-acct="google">${tile('google')}<span class="txt"><b>Ajouter son compte Google</b><span>Se fait dans Home Assistant</span></span>${sym('chevron_right', 'chev')}</button>
+          </div>
+          <p class="help">Chaque compte apparaît sous son adresse e-mail : celle que ${esc(p.name)} utilise sur son iPhone ou sur Google.</p>
+        </div></div></div>`;
+      sheetHost.querySelectorAll('[data-x]').forEach((b) => { b.onclick = close; });
+      sheetHost.querySelectorAll('[data-pick]').forEach((b) => {
+        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') return; st.people[i].cal = b.dataset.pick; save(); close(); paint(); };
+      });
+      sheetHost.querySelectorAll('[data-acct]').forEach((b) => { b.onclick = () => openAccount(b.dataset.acct); });
+    };
+    loadCalMeta();
+    draw();
+    /* la source et le compte de chaque calendrier arrivent un instant après : on redessine */
+    setTimeout(() => { if (sheetHost.querySelector('[data-pick]')) draw(); }, 700);
+  }
+
   function openAccount(kind) {
     const close = () => { sheetHost.innerHTML = ''; };
     if (kind === 'google') {
@@ -544,6 +607,7 @@ const TOURS = {
     ['sunrise_fill', '#FF9500', 'Routines du matin et du soir', 'Les mêmes gestes chaque jour, dans la colonne de chacun.'],
     ['checkmark_circle_fill', '#34C759', 'Cochez quand c’est fait', 'Touchez une tâche pour la cocher. Elle passe en bas de la colonne.'],
     ['star_fill', '#FFCC00', 'Des étoiles à la clé', 'Chaque tâche cochée rapporte des étoiles à son auteur.'],
+    ['house_fill', '#00A99D', 'Les tâches libres', 'Une colonne pour les tâches sans personne désignée : le premier qui en fait une gagne ses étoiles.'],
   ]],
   repas: ['Repas', 'La semaine, midi et soir', [
     ['fork_knife', '#5856D6', 'Prévoir les repas', 'Touchez une case pour choisir un plat, ou en écrire un nouveau.'],

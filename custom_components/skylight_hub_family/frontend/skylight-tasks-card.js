@@ -386,7 +386,7 @@ const CARD_VERSION = 'v127';
  * ressource `famille-core` (voir ETAT-CHANTIER.md). En production la ressource
  * est déjà chargée : cet import retrouve le MÊME module, évalué une seule fois.
  * Hors Home Assistant, le banc d'essai pose `window.FAMILLE_CORE_URL`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.17';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.18';
 
 let CORE = null;
 let esc; let mix; let alpha; let localDay; let pastelOf; let tokens;
@@ -1325,7 +1325,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
   _grabProfile() {
     return {
       id: '__grab',
-      name: this._cfg.grab_name || 'À faire',
+      name: this._cfg.grab_name || 'Tâches libres',
       color: '#CFC3E8',
       accent: '#6B5CA5',
       glyph: '\uD83C\uDFE0',
@@ -2148,7 +2148,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     const barsHtml = `<div class="bar" style="flex:1 1 100%"><span class="txt">${SVG.tick}<span class="n">0/${items.length}</span></span></div>`;
     const body = items.length
       ? `<div class="chores">${items.map((it) => this._chore(it, p, true)).join('')}</div>`
-      : CORE.emptyHtml('\uD83C\uDFE1', 'Rien à prendre<br>pour le moment.');
+      : CORE.emptyHtml('\uD83C\uDFE1', 'Aucune tâche libre<br>pour le moment.');
     return `<section class="col grab" data-prof="__grab" style="${style}">
       <div class="head">
         <div class="ava glyph">${SVG.homeGroup}</div>
@@ -2157,7 +2157,7 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
           <div class="bars">${barsHtml}</div>
         </div>
       </div>
-      <div class="scroll" data-scroll="__grab"><div class="sect">Ouvert à tous</div>${body}</div>
+      <div class="scroll" data-scroll="__grab"><div class="sect">Le premier qui la fait gagne les étoiles</div>${body}</div>
     </section>`;
   }
 
