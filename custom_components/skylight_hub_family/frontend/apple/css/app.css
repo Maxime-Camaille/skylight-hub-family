@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.24 =====
+/* ===== 0.6.25 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3169,3 +3169,18 @@ html.side-c .sbt{display:grid}
    expliquer qu'on peut agrandir le menu ») : le bouton devient une double flèche « Agrandir », légendée comme les autres entrées. */
 html.side-c .sbt{width:auto;height:auto;min-width:56px;padding:8px 6px;gap:3px;border-radius:14px;grid-auto-flow:row;justify-items:center}
 html.side-c .sbt small{font-size:0.6875rem;font-weight:600;line-height:1;letter-spacing:-.005em}
+/* Repas : chaque jour et chaque créneau se distinguent d'un coup d'œil (14 déc. 2026, l'utilisateur : « En un coup
+   d'œil, on doit pouvoir distinguer la différence entre chaque jour et la différence entre chaque repas »).
+   - 7 couleurs de jour sans voisines proches (bleu, orange, vert, rose, jaune, violet, bleu-vert) : fini vendredi et
+     samedi tous deux violets.
+   - Les créneaux suivent un dégradé régulier, du plus clair (le premier de la journée) au plus soutenu (le dernier),
+     au lieu de deux niveaux seulement : avant, goûter et soir avaient exactement la même teinte. --f va de 0 à 1.
+   - L'icône du créneau (soleil, tasse, lune…) s'affiche dans sa couleur de jour devant son nom. */
+.mgrid .mt{background:radial-gradient(130% 60% at 50% 30%,rgba(255,255,255,.5),rgba(255,255,255,0) 72%),color-mix(in srgb,var(--g) calc(8% + var(--f,0) * 22%),rgba(255,255,255,.5))}
+.mgrid .mt-h{color:color-mix(in srgb,var(--d) 30%,var(--ink2))}
+.mgrid .mt-h .mt-si{margin-left:0;opacity:1;background:var(--d)}
+@media(prefers-color-scheme:dark){
+ .mgrid .mt{background:radial-gradient(130% 60% at 50% 30%,rgba(255,255,255,.06),rgba(255,255,255,0) 72%),color-mix(in srgb,var(--g) calc(15% + var(--f,0) * 23%),rgba(255,255,255,.04))}
+ .mgrid .mt-h{color:color-mix(in srgb,var(--d) 35%,var(--ink2))}
+}
+@media(prefers-contrast:more){.mgrid .mt-h{color:var(--ink)}}
