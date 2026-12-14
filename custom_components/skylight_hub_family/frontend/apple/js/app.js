@@ -697,3 +697,24 @@ function mwGo(v){if(!v||v===U.mw)return;const pane=document.getElementById('pane
 
 /* Accès pour le pont Home Assistant (ha.js) : `S` et `toast` ne sont pas des propriétés de window. */
 window.__app={get S(){return S},draw:()=>draw(),toast:m=>toast(m)};
+
+/* Widget du calendrier (tablette) : l'arc des jours se manie comme une roue. On le fait glisser
+   vers la droite ou la gauche : la semaine tourne sous le doigt, jour par jour, et en lâchant
+   elle se cale sur le jour le plus proche, que le calendrier affiche. Un simple toucher sur un
+   jour marche toujours. */
+(function(){let g=null;
+ const place=(w,r)=>w.querySelectorAll('.wa-d').forEach((e,i)=>{const k=i-3+r,p=waPos(k);e.style.transition='none';Object.assign(e.style,{left:p.left,top:p.top,height:p.height});e.style.opacity=Math.abs(k)>3.2?0:Math.abs(k)>2.5?String(Math.max(0,.4*(3.2-Math.abs(k))/.7)):''});
+ document.addEventListener('pointerdown',e=>{const w=e.target.closest&&e.target.closest('.kw .wa');if(!w||e.button>0)return;const R=w.getBoundingClientRect();g={id:e.pointerId,x0:e.clientX,y0:e.clientY,step:R.width*WA.st/WA.w,w,moved:false,base:U.date,sh:0,r:0}},true);
+ document.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
+  if(!g.moved){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;g.moved=true;g.x0=e.clientX-(dx>0?8:-8);/* le doigt reste accroché à l'arc, même quand les jours sous lui sont réécrits */try{g.w.setPointerCapture(e.pointerId)}catch(x){}}
+  e.preventDefault();const f=(e.clientX-g.x0)/g.step,sh=-Math.round(f);
+  if(sh!==g.sh){g.sh=sh;/* on réécrit les jours en place (sans remplacer les éléments, sinon le doigt « perd » l'arc) */
+   const n=document.createElement('div');n.innerHTML=wkArc(ad(g.base,sh),true);const nd=n.querySelectorAll('.wa-d');g.w.querySelectorAll('.wa-d').forEach((e,i)=>{const m=nd[i];if(!m)return;e.className=m.className;e.innerHTML=m.innerHTML;for(const at of ['data-d','aria-label'])e.setAttribute(at,m.getAttribute(at)||'');if(m.hasAttribute('aria-current'))e.setAttribute('aria-current','date');else e.removeAttribute('aria-current')})
+   if(navigator.vibrate)try{navigator.vibrate(4)}catch(x){}}
+  g.r=f+sh;place(g.w,g.r);/* la date en grand suit la roue */const kw=g.w.closest('.kw'),dm=kw&&kw.querySelector('.kw-dm');if(dm){const nd=new Date(ad(g.base,g.sh));dm.textContent=nd.getDate()+' '+MO[nd.getMonth()]}},{passive:false});
+ const end=e=>{if(!g||e.pointerId!==g.id)return;const G=g;g=null;if(!G.moved)return;
+  /* le clic qui suit le glissement ne doit pas choisir le jour sous le doigt */
+  const stop=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',stop,true);setTimeout(()=>document.removeEventListener('click',stop,true),60);
+  const d=ad(G.base,G.sh);if(U.pop==='mini')close();U.date=d;U.st=undefined;if(U.view==='month')U.view='day';draw(0);
+  if(Math.abs(G.r)>.01)waSlide(G.r)};
+ document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true)})();
