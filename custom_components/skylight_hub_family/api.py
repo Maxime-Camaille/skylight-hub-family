@@ -21,6 +21,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -81,9 +82,28 @@ def _data(hass: HomeAssistant) -> dict[str, Any]:
     return hass.data[DATA]["data"]
 
 
+SIGNAL_CHANGED = f"{DOMAIN}_changed"
+
+
 async def _save(hass: HomeAssistant) -> None:
     holder = hass.data[DATA]
     await holder["store"].async_save(holder["data"])
+    # Prévient tout de suite les écrans ouverts (les deux thèmes, tous les appareils).
+    holder["rev"] = holder.get("rev", 0) + 1
+    async_dispatcher_send(hass, SIGNAL_CHANGED, holder["rev"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@callback
+def ws_subscribe(hass: HomeAssistant, connection, msg) -> None:
+    """Abonnement : un message à chaque enregistrement des données de l'application."""
+
+    @callback
+    def forward(rev: int) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {"rev": rev}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_CHANGED, forward)
+    connection.send_result(msg["id"])
 
 
 def _slug(text: str) -> str:
@@ -583,7 +603,7 @@ async def ws_cal_test(hass, connection, msg):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_fresh_start):
+    for cmd in (ws_config, ws_onboard, ws_settings, ws_list, ws_todo, ws_stars, ws_text, ws_listcreate, ws_reset, ws_cal_event, ws_cal_test, ws_wipe, ws_calendars, ws_cal_alert, ws_tour, ws_fresh_start, ws_subscribe):
         websocket_api.async_register_command(hass, cmd)
     for cmd in plan_mod.COMMANDS:
         websocket_api.async_register_command(hass, cmd)

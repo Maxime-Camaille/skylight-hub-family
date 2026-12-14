@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.20 =====
+/* ===== 0.6.21 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3153,3 +3153,15 @@ html.side-c .sbt{display:grid}
 @media(prefers-reduced-motion:reduce){.tk-zero .tk-ze,.rwl-e .tk-ze{animation:none}}
 .tk-bd:has(>.tk-zero:only-child){display:flex;flex-direction:column;justify-content:center;padding-bottom:12%}
 .tk-zero .tk-ze{font-size:4.25rem;margin-bottom:10px}
+/* Avatar de colonne (Tâches, Récompenses) : un bouton qui ouvre « Modifier le profil », comme le style Skylight (14 déc. 2026) */
+.tk-avb{flex:none;padding:0;margin:0;border:0;background:none;border-radius:50%;cursor:pointer;transition:transform .2s cubic-bezier(.3,.7,.4,1)}
+.tk-avb:active{transform:scale(.92)}
+.tk-avb:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.rwl-hb{flex:1}
+/* Fiche profil : place dans les colonnes, ‹ Gauche   2 sur 4   Droite › */
+.prf-pos{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 6px}
+.prf-pos button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:999px;font:inherit;font-size:0.9375rem;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);cursor:pointer}
+.prf-pos button:disabled{color:color-mix(in srgb,var(--ink) 30%,transparent);background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:default}
+.prf-pos button:not(:disabled):active{opacity:.6}
+.prf-pos b{font-size:1.0625rem;font-weight:600;font-variant-numeric:tabular-nums}
+.prf-pos b small{font-weight:400;font-size:0.9375rem;color:color-mix(in srgb,var(--ink) 55%,transparent)}

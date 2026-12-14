@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.20';
+import { SF_ICON } from './skylight-icons.js?v=0.6.21';
 
 /* =========================================================================
  * 1. JETONS
@@ -1571,3 +1571,136 @@ if (typeof window !== 'undefined') {
 }
 
 export default API;
+
+/* ---------- Modifier une personne (14 déc. 2026) ----------
+   L'utilisateur : « si ça devient un réflexe sur la vue tâche, il faut que ça devienne un réflexe partout ».
+   Une seule fiche, ouverte en touchant l'avatar d'une colonne, dans Tâches comme dans Récompenses :
+   image, prénom, couleur et place de la colonne (‹ Gauche · 2 sur 4 · Droite ›). Elle écrit dans todo.profils,
+   les mêmes champs que le style Apple (`p`, `c`, `a`, `ord`) : un changement se voit aussitôt partout.
+   o = { root, hass, entity, profiles:[{id,name,color,accent,photo,glyph}], id, open(title, body, foot), close(), onSaved() } */
+const PF_PALETTE = ['#2E9E63', '#A8D46A', '#4FC3D0', '#0F5F6E', '#4677A8', '#8E5BD9', '#D9548C',
+  '#C2185B', '#C22F2F', '#E0622A', '#7A4B2A', '#A9762F', '#F5A623', '#2B3038'];
+const PF_EMOJI = ['🦊', '🐰', '🐼', '🦄', '🐶', '🐱', '🐸', '🐨', '🦁', '🐵', '🐯', '🐷', '🐻', '🐧', '🐙', '🦋', '🐢', '🐳'];
+export const PROFILE_EDITOR_CSS = `
+.pfe-l{font-size:13px;font-weight:600;color:#6B7180;margin:14px 2px 6px}
+.pfe-l:first-child{margin-top:2px}
+.pfe-name{width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;border:1px solid rgba(31,35,40,.12);border-radius:14px;background:#F6F7F9;font:inherit;font-size:17px;color:#1F2328;outline:none}
+.pfe-name:focus{border-color:var(--accent);background:#fff}
+.pfe-row{display:flex;overflow-x:auto;scrollbar-width:none;padding:4px 0;align-items:flex-start}
+.pfe-row::-webkit-scrollbar{height:0}
+.pfe-c{flex:0 0 calc(100% / 5.6);aspect-ratio:1;align-self:flex-start;border:0;padding:7px;background:none;cursor:pointer;display:block}
+.pfe-c.pfe-cc{flex:0 0 calc(100% / 7.4)}
+.pfe-d{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--tile);box-shadow:0 3px 10px var(--halo);font-size:21px;color:var(--accent)}
+.pfe-d img{width:100%;height:100%;object-fit:cover;display:block}
+.pfe-c[data-on="1"] .pfe-d{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--accent)}
+.pfe-c.pfe-cc[data-on="1"] .pfe-d{box-shadow:0 0 0 3px #fff,0 0 0 5px #1F2328}
+.pfe-pos{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0}
+.pfe-pos button{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#EEF1F5;color:#1F2328;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pfe-pos button:disabled{opacity:.35;cursor:default}
+.pfe-pos b{font-size:17px;font-variant-numeric:tabular-nums}
+.pfe-pos b small{font-size:14px;font-weight:400;color:#6B7180}
+.pfe-h{font-size:13px;color:#6B7180;margin:4px 2px 0;line-height:1.35}
+`;
+export function profileEditor(o) {
+  const root = o.root;
+  if (!root || !o.hass) return;
+  if (!root.getElementById('pfe-css')) {
+    const st = document.createElement('style');
+    st.id = 'pfe-css';
+    st.textContent = PROFILE_EDITOR_CSS;
+    root.appendChild(st);
+  }
+  const list = o.profiles || [];
+  const p = list.find((x) => x.id === o.id);
+  if (!p) return;
+  const face0 = p.photo ? p.photo : (p.glyph ? ':' + p.glyph : '');
+  const pd = {
+    name: p.name || '', color: p.color || '#BBD5EF', accent: p.accent || p.color || '#4677A8',
+    face: face0, pos: list.indexOf(p),
+  };
+  const draw = () => {
+    const tk = profileTones({ color: pd.color, accent: pd.accent });
+    const th = `--tile:${tk.tile};--accent:${pd.accent};--halo:${alpha(pd.accent, 0.3)}`;
+    let photos = [];
+    list.forEach((x) => { if (x.photo && photos.indexOf(x.photo) === -1) photos.push(x.photo); });
+    let emojis = PF_EMOJI.slice();
+    [pd.face, face0].forEach((v) => {
+      if (!v) return;
+      if (v.charAt(0) === ':') { if (emojis.indexOf(v.slice(1)) === -1) emojis = [v.slice(1)].concat(emojis); }
+      else if (photos.indexOf(v) === -1) photos = [v].concat(photos);
+    });
+    const pal = PF_PALETTE.slice();
+    if (pd.accent && pal.every((c) => c.toLowerCase() !== String(pd.accent).toLowerCase())) pal.unshift(pd.accent);
+    const faces = photos.map((s) => `<button class="pfe-c" data-face="${esc(s)}" data-on="${pd.face === s ? 1 : 0}" aria-label="Photo"><span class="pfe-d" style="${th}"><img src="${esc(s)}" alt=""></span></button>`)
+      .concat(emojis.map((e) => `<button class="pfe-c" data-face=":${esc(e)}" data-on="${pd.face === ':' + e ? 1 : 0}" aria-label="Avatar ${esc(e)}"><span class="pfe-d" style="${th}">${esc(e)}</span></button>`)).join('');
+    const cols = pal.map((c) => `<button class="pfe-c pfe-cc" data-color="${c}" data-on="${String(pd.accent).toLowerCase() === c.toLowerCase() ? 1 : 0}" aria-label="Couleur"><span class="pfe-d" style="background:${c}"></span></button>`).join('');
+    const n = list.length;
+    const body = `<div style="${th}">
+      <div class="pfe-l">Prénom</div><input class="pfe-name" id="pfe-n" maxlength="24" autocomplete="off" value="${esc(pd.name)}">
+      <div class="pfe-l">Image</div><div class="pfe-row" id="pfe-f">${faces}</div>
+      <div class="pfe-l">Couleur</div><div class="pfe-row" id="pfe-k">${cols}</div>
+      ${n > 1 ? `<div class="pfe-l">Place de la colonne</div><div class="pfe-pos"><button data-mv="-1" ${pd.pos <= 0 ? 'disabled' : ''} aria-label="Vers la gauche">‹ Gauche</button><b aria-live="polite">${pd.pos + 1}<small> sur ${n}</small></b><button data-mv="1" ${pd.pos >= n - 1 ? 'disabled' : ''} aria-label="Vers la droite">Droite ›</button></div><p class="pfe-h">L’ordre des colonnes dans Tâches et Récompenses, de gauche à droite.</p>` : ''}
+    </div>`;
+    const keep = [root.getElementById('pfe-f'), root.getElementById('pfe-k')].map((r) => (r ? r.scrollLeft : 0));
+    o.open('Modifier ' + (p.name || ''), body, buttonHtml('Enregistrer', { cls: 'go', attrs: 'data-on="1" id="pfe-save"' }));
+    const f = root.getElementById('pfe-f'), k = root.getElementById('pfe-k');
+    if (f) f.scrollLeft = keep[0];
+    if (k) k.scrollLeft = keep[1];
+    root.querySelectorAll('#pfe-f img').forEach((im) => im.addEventListener('error', () => { const c = im.closest('.pfe-c'); if (c) c.remove(); }));
+    const inp = root.getElementById('pfe-n');
+    const save = root.getElementById('pfe-save');
+    inp.addEventListener('input', () => { pd.name = inp.value; save.disabled = !inp.value.trim(); });
+    root.querySelectorAll('#pfe-f [data-face]').forEach((b) => b.addEventListener('click', () => { pd.face = b.dataset.face; draw(); }));
+    root.querySelectorAll('#pfe-k [data-color]').forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.color;
+      if (String(pd.accent).toLowerCase() !== v.toLowerCase()) { pd.accent = v; pd.color = pastelOf(v); }
+      draw();
+    }));
+    root.querySelectorAll('.pfe-pos [data-mv]').forEach((b) => b.addEventListener('click', () => {
+      pd.pos = Math.max(0, Math.min(n - 1, pd.pos + Number(b.dataset.mv))); draw();
+    }));
+    save.addEventListener('click', () => commit());
+  };
+  const commit = async () => {
+    const name = String(pd.name || '').trim();
+    if (!name) return;
+    const h = o.hass, ent = o.entity || 'todo.profils';
+    try {
+      const r = await h.callWS({ type: 'todo/item/list', entity_id: ent });
+      const items = (r && r.items) || [];
+      const md = (it) => { try { return JSON.parse(it.description || '{}') || {}; } catch (e) { return {}; } };
+      const byId = (id) => items.find((x) => md(x).i === id);
+      const it = byId(p.id);
+      if (it) {
+        const m = md(it);
+        m.c = pd.color; m.a = pd.accent; m.p = pd.face || '';
+        delete m.pc; /* la couleur choisie ici prime : le style Apple en déduira sa teinte la plus proche */
+        await h.callService('todo', 'update_item', { item: it.uid, rename: name, description: JSON.stringify(m) }, { entity_id: ent });
+        it.description = JSON.stringify(m);
+      }
+      const from = list.indexOf(p);
+      if (pd.pos !== from) {
+        const order = list.map((x) => x.id);
+        order.splice(from, 1);
+        order.splice(pd.pos, 0, p.id);
+        /* la colonne « À faire » garde sa place : on numérote les personnes autour d'elle */
+        const g = o.hass.states['input_number.ordre_colonne_a_faire'];
+        const gpos = g ? Number(g.state) : 0;
+        let n = 0;
+        for (const id of order) {
+          n += 1;
+          if (n === gpos) n += 1;
+          const x = byId(id);
+          if (!x) continue;
+          const m = md(x);
+          if (Number(m.ord) === n) continue;
+          m.ord = n;
+          await h.callService('todo', 'update_item', { item: x.uid, description: JSON.stringify(m) }, { entity_id: ent });
+        }
+      }
+      o.close();
+      if (o.onSaved) o.onSaved();
+    } catch (e) { /* on garde la fiche ouverte */ }
+  };
+  draw();
+}

@@ -62,7 +62,7 @@ VIEWS.more=moreV;
 let PF=null;
 /* ouverture façon iPadOS 26 : la feuille sort de ce qu'on a touché (ligne de la liste, bouton Modifier) et y rentre à la fermeture ;
    avant, c'était le fondu générique des feuilles (l'utilisateur : « c'est quoi cette vieille animation ? ») */
-function pfOpen(k,src){const p=S.prof[k];PF={k,n:p.n,col:p.col,img:p.img,cals:window.HAPROF?HAPROF.cals(k):null};drawPF(1);const sh=ov.querySelector('.sh.pf');
+function pfOpen(k,src){const p=S.prof[k];PF={k,n:p.n,col:p.col,img:p.img,cals:window.HAPROF?HAPROF.cals(k):null,pos:ALL.indexOf(k)};drawPF(1);const sh=ov.querySelector('.sh.pf');
  /* sur tablette ET sur téléphone : la feuille sort de ce qu'on a touché (on mesure sa place finale sans animation) */
  if(src&&sh){sh.style.animation='none';const r=src.getBoundingClientRect(),q=sh.getBoundingClientRect();sh.style.animation='';
   sh.style.setProperty('--zb',getComputedStyle(sh).transform==='none'?'translate(0,0)':(innerWidth>820?'translate(-50%,-50%)':'translateX(-50%)'));
@@ -74,10 +74,21 @@ function drawPF(first){const F=PF,ok=F.n.trim().length>0,taken=Object.fromEntrie
 <div class="prf-hero" style="--pc:${pal[2]};--pt:${pal[0]}"><span class="prf-big">${F.img?faceIn(F.img):`<b class="avi" aria-hidden="true">${esc((F.n.trim()||'?').charAt(0).toUpperCase())}</b>`}</span><b>${esc(F.n.trim()||'Sans nom')}</b></div>
 <div class="tf-lab">Photo</div><section class="tf-g"><div class="prf-pics" role="radiogroup" aria-label="Photo">${pics.map((s,i)=>`<button role="radio" aria-checked="${F.img===s}" data-a="pfimg" data-v="${i}" aria-label="${s[0]===':'?'Avatar '+s.slice(1):'Photo de l’appareil'}">${faceIn(s)}</button>`).join('')}<label class="prf-up" aria-label="Choisir une photo">${ic('i-cam',20)}<input type="file" accept="image/*" data-pf="up" hidden></label></div><p class="tf-sub">Un avatar, ou une photo de l’appareil (recadrée en rond).</p></section>
 <div class="tf-lab">Nom</div><section class="tf-g"><input data-pf="n" value="${esc(F.n)}" aria-label="Nom" maxlength="24" autocomplete="off" placeholder="Prénom"></section>
+<div class="tf-lab">Place dans les colonnes</div><section class="tf-g"><div class="prf-pos"><button data-a="pfmv" data-v="-1" ${F.pos<=0?'disabled':''} aria-label="Vers la gauche">${ic('i-l',15)}<span>Gauche</span></button><b aria-live="polite">${F.pos+1}<small> sur ${ALL.length}</small></b><button data-a="pfmv" data-v="1" ${F.pos>=ALL.length-1?'disabled':''} aria-label="Vers la droite"><span>Droite</span>${ic('i-r',15)}</button></div><p class="tf-sub">L’ordre des colonnes dans Tâches et Récompenses, de gauche à droite.</p></section>
 <div class="tf-lab">Couleur</div><section class="tf-g"><div class="prf-cols" role="radiogroup" aria-label="Couleur">${Object.entries(PAL).map(([id,[nm,l,d]])=>{const c=(profDark()?d:l)[2],who=taken[id];return `<button role="radio" aria-checked="${F.col===id}" data-a="pfcol" data-v="${id}" style="--q:${c}" ${who?'disabled':''} aria-label="${nm}${who?', déjà pris par '+esc(PN[who]):''}"><i>${who?avs([who]):F.col===id?ic('i-ok',14):''}</i><small>${nm}</small></button>`}).join('')}</div><p class="tf-sub">Une couleur déjà prise affiche le Memoji de la personne qui l’a.${famCol(F)!=='vert'?` Le vert sera alors pris : les journées passées en famille seront en ${PAL[famCol(F)][0].toLowerCase()}.`:''}</p></section>${F.cals?`<div class="tf-lab">Calendrier</div>${(()=>{const G=HAPROF.groups(F.k);return G.length?G.map(g=>`<div class="tf-lab pf-acc">${HAPROF.head(g.s)}</div><section class="tf-g pf-cals">${g.rows.map(c=>{const on=F.cals.includes(c.id);return `<button class="tf-row" role="checkbox" aria-checked="${on}" data-a="pfcal" data-v="${esc(c.id)}">${HAPROF.tile(g.s)}<span class="tf-rl">${esc(c.n)}<small>${esc(HAPROF.sub(c.own))}</small></span>${on?`<span class="pf-ck">${ic('i-ok',15)}</span>`:''}</button>`}).join('')}</section>`).join(''):`<section class="tf-g pf-cals"><p class="tf-sub" style="margin:12px 0">Aucun calendrier dans Home Assistant.</p></section>`})()}<p class="tf-sub">Ses rendez-vous s’affichent dans l’app, à sa couleur. Pour relier un compte Apple ou Google : Paramètres de Home Assistant › Appareils et services › Ajouter une intégration (CalDAV pour Apple, Google Agenda).</p>`:''}</div>`;
  const cur=ov.querySelector('.sh.pf');if(first||!cur)ovSet(`<div class="scrim d" data-a="x"></div><div class="sh tf pf" role="dialog" aria-modal="true" aria-labelledby="pfh">${inner}</div>`);else{const y=cur.querySelector('.tf-b').scrollTop;cur.innerHTML=inner;cur.querySelector('.tf-b').scrollTop=y}}
-function pfSave(){const F=PF;if(!F||!F.n.trim())return;const b=snap(),p=S.prof[F.k],old=p.n;p.n=F.n.trim();p.col=F.col;p.img=F.img;
- if(F.cals&&window.HAPROF){const was=HAPROF.cals(F.k)||[];if(was.join('|')!==F.cals.join('|'))HAPROF.save(F.k,F.cals.slice())}save();close();PF=null;draw();toast(old===p.n?`Profil de ${p.n} modifié`:`${old} s’appelle maintenant ${p.n}`,restore(b))}
+function pfSave(){const F=PF;if(!F||!F.n.trim())return;const b=snap(),p=S.prof[F.k],old=p.n,moved=F.pos!==ALL.indexOf(F.k);p.n=F.n.trim();p.col=F.col;p.img=F.img;if(moved)pfMove(F.k,F.pos);
+ if(F.cals&&window.HAPROF){const was=HAPROF.cals(F.k)||[];if(was.join('|')!==F.cals.join('|'))HAPROF.save(F.k,F.cals.slice())}save();close();PF=null;draw();toast(old!==p.n?`${old} s’appelle maintenant ${p.n}`:moved?`Colonne de ${p.n} déplacée`:`Profil de ${p.n} modifié`,restore(b))}
+/* Ordre des colonnes (14 déc. 2026, « décaler une personne à gauche ou à droite », dans les deux styles) : on réordonne P et ALL
+   sur place (tout le reste de l'app les lit), l'enregistrement écrit le même champ `ord` que le style Skylight. */
+function pfMove(k,to){const i=ALL.indexOf(k);if(i<0||to===i)return;const e=P.splice(P.findIndex(x=>x[0]===k),1)[0];P.splice(to,0,e);ALL.splice(0,ALL.length,...P.map(x=>x[0]))}
+/* Les personnes changées ailleurs (style Skylight, autre appareil) : nom, photo, couleur et ordre, sans recharger.
+   Renvoie 'reset' si une personne a été ajoutée ou retirée (alors on recharge l'app). */
+window.peopleSync=function(b){const np=b.P;if(np.length!==P.length||np.some(([k])=>!(k in PN)))return 'reset';
+ let ch=0;np.forEach(([k,n])=>{const q=S.prof[k]=S.prof[k]||{},r=b.prof[k]||{};const col=r.col||(window.HA&&HA.palOf?HA.palOf(r):q.col);
+  if(q.n!==r.n||(q.img||'')!==(r.img||'')||(col&&q.col!==col)){q.n=r.n;q.img=r.img||'';if(col)q.col=col;PN0[k]=r.n;ch=1}});
+ if(np.map(x=>x[0]).join()!==ALL.join()){P.splice(0,P.length,...np.map(([k])=>[k,S.prof[k].n]));ALL.splice(0,ALL.length,...np.map(x=>x[0]));ch=1}
+ if(ch)applyProf();return ch?'changed':'same'};
 /* photo de l'appareil : recadrée en carré, réduite à 256 px (tient dans le stockage local) */
 function pfPhoto(file){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);if(PF){PF.img=c.toDataURL('image/jpeg',.85);drawPF()}};im.src=r.result};r.readAsDataURL(file)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
@@ -85,6 +96,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  if(!PF||!ov.querySelector('.sh.pf'))return;
  if(a==='pfok')return pfSave();
  if(a==='pfcol'&&!t.disabled){PF.col=v;drawPF()}
+ if(a==='pfmv'&&!t.disabled){PF.pos=Math.max(0,Math.min(ALL.length-1,PF.pos+(+v)));drawPF()}
  if(a==='pfcal'&&PF.cals){const i=PF.cals.indexOf(v);if(i>=0)PF.cals.splice(i,1);else PF.cals.push(v);drawPF()}
  if(a==='pfimg'){const pics=pfPics(PF.img);PF.img=pics[+v];drawPF()}
  if(a==='x')PF=null});

@@ -116,10 +116,17 @@
     const profItems = lists[HA.lists.profiles] || [];
     const P = [], IMG = {}, prof = {}, stars = {};
     HA.keyOf = {}; HA.idOf = {}; HA.profUid = {}; HA.routineOf = {};
-    (cfg.profiles || []).forEach((p, i) => {
-      const k = KEYS[i] || ('q' + i);
+    /* La lettre d'une personne ne dépend PAS de l'ordre des colonnes (sinon déplacer une colonne changerait
+       toutes les lettres) : elle suit l'ordre de création des profils. L'ordre d'affichage, lui, suit `ord`. */
+    const profs = cfg.profiles || [];
+    const itemOf = (p) => profItems.find((x) => (meta(x).i || '') === p.id) || profItems.find((x) => x.summary === p.name);
+    const keyFor = {};
+    profs.map((p, i) => { const j = profItems.indexOf(itemOf(p)); return { id: p.id, at: j < 0 ? 1e6 + i : j }; })
+      .sort((x, y) => x.at - y.at).forEach((x, n) => { keyFor[x.id] = KEYS[n] || ('q' + n); });
+    profs.forEach((p, i) => {
+      const k = keyFor[p.id] || KEYS[i] || ('q' + i);
       HA.keyOf[p.id] = k; HA.idOf[k] = p.id; HA.routineOf[k] = p.routine;
-      const it = profItems.find((x) => (meta(x).i || '') === p.id) || profItems.find((x) => x.summary === p.name);
+      const it = itemOf(p);
       if (it) HA.profUid[k] = it.uid;
       const m = it ? meta(it) : { c: p.color, a: p.accent };
       P.push([k, p.name]);
@@ -204,7 +211,8 @@
   }
 
   function snapshot(S) {
-    return clone({ tasks: S.tasks, rts: S.rts, rt: S.rt, stars: S.stars, rewards: S.rewards, prof: S.prof, plan: S.plan, mc: S.mc, dishes: S.dishes });
+    const A = window.__app;
+    return clone({ tasks: S.tasks, rts: S.rts, rt: S.rt, stars: S.stars, rewards: S.rewards, prof: S.prof, plan: S.plan, mc: S.mc, dishes: S.dishes, order: A && A.order ? A.order() : null });
   }
 
   /* ------------------------------------------------------------ écriture */
@@ -254,6 +262,19 @@
       /* comme l’onboarding : la même teinte vive pour c et a (Skylight en tire le pastel de la colonne) */
       if (v) { extra.a = v[1][2]; extra.c = v[1][2]; }
       await todo(HA.lists.profiles, 'update', { item_uid: uid, rename: a.n, description: descFor(HA.lists.profiles, uid, extra) });
+      HA.profilesChanged = true;
+    }
+  }
+
+  /* Ordre des colonnes : le même champ `ord` que le style Skylight (1, 2, 3… de gauche à droite). */
+  async function syncOrder(O) {
+    const A = window.__app, now = A && A.order ? A.order() : null;
+    if (!now || !O.order || now.join() === O.order.join()) return;
+    for (let i = 0; i < now.length; i++) {
+      const uid = HA.profUid[now[i]];
+      if (!uid) continue;
+      if (Number(meta((HA.items[HA.lists.profiles] || {})[uid]).ord) === i + 1) continue;
+      await todo(HA.lists.profiles, 'update', { item_uid: uid, description: descFor(HA.lists.profiles, uid, { ord: i + 1 }) });
       HA.profilesChanged = true;
     }
   }
@@ -439,6 +460,7 @@
     try {
       HA.serverStars = ((await ws({ type: 'config' })).stars) || {};
       await syncProfiles(S, O);
+      await syncOrder(O);
       await syncTasks(S, O);
       await syncRoutines(S, O);
       await syncRewards(S, O);
@@ -483,6 +505,8 @@
     try {
       const b = build(await readAll());
       const S = APP().S;
+      /* les personnes aussi (photo, nom, couleur, ordre changés dans l'autre style ou sur un autre appareil) */
+      if (typeof window.peopleSync === 'function' && window.peopleSync(b) === 'reset') { location.reload(); return; }
       Object.assign(S, { tasks: b.tasks, rts: b.rts, rt: b.rt, stars: b.stars, rewards: b.rewards, rwlog: b.rwlog, slog: b.slog, plan: b.plan, dishes: b.dishes });
       if (b.mc.length) S.mc = b.mc;
       HA.snap = snapshot(S);
@@ -782,6 +806,15 @@
       if (APP()) APP().draw();
       maybeTour();
       setInterval(HA.reload, 30000);
+      /* le serveur prévient à chaque enregistrement (autre appareil, thème Skylight) : on relit tout de suite */
+      try {
+        const conn = host._hass && host._hass.connection;
+        if (conn) {
+          let t = 0;
+          const off = conn.subscribeMessage(() => { clearTimeout(t); t = setTimeout(() => HA.reload(), 300); }, { type: `${D}/subscribe` });
+          window.addEventListener('pagehide', () => { Promise.resolve(off).then((f) => { if (typeof f === 'function') f(); }).catch(() => {}); });
+        }
+      } catch (e) { /* l'interrogation toutes les 30 s reste le filet */ }
       document.addEventListener('visibilitychange', () => { if (!document.hidden) HA.reload(); });
     });
   }).catch((e) => {

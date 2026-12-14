@@ -88,7 +88,7 @@ const EMOJI_PICKER = [
 /* ---------- tronc commun ----------
  * En-tête, jetons et calculs dans famille-core.js. `CORE_URL` porte la version :
  * l'incrémenter en même temps que la ressource `famille-core`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.20';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.21';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; });
@@ -108,7 +108,7 @@ const STYLE = `
 .clear.arm{background:var(--f-danger,#FF3B30);color:#fff}
 .clear[hidden]{display:none}
 .wk{display:inline-flex;background:var(--f-chip,#F4F5F7);border-radius:999px;padding:2px;gap:2px;flex:0 0 auto}
-.wkb{border:0;background:none;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;line-height:1;color:var(--f-muted,#6B7280);cursor:pointer;letter-spacing:-.01em}
+.wkb{border:0;background:none;border-radius:999px;padding:7px 13px;white-space:nowrap;font:inherit;font-size:12.5px;font-weight:600;line-height:1;color:var(--f-muted,#6B7280);cursor:pointer;letter-spacing:-.01em}
 .wkb.on{background:var(--f-surface,#fff);color:var(--f-ink,#1F2328);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .gear{border:0;border-radius:50%;background:#F4F5F7;color:#3A4050;width:34px;height:34px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 .gear:hover{background:#E9EBEF}
@@ -554,10 +554,12 @@ class SkylightMealsV2Card extends HTMLElement {
     this._lib = this._lib.concat([line]);
   }
 
-  /* Sélecteur de semaine : S1 / S2, avec l'état porté par `_week`. */
+  /* Sélecteur de semaine (14 déc. 2026, « S1, S2, ça veut rien dire… faire comme sur Apple ») :
+     « Cette semaine » / « Prochaine », et on change aussi en glissant le doigt sur le tableau. */
   _weekBar() {
+    const lab = ['Cette semaine', 'Prochaine'];
     const b = (n) => '<button class="wkb' + (this._week === n ? ' on' : '') + '" type="button" data-week="' + n +
-      '" aria-pressed="' + (this._week === n) + '" aria-label="Semaine ' + (n + 1) + '">S' + (n + 1) + '</button>';
+      '" aria-pressed="' + (this._week === n) + '">' + lab[n] + '</button>';
     return '<div class="wk" role="group" aria-label="Choix de la semaine">' + b(0) + b(1) + '</div>';
   }
 
@@ -566,12 +568,46 @@ class SkylightMealsV2Card extends HTMLElement {
        plus revenir de S2 vers S1. */
     if (n !== 0 && n !== 1) return;
     if (n === this._week) return;
+    const dir = n > this._week ? 1 : -1;
     this._week = n;
     this._config.days = this._weeks[n];
     this._editing = null;
     this._built = false;
     this._build();
     this._sync();
+    /* la nouvelle semaine arrive du côté où l'on a glissé */
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.shadowRoot.querySelectorAll('.grid, .mlist').forEach((el) => el.animate(
+        [{ transform: `translateX(${dir * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 280, easing: 'cubic-bezier(.32,.72,0,1)' }));
+    }
+  }
+
+  /* glisser à gauche = semaine suivante, à droite = celle-ci (sauf si le tableau défile encore de ce côté) */
+  _bindSwipe() {
+    if (!this._hasWeek2) return;
+    this.shadowRoot.querySelectorAll('.grid, .mlist').forEach((el) => {
+      if (el._sw) return;
+      el._sw = 1;
+      let x0 = null, y0 = 0, t0 = 0;
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || e.target.closest('input, textarea, [contenteditable]')) { x0 = null; return; }
+        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+      }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (x0 === null) return;
+        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+        x0 = null;
+        if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - t0 > 900) return;
+        const sc = el.scrollWidth > el.clientWidth + 2;
+        if (sc && dx < 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 2) return;
+        if (sc && dx > 0 && el.scrollLeft > 2) return;
+        this._swiped = Date.now();
+        this._setWeek(dx < 0 ? 1 : 0);
+      }, { passive: true });
+      /* le tap qui termine un glissement n'ouvre pas une case */
+      el.addEventListener('click', (e) => { if (this._swiped && Date.now() - this._swiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+    });
   }
 
   /* ---------- construction ---------- */
@@ -1514,6 +1550,10 @@ class SkylightMealsV2Card extends HTMLElement {
 }
 
 if (!customElements.get("skylight-meals-v2")) {
+  {
+    const b0 = SkylightMealsV2Card.prototype._build;
+    SkylightMealsV2Card.prototype._build = function (...a) { const r = b0.apply(this, a); try { this._bindSwipe(); } catch (e) { /* ignore */ } return r; };
+  }
   customElements.define("skylight-meals-v2", SkylightMealsV2Card);
 }
 window.customCards = window.customCards || [];
