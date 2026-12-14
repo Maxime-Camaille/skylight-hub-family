@@ -3011,3 +3011,20 @@ html.side-c .sbt{display:grid}
   background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 88%,transparent) 55%,var(--bg))}
  body:has(#pane .view.tk)::after{display:none}
 }
+/* Calendriers rangés par compte, avec le logo de leur source et la personne qui les utilise
+   (14 déc. 2026, « on a juste une liste d'icônes rouges »). Tuiles de 30 px comme les autres lignes. */
+.cal-src{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#8E8E93;color:#fff;
+ box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.cal-src svg{width:19px;height:19px;display:block}
+.cal-src.s-apple{background:#fff;color:#000}
+.cal-src.s-apple svg{width:18px;height:18px;margin-top:-2px}
+.cal-src.s-google{background:#fff;color:#4285F4}
+.cal-src.s-ha{background:#18BCF2;color:#fff}
+@media(prefers-color-scheme:dark){.cal-src{box-shadow:none}}
+.pf-cals .tf-row .tf-rl small,.lst .row b small{display:block;font-size:0.8125rem;font-weight:400;color:var(--ink2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-cals .tf-row{min-height:56px}
+.tf-lab.pf-acc{margin:14px 16px 6px;font-size:0.75rem;font-weight:400;text-transform:uppercase;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-lab+.tf-lab.pf-acc{margin-top:2px}
+.plus h3.gh.cal-gh{margin:14px 16px 6px;font-size:0.75rem;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plus h2.gh+h3.gh.cal-gh{margin-top:0}
+.pf-acc .acc,.cal-gh .acc{text-transform:none;letter-spacing:0}
