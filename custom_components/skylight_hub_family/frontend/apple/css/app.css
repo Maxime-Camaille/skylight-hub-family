@@ -3019,7 +3019,8 @@ html.side-c .sbt{display:grid}
 .cal-src.s-apple{background:#fff;color:#000}
 .cal-src.s-apple svg{width:18px;height:18px;margin-top:-2px}
 .cal-src.s-google{background:#fff;color:#4285F4}
-.cal-src.s-ha{background:#18BCF2;color:#fff}
+.cal-src.s-ha{background:#fff;color:#18BCF2}
+.cal-src.s-ha svg,.cal-src.s-google svg{width:17px;height:17px}
 @media(prefers-color-scheme:dark){.cal-src{box-shadow:none}}
 .pf-cals .tf-row .tf-rl small,.lst .row b small{display:block;font-size:0.8125rem;font-weight:400;color:var(--ink2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-cals .tf-row{min-height:56px}
