@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.23';
+import { SF_ICON } from './skylight-icons.js?v=0.6.24';
 
 /* =========================================================================
  * 1. JETONS
@@ -908,7 +908,7 @@ export function closeSheet(root) {
 export const SHEET_CSS = `
 .panel{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:92vw;background:#fff;z-index:99;border-radius:var(--f-r-sheet,24px) 0 0 var(--f-r-sheet,24px);box-shadow:${TOKENS.shadow.sheet};display:none;flex-direction:column;padding:max(16px,var(--shf-sat,env(safe-area-inset-top,0px))) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .panel.on{display:flex}
-.panel.compact{top:50%;left:50%;right:auto;bottom:auto;width:400px;height:auto;max-height:calc(var(--shf-h,100vh)*0.82);transform:translate(-50%,-50%);border-radius:22px;padding-bottom:0}
+.panel.compact{top:50%;left:50%;right:auto;bottom:auto;width:400px;height:auto;max-height:var(--shf-cmh,calc(var(--shf-h,100vh)*0.82));transform:translate(-50%,-50%);border-radius:22px;padding-bottom:0}
 .panel.compact .pfoot{padding-bottom:16px}
 /* panneau ancré sous son bouton (comportement attendu pour un « Filtrer ») */
 .panel.anchor{top:auto;bottom:auto;right:auto;transform:none;width:336px;border-radius:16px;max-height:calc(var(--shf-h,100vh) - 140px);padding-bottom:0}
@@ -925,7 +925,7 @@ export const SHEET_CSS = `
 .pfoot{flex:0 0 auto;padding:10px 0 min(24px,max(10px,var(--shf-sab,env(safe-area-inset-bottom,0px))));background:#fff}
 @media (max-width:900px){
   .panel{width:100%;max-width:100%;border-radius:0}
-  .panel.compact{top:auto;bottom:0;left:0;right:0;width:100%;max-width:100%;height:auto;max-height:calc(var(--shf-h,100vh)*0.86);transform:none;border-radius:22px 22px 0 0;padding-top:16px;padding-bottom:min(24px,max(12px,var(--shf-sab,env(safe-area-inset-bottom,0px))))}
+  .panel.compact{top:auto;bottom:0;left:0;right:0;width:100%;max-width:100%;height:auto;max-height:var(--shf-cmh,calc(var(--shf-h,100vh)*0.86));transform:none;border-radius:22px 22px 0 0;padding-top:16px;padding-bottom:min(24px,max(12px,var(--shf-sab,env(safe-area-inset-bottom,0px))))}
 }
 `;
 

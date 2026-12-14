@@ -757,3 +757,6 @@ addEventListener('resize',burst);if(window.visualViewport)visualViewport.addEven
 /* Colonne vide : un emoji qui donne un peu de vie, comme dans le thème Skylight (un par personne, toujours le même).
    Tout est fait : la fête. */
 function zEm(k,win){if(win)return '🎉';const L=['🍃','🙈','🦥','🌈','🪁','☕️','🐢','🌤️'];const i=Math.max(0,P.findIndex(x=>x[0]===k));return L[i%L.length]}
+
+/* Clavier et fiches comme Apple : voir shfKeyboardManners dans panel.js (même code, installé dans ce cadre). */
+try{const pk=parent&&parent!==window&&parent.__shfKeyboardManners;if(pk)pk(window)}catch(e){}

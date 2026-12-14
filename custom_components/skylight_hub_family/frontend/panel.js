@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.23';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.23';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.24';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.24';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.23';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.24';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -27,6 +27,49 @@ const PROFILES = 'todo.profils';
 
 let CORE = null;
 let THEMES = null;
+/* Clavier et fiches, comme Apple (14 déc. 2026, l'utilisateur : « dès qu'on ouvre un menu, le clavier rétrécit toute la modale…
+   naviguer dans cette modale devient un enfer »). Sur iPad à l'horizontale, le clavier prend la moitié de l'écran : la fiche ne
+   peut pas être plus grande que ce qui reste. Apple évite donc le clavier tant qu'on n'en a pas besoin :
+   1. une fiche ne fait plus apparaître le clavier toute seule (sauf la recherche) : il vient quand on touche un champ ;
+   2. glisser dans une fiche ferme le clavier (comme dans Notes ou Réglages) : toute la place revient.
+   Sur un écran à souris ou au clavier physique, rien ne change. */
+function shfKeyboardManners(win) {
+  if (!win || win.__shfKbm) return;
+  win.__shfKbm = 1;
+  const doc = win.document;
+  const coarse = () => win.matchMedia('(pointer:coarse)').matches;
+  const TEXT = 'input:not([type]),input[type=text],input[type=search],input[type=email],input[type=number],input[type=tel],input[type=url],input[type=password],textarea';
+  const DLG = '.sh,.pop,.panel,.ask,[role=dialog],dialog,.sheet';
+  let tapEl = null;
+  doc.addEventListener('pointerdown', (e) => { tapEl = e.composedPath()[0]; }, true);
+  [win.HTMLInputElement.prototype, win.HTMLTextAreaElement.prototype].forEach((P) => {
+    const f0 = P.focus;
+    P.focus = function (...a) {
+      try {
+        if (coarse() && this.matches(TEXT)) {
+          /* seule exception : la recherche (on l'ouvre pour taper) */
+          const self = tapEl && (tapEl === this || (this.labels && [...this.labels].some((l) => l.contains(tapEl))));
+          if (this.closest(DLG) && !self && this.id !== 'sq' && !this.hasAttribute('data-kbd')) return undefined;
+        }
+      } catch (e) { /* on laisse faire */ }
+      return f0.apply(this, a);
+    };
+  });
+  let y0 = null, from = null;
+  doc.addEventListener('touchstart', (e) => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; from = e.composedPath()[0]; }, { passive: true, capture: true });
+  doc.addEventListener('touchmove', (e) => {
+    if (y0 === null || Math.abs(e.touches[0].clientY - y0) < 14) return;
+    y0 = null;
+    let a = doc.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    if (!a || !a.matches || !a.matches(TEXT) || !a.closest(DLG)) return;
+    if (from && (from === a || (a.contains && a.contains(from)))) return;
+    a.blur();
+  }, { passive: true, capture: true });
+}
+shfKeyboardManners(window);
+window.__shfKeyboardManners = shfKeyboardManners;
+
 const ready = import(CORE_URL).then((m) => { CORE = m; return m; }).catch(() => null);
 const themesReady = import(THEME_URL).then((m) => { THEMES = m; return m; }).catch(() => null);
 
@@ -597,6 +640,8 @@ class FamillePanel extends HTMLElement {
     }
     const h = Math.max(200, Math.round((kb ? vv.height : vh) - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
+    /* clavier ouvert : les fiches centrées prennent toute la hauteur visible (16 px de marge), pas 82 % */
+    if (kb) this.style.setProperty('--shf-cmh', (h - 16) + 'px'); else this.style.removeProperty('--shf-cmh');
     const satRaw = Math.max(0, Math.round(safeTop - top));
     /* Avec la barre de HA, c'est elle qui couvre l'encoche ; l'app commence en dessous. */
     const bar = this.classList.contains('shf-bar');
