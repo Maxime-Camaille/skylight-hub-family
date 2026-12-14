@@ -8,7 +8,11 @@
  * Les plats restent dans input_text.repas_<jour>, en segments "a|b|c"
  * indexés sur la position de la ligne (masquer ne supprime rien).
  */
-const DEFAULT_PALETTE = ["#EA95B1","#E79F51","#E5D68F","#4DCE9C","#9AD7E0","#5582CC","#9E79E1"];
+/* 7 teintes sans voisines proches (14 déc. 2026, « vendredi samedi c'est deux violets ») : rose, orange, jaune,
+   bleu, vert, violet, corail. L'ancienne palette par défaut (cyan puis bleu puis violet en fin de semaine) est
+   remplacée aussi quand elle est encore enregistrée telle quelle. */
+const OLD_DEFAULT_PALETTE = "#EA95B1,#E79F51,#E5D68F,#4DCE9C,#9AD7E0,#5582CC,#9E79E1";
+const DEFAULT_PALETTE = ["#EA95B1","#E79F51","#E5D68F","#5582CC","#4DCE9C","#9E79E1","#E76D5B"];
 const SWATCHES = [
   "#2775A8", "#E76D5B", "#BD8241", "#E9D2A5", "#B2CECA",
   "#F33A2B", "#ED7741", "#E79F51", "#E5D68F", "#17655F",
@@ -88,7 +92,7 @@ const EMOJI_PICKER = [
 /* ---------- tronc commun ----------
  * En-tête, jetons et calculs dans famille-core.js. `CORE_URL` porte la version :
  * l'incrémenter en même temps que la ressource `famille-core`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.24';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.25';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; });
@@ -377,6 +381,7 @@ class SkylightMealsV2Card extends HTMLElement {
   _palette() {
     const raw = this._state(this._config.colors_entity || COLORS_ENTITY);
     const list = raw.split(",").map((s) => s.trim()).filter((s) => /^#[0-9a-fA-F]{6}$/.test(s));
+    if (list.join(",").toUpperCase() === OLD_DEFAULT_PALETTE && list.length === DEFAULT_PALETTE.length) return DEFAULT_PALETTE;
     return list.length === this._config.days.length ? list : DEFAULT_PALETTE;
   }
 
@@ -401,7 +406,9 @@ class SkylightMealsV2Card extends HTMLElement {
   _cellColors(dayIdx, visIdx) {
     const base = this._palette()[dayIdx % this._config.days.length] || DEFAULT_PALETTE[dayIdx % 7];
     const pill = this._tint(base, Math.max(0.5, 0.78 - 0.10 * visIdx));
-    const band = this._tint(base, 0.88);
+    /* chaque créneau a sa propre teinte, du plus clair (premier de la journée) au plus soutenu : midi, goûter et
+       soir ne se confondent plus, même vides (avant, toutes les cases vides d'un jour avaient la même teinte). */
+    const band = this._tint(base, Math.max(0.6, 0.84 - 0.12 * visIdx));
     return { band: band, pill: pill };
   }
 
