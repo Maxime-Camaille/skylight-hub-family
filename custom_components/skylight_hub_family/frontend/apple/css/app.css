@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.19 =====
+/* ===== 0.6.20 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3145,3 +3145,11 @@ html.side-c .sbt{display:grid}
 .mu-cdxn b.w{font-size:1.0625rem;font-weight:700;color:var(--orange,#FF9500)}
 /* Récompenses : « Donner » et « Retirer » restent côte à côte (téléphone compris). */
 .rw-gt{display:flex;gap:8px;align-items:center}
+/* Colonne vide : grand emoji qui flotte doucement (façon Skylight, en plus calme). */
+.tk-zero .tk-ze,.rwl-e .tk-ze{display:block;font-size:3.5rem;line-height:1;margin-bottom:6px;animation:tkze 5s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.08))}
+.tk-zero{opacity:1}.tk-zero>span:last-child{opacity:.75}
+.rwl-e{display:flex;flex-direction:column;align-items:center;text-align:center}
+@keyframes tkze{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.tk-zero .tk-ze,.rwl-e .tk-ze{animation:none}}
+.tk-bd:has(>.tk-zero:only-child){display:flex;flex-direction:column;justify-content:center;padding-bottom:12%}
+.tk-zero .tk-ze{font-size:4.25rem;margin-bottom:10px}
