@@ -3029,3 +3029,7 @@ html.side-c .sbt{display:grid}
 .plus h3.gh.cal-gh{margin:14px 16px 6px;font-size:0.75rem;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plus h2.gh+h3.gh.cal-gh{margin-top:0}
 .pf-acc .acc,.cal-gh .acc{text-transform:none;letter-spacing:0}
+/* Lignes des heures : celles de la grille des jours tombent exactement sur les traits de la
+   colonne des heures (l'heure H commence au pixel H×56, comme les évènements et la ligne
+   rouge). Elles étaient 1 px plus haut, un décalage visible sur l'iPhone. */
+.colx{background-position:0 0!important}
