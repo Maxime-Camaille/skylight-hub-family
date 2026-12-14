@@ -379,6 +379,7 @@ class FamillePanel extends HTMLElement {
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', this._onFit);
         window.visualViewport.addEventListener('scroll', this._onFit);
+        window.addEventListener('scroll', this._onFit, { passive: true });
       }
     }
     this._fitSoon();
@@ -447,8 +448,16 @@ class FamillePanel extends HTMLElement {
     const vv = window.visualViewport;
     const kb = !!(vv && vv.height < vh - 80);
     const prevShift = this._shift || 0;
-    const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top - prevShift);
-    const shift = kb ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    /* Position du panneau sans notre décalage. Clavier fermé, c'est sa place normale (0 en plein
+       écran, sous la barre de HA sinon) : on la retient. Clavier ouvert, iOS peut faire glisser la
+       partie visible (offsetTop) ET toute la page (défilement de la fenêtre, même quand elle ne
+       défile pas d'habitude) pour montrer le champ : la place du panneau change alors. Le décalage
+       ramène son haut exactement en haut de la partie visible, quel que soit le glissement d'iOS. */
+    const natural = this.getBoundingClientRect().top - prevShift;
+    if (!kb) this._baseTop = kiosk ? 0 : Math.max(0, natural);
+    const base = kiosk ? 0 : (this._baseTop || 0);
+    const top = kb ? base : (kiosk ? 0 : Math.max(0, natural));
+    const shift = kb ? Math.round((vv.offsetTop || 0) + base - natural) : 0;
     /* Clavier ouvert : même sans décalage, le panneau garde une transformation. Elle fait de lui
        le cadre de référence des fiches « position:fixed » du style Skylight : elles se centrent
        alors dans la partie visible, au-dessus du clavier, au lieu de l'écran entier. */
@@ -456,7 +465,7 @@ class FamillePanel extends HTMLElement {
       this._shift = shift; this._kb = kb;
       this.style.transform = kb ? `translateY(${shift}px)` : '';
     }
-    const h = Math.max(240, Math.round((kb ? vv.height : vh) - top));
+    const h = Math.max(200, Math.round((kb ? vv.height : vh) - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
     const satRaw = Math.max(0, Math.round(safeTop - top));
     /* Avec la barre de HA, c'est elle qui couvre l'encoche ; l'app commence en dessous. */
@@ -559,6 +568,7 @@ class FamillePanel extends HTMLElement {
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', this._onFit);
         window.visualViewport.removeEventListener('scroll', this._onFit);
+        window.removeEventListener('scroll', this._onFit);
       }
       this._onFit = null;
     }
