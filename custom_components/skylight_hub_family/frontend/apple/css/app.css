@@ -2997,3 +2997,17 @@ html.side-c .sbt{display:grid}
  text-overflow:clip!important;overflow:visible!important;-webkit-line-clamp:unset!important;word-break:normal}
 .ev .av .avi.ave{font-size:62cqw!important;font-weight:400}
 .ev.s .avs .av{width:16px;height:16px}
+/* Bords de l'écran sur iPhone (14 déc. 2026, « en plein écran toujours des problèmes d'interface coupée »).
+   Comme dans les apps d'iOS : en haut, ce qui défile passe sous l'heure et l'encoche dans un fondu de
+   la couleur du fond, au lieu de se lire à travers ; en bas, ce qui passe sous la barre d'onglets
+   s'efface jusqu'au bord de l'écran. Les bandes ne prennent jamais le doigt. En haut, rien sans
+   encoche (--sat à 0). En bas, pas sur Tâches et Récompenses : leurs colonnes de verre vont
+   volontairement jusqu'au bas de l'écran. */
+@media(max-width:820px){
+ body::before,body::after{content:"";position:fixed;left:0;right:0;pointer-events:none;z-index:14}
+ body::before{top:0;height:calc(var(--sat,0px) + min(16px,var(--sat,0px)));
+  background:linear-gradient(var(--bg) 0,var(--bg) calc(100% - min(16px,var(--sat,0px))),transparent)}
+ body::after{bottom:0;height:calc(var(--sab,0px) + 56px);
+  background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 88%,transparent) 55%,var(--bg))}
+ body:has(#pane .view.tk)::after{display:none}
+}
