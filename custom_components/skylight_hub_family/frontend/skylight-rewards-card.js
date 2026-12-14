@@ -96,7 +96,7 @@ function slug(s) {
  * Jetons, en-tête et calculs viennent de famille-core.js : cette carte n'en
  * garde plus de copie. `CORE_URL` porte la version — l'incrémenter en même
  * temps que la ressource `famille-core` (ETAT-CHANTIER.md §9.2). */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.25';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.26';
 let CORE = null;
 let localDay;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -209,7 +209,23 @@ const CSS = `
 .lem{width:26px;flex:0 0 26px;font-size:19px;text-align:center;line-height:1}
 .lmi{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#FF3B30;color:#fff;font-size:16px;font-weight:800;line-height:1}
 .ltx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
-.lw{font-size:14.5px;font-weight:600;color:#2B2F38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw{font-size:14.5px;font-weight:600;color:#2B2F38;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+button.lrow{width:100%;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
+button.lrow:active{background:rgba(60,60,67,.08)}
+.dtop{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:6px 10px 18px}
+.dem{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:color-mix(in srgb,var(--accent) 16%,#fff)}
+.dem .lmi{width:30px;height:30px;font-size:22px}
+.dn{display:inline-flex;align-items:center;gap:6px;font-size:38px;font-weight:800;line-height:1.1}
+.dn svg{width:24px;height:24px;fill:#F5B93E}
+.dn.pos{color:#248A3D}.dn.neg{color:#D70015}
+.dwhy{font-size:17px;font-weight:600;color:#2B2F38;line-height:1.35;overflow-wrap:anywhere}
+.dwhy.none{font-weight:400;color:#8A8F9C}
+.dlist{background:#F4F5F7}
+.drow{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:48px;font-size:15px}
+.drow+.drow{box-shadow:inset 0 1px 0 rgba(60,60,67,.12)}
+.drow .dl{color:#8A8F9C;flex:none}
+.drow .dv{flex:1;min-width:0;text-align:right;color:#2B2F38;display:inline-flex;align-items:center;justify-content:flex-end;gap:4px}
+.drow .dv svg{width:13px;height:13px;fill:#F5B93E}
 .ls{font-size:12px;color:#8A8F9C}
 .ld{flex:0 0 auto;display:flex;align-items:center;gap:2px;font-size:15px;font-weight:800}
 .ld svg{width:13px;height:13px;fill:#F5B93E}
@@ -673,6 +689,7 @@ class SkylightRewardsCard extends HTMLElement {
     root.querySelectorAll('[data-hist]').forEach((el) => {
       el.addEventListener('click', () => this._histPanel(el.dataset.hist));
     });
+    this._bindLog(root, false);
   }
 
   /* ---------- historique des étoiles (journal tenu par le serveur, partagé avec le thème Apple) ---------- */
@@ -690,7 +707,36 @@ class SkylightRewardsCard extends HTMLElement {
     const hm = t && !isNaN(t) ? `${t.getHours()} h ${String(t.getMinutes()).padStart(2, '0')}` : '';
     const sub = mini ? hm : [KIND[x.k] || '', hm].filter(Boolean).join(' · ');
     const em = x.e && x.e !== '➖' ? esc(x.e) : (neg ? '<span class="lmi">−</span>' : '⭐');
-    return `<div class="lrow"><span class="lem">${em}</span><span class="ltx"><span class="lw">${esc(what)}</span><span class="ls">${esc(sub)}</span></span><span class="ld ${neg ? 'neg' : 'pos'}">${neg ? '−' : '+'}${Math.abs(d)}${SVG.star}</span></div>`;
+    return `<button class="lrow" data-log="${(this._slog || []).indexOf(x)}" aria-label="${esc(what)}, ${neg ? 'moins' : 'plus'} ${Math.abs(d)} étoiles. Voir le détail"><span class="lem">${em}</span><span class="ltx"><span class="lw">${esc(what)}</span><span class="ls">${esc(sub)}</span></span><span class="ld ${neg ? 'neg' : 'pos'}">${neg ? '−' : '+'}${Math.abs(d)}${SVG.star}</span></button>`;
+  }
+
+  /* Détail d'une ligne de l'historique (14 déc. 2026, « quand on clique dessus ça fait quoi ? on connaît pas la
+     raison ») : raison en entier, type, date et heure exactes, solde avant → après. Ouvert depuis « Tout
+     l'historique », la flèche de retour y ramène. */
+  _bindLog(scope, fromHist) {
+    scope.querySelectorAll('[data-log]').forEach((el) => {
+      if (el._lb || (!fromHist && el.closest('#panel'))) return;
+      el._lb = 1;
+      el.addEventListener('click', () => this._logDetail(Number(el.dataset.log), fromHist));
+    });
+  }
+
+  _logDetail(i, fromHist) {
+    const x = (this._slog || [])[i];
+    if (!x) return;
+    const KIND = { task: 'Tâche faite', routine: 'Routine faite', give: 'Bonus', take: 'Retrait', reward: 'Récompense échangée', undo: 'Correction', set: 'Réglage' };
+    const p = this._profiles().find((q) => q.id === x.p) || { name: '', accent: '#7A8596' };
+    const d = Number(x.d), neg = d < 0, v = Number(x.v);
+    const t = x.t ? new Date(x.t) : null;
+    const when = t && !isNaN(t) ? `${t.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${t.getHours()} h ${String(t.getMinutes()).padStart(2, '0')}` : '';
+    const em = x.e && x.e !== '➖' ? esc(x.e) : (neg ? '<span class="lmi">−</span>' : '⭐');
+    const row = (l, r) => `<div class="drow"><span class="dl">${l}</span><span class="dv">${r}</span></div>`;
+    this._sheet(neg ? 'Étoiles retirées' : 'Étoiles gagnées', `
+      <div class="dtop" style="--accent:${esc(p.accent || '#7A8596')}"><span class="dem">${em}</span>
+        <span class="dn ${neg ? 'neg' : 'pos'}">${neg ? '−' : '+'}${Math.abs(d)}${SVG.star}</span>
+        <span class="dwhy${x.w ? '' : ' none'}">${x.w ? esc(x.w) : 'Aucune raison n’a été donnée.'}</span></div>
+      <div class="llist dlist">${row('Pour', esc(p.name))}${row('Type', esc(KIND[x.k] || (neg ? 'Retrait' : 'Gain')))}${when ? row('Quand', esc(when)) : ''}${Number.isFinite(v) ? row('Solde', `${v - d} → <b>${v}</b>${SVG.star}`) : ''}</div>`);
+    if (fromHist) this._root.getElementById('p-back').onclick = () => this._histPanel(x.p);
   }
 
   _histHtml(p) {
@@ -726,6 +772,7 @@ class SkylightRewardsCard extends HTMLElement {
         <span class="hs">étoiles à dépenser${won ? ` · +${won} gagnées aujourd’hui` : ''}</span></div>
       ${groups.length ? groups.map((g) => `<div class="sect">${esc(lab(g.k))}</div><div class="llist">${g.l.map((x) => this._logRow(x)).join('')}</div>`).join('')
     : '<div class="empty"><span class="e">⭐</span>Rien pour le moment.<br>Chaque tâche faite, chaque bonus ou retrait s’inscrit ici, avec sa raison.</div>'}`);
+    this._bindLog(this._root.getElementById('panel'), true);
   }
 
   /* Donner (sign = 1) ou retirer (sign = -1) des étoiles : deux boutons, deux fiches distinctes. */
