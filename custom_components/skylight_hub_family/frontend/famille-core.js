@@ -418,7 +418,7 @@ export const NAV_CSS = `
 .rail .sp{flex:1 1 auto}
 .rail .rule{width:38px;height:1px;background:#D7DDE5;margin:6px 0;flex:0 0 1px}
 .logo{width:36px;height:36px;border-radius:var(--f-r-logo,11px);background:#DCE3EC;color:var(--f-logo-ink,#4E5A6B);display:grid;place-items:center;font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:20px;margin-bottom:13px}
-.ri{width:62px;padding:9px 0 7px;border-radius:var(--f-r-nav,13px);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--f-rail-ink,#4A5464);cursor:pointer;border:0;background:none;font:inherit}
+.ri{width:calc(var(--f-rail-w,74px) - 6px);padding:9px 0 7px;border-radius:var(--f-r-nav,13px);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--f-rail-ink,#4A5464);cursor:pointer;border:0;background:none;font:inherit}
 .ri svg{width:var(--f-nav-icon,22px);height:var(--f-nav-icon,22px)}
 .ic{display:block;fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
 /* la réserve à laisser sous la dernière ligne quand la barre est flottante :
@@ -435,7 +435,7 @@ export const NAV_CSS = `
   --f-tabbar-inset:calc(var(--f-tabbar-h,64px) + 40px);
   --f-blue:#007AFF;--f-blue-press:#0062CC;--f-blue-soft:#E5F0FF;
   --f-blue-line:rgba(0,122,255,.42)}
-.ri .tx{font-size:11px;font-weight:500;line-height:1}
+.ri .tx{font-size:10px;font-weight:500;line-height:1;white-space:nowrap;letter-spacing:-.1px}
 .ri.on{background:#fff;color:var(--f-ink,#1F2328);box-shadow:${TOKENS.shadow.raised}}
 
 /* Contour au repos, plein quand l'onglet est actif : la règle doit valoir à

@@ -351,11 +351,6 @@ out.push({
       + '<div class="grp"><div class="gt">Application</div><div class="card">'
       + '<div class="row"><span class="rl"><b>Version</b><span>App Famille</span></span>'
       + '<span class="val">' + this._esc(this._cfg.version || '0.1.0') + '</span></div>'
-      /* témoin d'affichage : ce que CET appareil voit vraiment. Sert à savoir
-         si le client a bien chargé la dernière version, et quelle taille il
-         annonce — les deux causes de bug qu'on ne peut pas deviner à distance. */
-      + '<div class="row"><span class="rl"><b>Affichage mesuré</b><span>Tronc commun, fenêtre, zone visible</span></span>'
-      + '<span class="val" style="font-size:11px">' + this._esc(displayProbe()) + '</span></div>'
       + '</div></div>'
 
       + '<div class="grp"><div class="gt">Désinstallation</div><div class="card">'
@@ -388,7 +383,7 @@ out.push({
       let ok = false;
       try {
         const m = await import('/skylight-static/firstrun.js?v=0.6.8');
-        ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
+        ok = await m.confirmAlert(document.body, { light: true, title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
       } catch (e) { ok = window.confirm('Repartir de zéro ? Toutes les données de l’application seront effacées.'); }
       if (!ok) return;
       try { await h.callWS({ type: 'skylight_hub_family/fresh_start' }); location.reload(); } catch (e) { /* ignore */ }

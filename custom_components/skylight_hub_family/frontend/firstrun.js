@@ -49,7 +49,7 @@ const CSS = `
   --blue:#007AFF;--red:#FF3B30;--green:#34C759;--fill:rgba(118,118,128,.12);--sheet:#F2F2F7;--mask:rgba(0,0,0,.28);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SHF Inter",system-ui,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;color:var(--ink);letter-spacing:-.01em;-webkit-tap-highlight-color:transparent}
-@media(prefers-color-scheme:dark){.fr{--bg:#000;--card:#1C1C1E;--ink:#fff;--ink2:rgba(235,235,245,.6);--ink3:rgba(235,235,245,.3);
+@media(prefers-color-scheme:dark){.fr:not(.light){--bg:#000;--card:#1C1C1E;--ink:#fff;--ink2:rgba(235,235,245,.6);--ink3:rgba(235,235,245,.3);
   --sep:rgba(84,84,88,.6);--blue:#0A84FF;--red:#FF453A;--green:#30D158;--fill:rgba(118,118,128,.24);--sheet:#1C1C1E;--mask:rgba(0,0,0,.5)}}
 button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 input,select{font:inherit;letter-spacing:inherit;color:inherit}
@@ -574,7 +574,7 @@ export function showTour(host, opts) {
   el.className = 'shf-tour';
   const sr = el.attachShadow({ mode: 'open' });
   const [eyebrow, title, list] = t;
-  sr.innerHTML = `<style>${CSS}</style><div class="fr"><div class="tw" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+  sr.innerHTML = `<style>${CSS}</style><div class="fr${opts.light ? ' light' : ''}"><div class="tw" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sh-mask"></div><div class="sh"><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1>${feats(list)}
     <div class="foot"><button class="btn" data-ok>Continuer</button></div></div></div></div>`;
   const done = () => {
@@ -597,7 +597,7 @@ export function showTour(host, opts) {
 }
 
 /* Alerte façon iOS (deux boutons). Renvoie une promesse : true si confirmé. */
-export function confirmAlert(host, { title, text, ok = 'OK', cancel = 'Annuler', danger = false }) {
+export function confirmAlert(host, { title, text, ok = 'OK', cancel = 'Annuler', danger = false, light = false }) {
   ensureFont();
   return new Promise((resolve) => {
     const el = document.createElement('div');
@@ -612,7 +612,7 @@ export function confirmAlert(host, { title, text, ok = 'OK', cancel = 'Annuler',
 .al .b button{height:46px;font-size:17px;color:var(--blue)}
 .al .b button+button{border-left:.5px solid var(--sep);font-weight:600}
 .al .b button.d{color:var(--red)}
-</style><div class="fr"><div class="al" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-mask"></div>
+</style><div class="fr${light ? ' light' : ''}"><div class="al" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-mask"></div>
 <div class="box"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="b"><button data-c>${esc(cancel)}</button><button data-o class="${danger ? 'd' : ''}">${esc(ok)}</button></div></div></div></div>`;
     (host || document.body).appendChild(el);
     const end = (v) => { el.remove(); resolve(v); };

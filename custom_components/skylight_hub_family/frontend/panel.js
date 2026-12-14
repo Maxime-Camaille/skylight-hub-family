@@ -384,6 +384,39 @@ class FamillePanel extends HTMLElement {
     this._fitSoon();
   }
 
+  /* iPad, iPhone : sur iOS, tirer l'écran fait « rebondir » toute la page de Home Assistant,
+     même quand rien n'y défile, et découvre son fond noir sous l'app. Tant que l'app est
+     ouverte, la page ne rebondit plus (le défilement se fait dans les listes de l'app) et
+     son fond prend la couleur de l'app : rien de noir ne peut apparaître. */
+  _lockRoot() {
+    let st = document.getElementById('shf-root-lock');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'shf-root-lock';
+      document.head.appendChild(st);
+    }
+    let bg = '';
+    try {
+      const fd = this._frame && this._frame.isConnected && this._frame.contentDocument;
+      if (fd && fd.body) bg = getComputedStyle(fd.body).backgroundColor;
+    } catch (e) { /* cadre pas encore prêt */ }
+    if (!bg || bg === 'rgba(0, 0, 0, 0)') {
+      const el = this.shadowRoot && (this.shadowRoot.querySelector('.app') || this.shadowRoot.firstElementChild);
+      for (const x of [el, this]) {
+        if (!x) continue;
+        const c = getComputedStyle(x).backgroundColor;
+        if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { bg = c; break; }
+      }
+    }
+    const css = 'html,body{overscroll-behavior:none!important}' + (bg ? `html,body{background-color:${bg}!important}` : '');
+    if (st.textContent !== css) st.textContent = css;
+  }
+
+  _unlockRoot() {
+    const st = document.getElementById('shf-root-lock');
+    if (st) st.remove();
+  }
+
   _fitSoon() {
     if (this._fitRaf) return;
     this._fitRaf = requestAnimationFrame(() => { this._fitRaf = 0; this._fit(); });
@@ -416,7 +449,13 @@ class FamillePanel extends HTMLElement {
     const prevShift = this._shift || 0;
     const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top - prevShift);
     const shift = kb ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-    if (shift !== prevShift) { this._shift = shift; this.style.transform = shift ? `translateY(${shift}px)` : ''; }
+    /* Clavier ouvert : même sans décalage, le panneau garde une transformation. Elle fait de lui
+       le cadre de référence des fiches « position:fixed » du style Skylight : elles se centrent
+       alors dans la partie visible, au-dessus du clavier, au lieu de l'écran entier. */
+    if (shift !== prevShift || kb !== !!this._kb) {
+      this._shift = shift; this._kb = kb;
+      this.style.transform = kb ? `translateY(${shift}px)` : '';
+    }
     const h = Math.max(240, Math.round((kb ? vv.height : vh) - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
     const satRaw = Math.max(0, Math.round(safeTop - top));
@@ -430,6 +469,7 @@ class FamillePanel extends HTMLElement {
     /* Sous l'encoche, une marge de plus : aucun titre ne vient toucher la Dynamic Island (Réglages arrivait pile dessous). */
     this.style.setProperty('--shf-sag', (sat ? 10 : 0) + 'px');
     this.style.setProperty('--shf-sab', sab + 'px');
+    this._lockRoot();
     const f = this._frame;
     if (f && f.isConnected) {
       try {
@@ -512,6 +552,7 @@ class FamillePanel extends HTMLElement {
 
   disconnectedCallback() {
     this._removeKiosk();
+    this._unlockRoot();
     if (this._onFit) {
       window.removeEventListener('resize', this._onFit);
       window.removeEventListener('orientationchange', this._onFit);
@@ -1535,7 +1576,7 @@ ${HABAR_CSS}
     const app = this._app || {};
     if (!app.tours || typeof app.tours !== 'object') app.tours = {};
     const v = view === 'repas-test' ? 'repas' : view;
-    m.showTour(this.shadowRoot, { key: 'skylight:' + v, view: v, tours: app.tours, callWS: (msg) => this._hass.callWS(msg) });
+    m.showTour(this.shadowRoot, { key: 'skylight:' + v, view: v, light: true, tours: app.tours, callWS: (msg) => this._hass.callWS(msg) });
   }
 
   async _obEnter() {

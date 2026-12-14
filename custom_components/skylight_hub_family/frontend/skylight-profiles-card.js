@@ -82,7 +82,7 @@ const CSS = `
 .row{background:var(--rowcol);box-shadow:0 2px 10px var(--rowhalo)}
 .row:hover{filter:brightness(.985)}
 .row .av{background:var(--rowaccent);color:#fff;width:34px;height:34px;flex:0 0 34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 3px var(--rowhalo),0 2px 9px var(--rowhalo);border:none;place-items:center;font-size:19px}
-.row .av img{width:100%;height:100%;object-fit:cover;display:block}
+.row .av img{width:100%;height:100%;object-fit:cover;display:block}.ini{font-weight:700;font-size:15px;line-height:1;color:#fff;letter-spacing:0}.big .ini{font-size:40px}
 .row .nm{flex:1 1 auto;font-size:15.5px;font-weight:600}
 .row .cv{width:18px;height:18px;flex:0 0 18px;fill:#AAB2BF}
 /* poignée de réordonnancement : seule zone qui démarre un glissement, ce qui
@@ -624,7 +624,9 @@ class SkylightProfilesCard extends HTMLElement {
     const f = p.face || '';
     if (f.startsWith(':')) return esc(f.slice(1));
     if (f) return `<img src="${esc(f)}" alt="">`;
-    return ICON.person.replace('<svg', '<svg style="width:19px;height:19px;fill:#7C8494"');
+    /* comme partout ailleurs dans l'app : l'initiale du prénom, en blanc sur sa couleur */
+    const n = (p.name || '').trim();
+    return `<span class="ini">${esc(n ? n[0].toUpperCase() : '?')}</span>`;
   }
 
   /* ---------- écran fiche ---------- */
@@ -662,7 +664,7 @@ class SkylightProfilesCard extends HTMLElement {
       <div class="form">
         <div class="avatarblock">
           <button class="big" id="pickav" style="background:${esc(d.accent)};box-shadow:0 0 0 3px ${rgba(d.accent, 0.34)},0 3px 12px ${rgba(d.accent, 0.2)}" aria-label="Changer l'avatar">
-            <span class="face">${d.face && d.face.startsWith(':') ? esc(d.face.slice(1)) : (d.face ? `<img src="${esc(d.face)}" alt="">` : '')}</span>
+            <span class="face">${d.face && d.face.startsWith(':') ? esc(d.face.slice(1)) : (d.face ? `<img src="${esc(d.face)}" alt="">` : `<span class="ini">${esc(((d.name || '').trim()[0] || '?').toUpperCase())}</span>`)}</span>
             <span class="cam" aria-hidden="true">${ICON.camera}</span>
           </button>
           <button class="linkbtn" id="pickav2">Changer l'avatar</button>

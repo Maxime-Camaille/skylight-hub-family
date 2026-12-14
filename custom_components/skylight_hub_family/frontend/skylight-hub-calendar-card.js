@@ -150,7 +150,7 @@ button{font:inherit;color:inherit}
 .sbtns button{height:42px;border-radius:12px;padding:0 16px;font-size:13.5px;font-weight:650;cursor:pointer}
 .sbtns .cancel{border:1px solid #DDE3EC;background:#fff}
 .sbtns .go{border:0;background:#0A7CFF;color:#fff}
-.sbtns .go:disabled{opacity:.45;cursor:default}.sbtns .del{border:0;background:#FDECEA;color:#B3261E}.dmeta{font-size:13.5px;line-height:1.5;color:#4A505E;margin:0 0 12px}.allrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4A505E;margin:2px 0 10px;cursor:pointer}.allrow input{width:18px;height:18px;accent-color:#0A7CFF}
+.sbtns .go:disabled{opacity:.45;cursor:default}.sbtns .del{border:0;background:#FDECEA;color:#B3261E}.dmeta{font-size:13.5px;line-height:1.5;color:#4A505E;margin:0 0 12px}.allrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4A505E;margin:2px 0 10px;cursor:pointer}.allrow{justify-content:space-between;font-size:15px;font-weight:600;color:#1F2430;min-height:44px;margin:2px 0 8px}.allrow input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:#E3E6EC;transition:background .2s ease;cursor:pointer;outline:none}.allrow input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.04);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}.allrow input:checked{background:#34C759}.allrow input:checked::after{transform:translateX(20px)}.allrow input:focus-visible{box-shadow:0 0 0 3px rgba(10,124,255,.35)}
 @media (max-width:899px){
   .hdr{padding:8px 12px 2px;gap:6px;flex-wrap:wrap}
   .hl{flex:1 1 100%;gap:8px;min-width:0}
@@ -726,7 +726,7 @@ class SkylightCalendarCard extends HTMLElement {
           <label class="slab">Début<input id="evt-start" type="time" value="${esc(d.start || '')}"></label>
           <label class="slab">Fin<input id="evt-end" type="time" value="${esc(d.end || '')}"></label>
         </div>
-        <label class="allrow"><input type="checkbox" id="evt-allday"${d.allday ? ' checked' : ''}> Toute la journée</label>
+        <label class="allrow"><span>Toute la journée</span><input type="checkbox" role="switch" id="evt-allday"${d.allday ? ' checked' : ''}></label>
         ${edit && this._edit.item.ev.rrule ? `<label class="slab">Appliquer à</label>
           <div class="calpick scopepick">
             <button type="button" class="${(this._edit.scope || 'one') === 'one' ? 'on' : ''}" data-scope="one">Cette occurrence</button>
