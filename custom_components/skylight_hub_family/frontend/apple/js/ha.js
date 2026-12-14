@@ -118,8 +118,8 @@
       const m = it ? meta(it) : { c: p.color, a: p.accent };
       P.push([k, p.name]);
       const ph = p.photo || '';
-      if (ph && ph[0] !== ':') IMG[k] = ph;
-      prof[k] = { n: p.name, col: m.pc || '', img: ph && ph[0] !== ':' ? ph : '', emo: ph && ph[0] === ':' ? ph.slice(1) : '', _hex: m.a || p.accent || p.color };
+      if (ph) IMG[k] = ph;
+      prof[k] = { n: p.name, col: m.pc || '', img: ph, _hex: m.a || p.accent || p.color };
       stars[k] = Number((cfg.stars || {})[p.id]) || 0;
     });
     const key = (pid) => (pid ? HA.keyOf[pid] || null : null);
@@ -637,7 +637,11 @@
     window.moreV = function () {
       if (U.sub === 'calendriers') return calPage();
       if (U.sub === 'style') return stylePage();
-      return String(mv0()).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
+      /* En haut de Réglages : le logo et le nom de l'app, pas la date, l'heure et la météo (14 déc. 2026, « pas besoin de remettre
+         le header avec la date, l'heure et la météo dans une vue de réglage »). */
+      const v = (HA.cfg && HA.cfg.version) ? 'Version ' + HA.cfg.version : '';
+      const appHead = `<header class="vh top pl-app"><img class="pl-ic" src="assets/icon/icon.svg" alt="" width="60" height="60"><div class="pl-id"><h1 class="r">Skylight Hub Family</h1><span>Réglages${v ? ' · ' + v : ''}</span></div></header>`;
+      return String(mv0()).replace(/<header class="vh top">[\s\S]*?<\/header>\s*<h2 class="pl-t r">Réglages<\/h2>/, appHead).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
     };
     VIEWS.more = window.moreV;
     document.addEventListener('click', async (e) => {

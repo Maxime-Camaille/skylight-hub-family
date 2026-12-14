@@ -45,7 +45,7 @@ const COLORS = [
 /* couleur par défaut d'un profil qu'on crée (teinte libre de la palette) */
 const DEFAULT_ACCENT = "#30B0C7";
 /* avatars « illustration » par défaut (à la place des animaux dessinés de Skylight) */
-const ANIMALS = ["🦊", "🐰", "🐼", "🦄", "🐶", "🐱", "🐸", "🐨", "🦁", "🐵", "🐯", "🐷"];
+const ANIMALS = ["🦊", "🐰", "🐼", "🦄", "🐶", "🐱", "🐸", "🐨", "🦁", "🐵", "🐯", "🐷", "🐻", "🐧", "🐙", "🦋", "🐢", "🐳"];
 
 const ICON = {
   back: '<svg viewBox="0 0 24 24"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg>',

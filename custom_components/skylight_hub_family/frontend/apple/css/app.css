@@ -604,7 +604,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.
 .hb2{width:46vmin;height:46vmin;right:-8vmin;top:-10vmin;background:var(--h2);opacity:.85;animation:hb2 8s ease-in-out infinite alternate}
 .hb3{width:40vmin;height:44vmin;left:-6vmin;bottom:-8vmin;background:var(--h3);opacity:.75;animation:hb3 9s ease-in-out infinite alternate}
 @keyframes hb1{to{transform:translate(4vmin,-3vmin) scale(1.08) rotate(12deg)}}@keyframes hb2{to{transform:translate(-6vmin,5vmin) scale(.92)}}@keyframes hb3{to{transform:translate(5vmin,-4vmin) scale(1.1)}}
-.hello svg{position:relative;width:min(70vw,80vmin);overflow:visible;filter:drop-shadow(0 2px 10px rgba(0,0,0,.12))}.hello .hw{fill:none;stroke:#fff;stroke-width:14.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0}.hello .hd{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.2)}.hello.in .hw{animation:hdraw 2.5s cubic-bezier(.42,.08,.38,1) .15s forwards,hfade .25s ease .15s forwards}.hello.in .hd{animation:hdot .4s cubic-bezier(.3,1.45,.5,1) 2.65s forwards}@keyframes hdraw{to{stroke-dashoffset:0}}@keyframes hfade{to{opacity:1}}@keyframes hdot{to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.hello i{animation:none}.hello .hw{stroke-dashoffset:0}.hello .hd{transform:none}.hello.in .hw,.hello.in .hd{animation:hfade .4s ease forwards}}
+.hello svg{position:relative;width:min(70vw,80vmin);overflow:visible;filter:drop-shadow(0 2px 10px rgba(0,0,0,.12))}.hello .hw{fill:none;stroke:#fff;stroke-width:14.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:var(--hl,1);opacity:0}.hello .hd{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.2)}.hello.in .hw{animation:hdraw 2.5s cubic-bezier(.42,.08,.38,1) .15s forwards,hfade .25s ease .15s forwards}.hello.in .hd{animation:hdot .4s cubic-bezier(.3,1.45,.5,1) 2.65s forwards}@keyframes hdraw{to{stroke-dashoffset:0}}@keyframes hfade{to{opacity:1}}@keyframes hdot{to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.hello i{animation:none}.hello .hw{stroke-dashoffset:0}.hello .hd{transform:none}.hello.in .hw,.hello.in .hd{animation:hfade .4s ease forwards}}
 .mu-sw{display:flex;gap:6px}.mu-sw button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);position:relative}
 .mu-sw [aria-checked=true]::after{content:'';position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 2.5px var(--accent)}
 .mu-sw button:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
@@ -2965,3 +2965,23 @@ html.side-c .sbt{display:grid}
 @media(min-width:821px){.tk-bd{padding-top:14px}}
 /* Le nom de l'app partage sa ligne avec le bouton du menu : un cran plus petit, il tient en entier. */
 @media(min-width:1101px){html:not(.side-c) .nav .brand{font-size:1.125rem;letter-spacing:-.015em;padding:0 0 0 6px;text-overflow:clip}html:not(.side-c) .nav .brow{gap:2px}html:not(.side-c) .nav .sbt{margin-right:-6px}}
+/* Initiale parfaitement centrée (14 déc. 2026, « le M n'est pas du tout centré dans le cercle ») : la boîte du texte est rognée
+   à la hauteur des capitales (text-box), le centrage se fait donc sur la lettre et non sur la ligne de texte, qui garde de la
+   place pour les accents et les jambages. Aucun espacement hérité ne la décale sur le côté. */
+.av .avi,.prf-big .avi{letter-spacing:0;text-indent:0;text-box:trim-both cap alphabetic;padding:0;margin:0}
+/* Sur les rendez-vous, plus d'anneau sombre autour des pastilles : un liseré clair, léger, qui ne sépare que ce qui se chevauche. */
+.ev .avs .av,.adc .adw .av{box-shadow:0 0 0 1.25px rgba(255,255,255,.85)}
+@media(prefers-color-scheme:dark){.ev .avs .av,.adc .adw .av{box-shadow:0 0 0 1.25px rgba(255,255,255,.22)}}
+/* Réglages : en-tête de l'app (icône, nom, version) à la place de la barre de date */
+.vh.pl-app{display:flex;align-items:center;gap:14px;padding-top:calc(6px + var(--sat,0px));padding-bottom:6px;margin-bottom:18px}
+.pl-ic{width:60px;height:60px;border-radius:14px;flex:none;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.1)}
+.pl-id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pl-id h1{margin:0;font-size:1.625rem;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
+.pl-id span{font-size:.9375rem;color:var(--ink2)}
+@media(prefers-color-scheme:dark){.pl-ic{box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.4)}}
+.view.plus>.vh.pl-app{justify-content:flex-start;max-width:720px;margin-inline:auto;width:100%;box-sizing:border-box;padding-left:4px;padding-right:4px}
+/* Avatar emoji : l'emoji sur la couleur douce de la personne (le fond de .av), comme dans Contacts */
+.av .avi.ave,.prf-big .avi.ave,.prf-pics .avi.ave{background:var(--t,var(--pt,#E5E5EA));color:inherit;font-weight:400;text-box:normal;font-size:62cqw;line-height:1}
+.prf-big .avi.ave{font-size:58px}
+.prf-pics button:has(>.avi.ave){container-type:inline-size;background:var(--pt,#E5E5EA);border-radius:50%;overflow:hidden}
+.prf-pics .avi.ave{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:60cqw}
