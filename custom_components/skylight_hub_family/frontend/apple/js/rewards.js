@@ -47,29 +47,43 @@ const RWEMO=['🎁','🎮','📺','🎬','🍿','🍕','🍦','🍰','🍬','�
 
 const rwStars=n=>`${n} étoile${n>1?'s':''}`;
 const rwDay=k=>items(k).reduce((n,x)=>n+(x.st||0),0);
+/* Historique des étoiles : chaque gain et chaque perte, avec sa raison (enregistré par le serveur). */
+const SLK={task:'Tâche faite',routine:'Routine faite',give:'Bonus',take:'Retrait',reward:'Récompense échangée',undo:'Annulation',set:'Correction'};
+const slogOf=k=>(S.slog||[]).filter(x=>x.who===k);
+const slTxt=x=>x.why||(x.k==='take'?'Étoiles retirées':x.k==='give'?'Étoiles données':x.d>0?'Étoiles gagnées':'Étoiles perdues');
+const slEm=x=>(x.em&&x.em!=='➖')?x.em:x.k==='reward'?'🎁':x.k==='undo'||x.k==='set'?'↩️':x.d>0?'⭐':`<i class="ic i-minus sl-mi"></i>`;
+const slShort=t=>sod(t)===today()?slTime(t):rwWhen(t);
+const slTime=t=>{const d=new Date(t);return d.getHours()+' h '+String(d.getMinutes()).padStart(2,'0')};
+const slRow=(x,mini)=>`<div class="sl-r"><span class="sl-em" aria-hidden="true">${slEm(x)}</span><span class="sl-t"><b>${esc(slTxt(x))}</b><small>${mini?slShort(x.at):`${SLK[x.k]||''}${SLK[x.k]?' · ':''}${slTime(x.at)}`}</small></span><span class="sl-d ${x.d>0?'pos':'neg'}" aria-label="${x.d>0?'plus':'moins'} ${rwStars(Math.abs(x.d))}">${x.d>0?'+':'−'}${Math.abs(x.d)}${ic('i-star',12)}</span></div>`;
+function slOpen(k){const l=slogOf(k),s=S.stars[k],groups=[];l.forEach(x=>{const lab=rwWhen(x.at),g=groups.at(-1);if(g&&g.lab===lab)g.l.push(x);else groups.push({lab,l:[x]})});
+const won=l.filter(x=>x.d>0&&sod(x.at)===today()).reduce((n,x)=>n+x.d,0);
+ovSet(`<div class="scrim d" data-a="x"></div><div class="sh tf hs p-${k}" role="dialog" aria-modal="true" aria-labelledby="slh"><header class="tf-bar"><button class="tf-x" data-a="x" aria-label="Fermer">${ic('i-x',17)}</button><h2 id="slh">Étoiles de ${esc(PN[k])}</h2><span></span></header><div class="tf-b">
+<div class="sl-top">${avs([k],56)}<div><b class="sl-n">${s}${ic('i-star',22)}</b><small>${s>1?'étoiles à dépenser':'étoile à dépenser'}${won?` · +${won} gagnées aujourd’hui`:''}</small></div></div>
+${groups.length?groups.map(g=>`<div class="tf-lab">${g.lab.charAt(0).toUpperCase()+g.lab.slice(1)}</div><section class="tf-g sl-g">${g.l.map(x=>slRow(x)).join('')}</section>`).join(''):'<p class="tf-sub sl-0">Rien pour l’instant. Chaque tâche faite, chaque bonus et chaque récompense échangée s’affichera ici.</p>'}
+</div></div>`)}
 const rwWhen=t=>{const d=Math.round((today()-sod(t))/864e5);return d<=0?'aujourd’hui':d===1?'hier':dShort(t)};
 /* récompenses en cours d'une personne : celles qu'on peut échanger d'abord, puis les plus proches */
 const rwList=k=>{const s=S.stars[k];return S.rewards.filter(r=>r.who===k&&!r.done).sort((a,b)=>Math.max(0,a.cost-s)-Math.max(0,b.cost-s)||a.cost-b.cost)};
 
 function rwCard(r){const s=S.stars[r.who],can=s>=r.cost,p=Math.min(100,Math.round(s/r.cost*100));
-return `<div class="rwc${can?' ok':''}"><button class="rwc-m" data-a="rwed" data-id="${r.id}" aria-label="${esc(r.t)}, ${rwStars(r.cost)}${r.rep?', plusieurs fois':''}. Modifier"><span class="rwc-em" aria-hidden="true">${r.em}</span><span class="rwc-t"><b>${esc(r.t)}</b><small>${ic('i-star',12)}${r.cost}${r.rep?`<span aria-hidden="true">·</span><span class="rwc-rep">${ic('i-rep',12)}Plusieurs fois</span>`:''}</small></span></button>
-<div class="rwc-f"><span class="rwc-bar" role="progressbar" aria-label="${esc(r.t)} : ${Math.min(s,r.cost)} étoiles sur ${r.cost}" aria-valuemin="0" aria-valuemax="${r.cost}" aria-valuenow="${Math.min(s,r.cost)}"><i style="width:${p}%"></i></span>${can?`<button class="rwc-go" data-a="rwgo" data-id="${r.id}" aria-label="Échanger ${esc(r.t)} contre ${rwStars(r.cost)}">Échanger</button>`:`<span class="rwc-need">Encore <b>${r.cost-s}</b>${ic('i-star',12)}</span>`}</div></div>`}
+return `<div class="rwc${can?' ok':''}"><button class="rwc-m" data-a="rwed" data-id="${r.id}" data-lpe="rw:${r.id}" aria-label="${esc(r.t)}, ${rwStars(r.cost)}${r.rep?', plusieurs fois':''}. Modifier"><span class="rwc-em" aria-hidden="true">${r.em}</span><span class="rwc-t"><b>${esc(r.t)}</b><small>Coûte ${r.cost}${ic('i-star',12)}${r.rep?`<span aria-hidden="true">·</span><span class="rwc-rep">${ic('i-rep',12)}Plusieurs fois</span>`:''}</small></span></button>
+<div class="rwc-f"><span class="rwc-bar" role="progressbar" aria-label="${esc(r.t)} : ${Math.min(s,r.cost)} étoiles sur ${r.cost}" aria-valuemin="0" aria-valuemax="${r.cost}" aria-valuenow="${Math.min(s,r.cost)}"><i style="width:${p}%"></i></span>${can?`<button class="rwc-go" data-a="rwgo" data-id="${r.id}" aria-label="Échanger ${esc(r.t)} contre ${rwStars(r.cost)}">Échanger</button>`:`<span class="rwc-need">Il manque <b>${r.cost-s}</b>${ic('i-star',12)}</span>`}</div></div>`}
 
-function rwLane(k){const l=rwList(k),h=S.rwlog.filter(x=>x.who===k).slice(0,3),s=S.stars[k];
-return `<section class="tk-lane rwl p-${k}" id="rw-${k}" aria-label="${PN[k]}, ${rwStars(s)}"><header class="rwl-h"><span class="tk-av">${avs([k])}</span><div class="rwl-n"><b class="tk-name">${PN[k]}</b><span class="rwl-st" data-star="${k}">${ic('i-star',16)}<b class="r">${s}</b>étoile${s>1?'s':''}</span></div></header>
+function rwLane(k){const l=rwList(k),h=slogOf(k).slice(0,4),s=S.stars[k];
+return `<section class="tk-lane rwl p-${k}" id="rw-${k}" aria-label="${PN[k]}, ${rwStars(s)}"><header class="rwl-h"><button class="rwl-hb" data-a="rwhist" data-p="${k}" aria-label="${PN[k]} : ${rwStars(s)} à dépenser. Voir l’historique"><span class="tk-av">${avs([k])}</span><span class="rwl-n"><b class="tk-name">${PN[k]}</b><span class="rwl-st" data-star="${k}">${ic('i-star',16)}<b class="r">${s}</b>à dépenser</span></span>${ic('i-r',14)}</button></header>
 <div class="rwl-b" data-keep="rb-${k}">${l.map(rwCard).join('')||`<p class="rwl-e">Pas encore de récompense. Une sortie, un jeu, un dessert&nbsp;?</p>`}<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>
-${h.length?`<div class="rwl-dl">Derniers échanges</div>${h.map(x=>`<div class="rwl-h1"><span aria-hidden="true">${x.em}</span><b>${esc(x.t)}</b><small>${rwWhen(x.at)}</small></div>`).join('')}`:''}</div></section>`}
+<div class="rwl-dl">Historique des étoiles</div>${h.length?`<div class="sl-g sl-mini">${h.map(x=>slRow(x,1)).join('')}</div><button class="rwl-all" data-a="rwhist" data-p="${k}">Tout l’historique${ic('i-r',12)}</button>`:'<p class="rwl-e sl-0">Les étoiles gagnées et dépensées s’afficheront ici.</p>'}</div></section>`}
 
 function rewardsV(){const first=U.intro;U.intro=0;const tot=ALL.reduce((n,k)=>n+S.stars[k],0),k=location.hash.split('/')[2];
 if(first&&ALL.includes(k))setTimeout(()=>{const e=document.getElementById('rw-'+k),L=document.querySelector('.tk-lanes');if(e&&L)L.scrollLeft=e.offsetLeft-L.offsetLeft-parseFloat(getComputedStyle(L).paddingLeft)});
-return `<div class="view tk rwv">${vhead('Récompenses',`<button class="btn sec" data-a="rwgive" aria-label="Donner des étoiles">${ic('i-star',16)}<span>Donner des étoiles</span></button><button class="btn" data-a="rwnew" aria-label="Ajouter une récompense">${ic('i-p',16)}<span>Ajouter</span></button>`)}<div class="tk-lanes">${ALL.map(rwLane).join('')}</div></div>`}
+return `<div class="view tk rwv">${vhead('Récompenses',`<span class="rw-gt"><button class="btn sec" data-a="rwgive" aria-label="Donner des étoiles">${ic('i-p',16)}<span>Donner</span></button><button class="btn sec" data-a="rwtake" aria-label="Retirer des étoiles">${ic('i-minus',16)}<span>Retirer</span></button></span><button class="btn" data-a="rwnew" aria-label="Ajouter une récompense">${ic('i-p',16)}<span>Ajouter</span></button>`)}<div class="tk-lanes">${ALL.map(rwLane).join('')}</div></div>`}
 
 /* fiche Famille : les 3 premières, mêmes cartes */
 function rwFam(k){const l=rwList(k).slice(0,3);return (l.map(rwCard).join('')||'<p class="rwl-e">Aucune récompense pour l’instant.</p>')+`<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>`}
 
 /* ---------- échanger ---------- */
 function rwGo(id){const r=S.rewards.find(x=>x.id===id);if(!r||S.stars[r.who]<r.cost)return;const b=snap(),k=r.who;
-S.stars[k]-=r.cost;r.n=(r.n||0)+1;r.at=Date.now();if(!r.rep)r.done=true;S.rwlog.unshift({t:r.t,em:r.em,who:k,cost:r.cost,at:r.at});S.rwlog=S.rwlog.slice(0,60);save();draw();
+S.stars[k]-=r.cost;(window.__SW=window.__SW||[]).push({k,d:-r.cost,w:r.t,e:r.em,kind:'reward'});(S.slog=S.slog||[]).unshift({who:k,d:-r.cost,v:S.stars[k],why:r.t,em:r.em,k:'reward',at:Date.now()});r.n=(r.n||0)+1;r.at=Date.now();if(!r.rep)r.done=true;S.rwlog.unshift({t:r.t,em:r.em,who:k,cost:r.cost,at:r.at});S.rwlog=S.rwlog.slice(0,60);save();draw();
 const left=S.stars[k],un=restore(b);
 cel(k,{rain:[r.em,'⭐',r.em,'✨'],k:'Récompense échangée',t:`${r.em} ${esc(r.t)}`,s:`Bien mérité, ${esc(PN[k])} !${r.rep?' Tu pourras l’avoir encore avec de nouvelles étoiles.':''}`,st:left?`Il te reste <b>${left}</b>${ic('i-star',18)}`:`Plus d’étoiles pour l’instant : tes tâches t’en rapporteront d’autres !`,undo:()=>{un();toast('Échange annulé')}});
 toast(`${r.t} : échangée`,un)}
@@ -97,7 +111,7 @@ toast(F.who.length>1?`${t} : ajoutée pour ${F.who.length} personnes`:`${t} : aj
 
 /* ---------- donner ou retirer des étoiles ---------- */
 let GS=null;
-function gsOpen(){GS={who:[],n:5,neg:false,why:''};drawGS(1)}
+function gsOpen(neg){GS={who:[],n:5,neg:!!neg,why:''};drawGS(1)}
 function drawGS(first){const F=GS,sc=ov.querySelector('.tf-b'),y=sc?sc.scrollTop:0,d=F.neg?-F.n:F.n,ok=F.who.length>0;
 const rows=F.who.map(k=>{const a=S.stars[k],z=Math.max(0,a+d);return `<div class="gs-r p-${k}" role="group" aria-label="${PN[k]} : ${a} étoiles, puis ${z}">${avs([k])}<b aria-hidden="true">${PN[k]}</b><span class="gs-v" aria-hidden="true">${a}<span class="gs-ar">→</span><strong class="${d<0?'neg':'pos'}">${z}</strong>${ic('i-star',13)}</span></div>`}).join('');
 const inner=`<header class="tf-bar"><button class="tf-x" data-a="x" aria-label="Annuler">${ic('i-x',17)}</button><h2 id="gsh">${F.neg?'Retirer des étoiles':'Donner des étoiles'}</h2><button class="tf-ok" data-a="gsok" ${ok?'':'disabled'}>${F.neg?'Retirer':'Donner'}</button></header><div class="tf-b">
@@ -110,7 +124,8 @@ ${ok?`<div class="tf-lab">Avant → après</div><section class="tf-g gs-t" aria-
 const cur=ov.querySelector('.sh.gs');if(first||!cur)ovSet(`<div class="scrim d" data-a="x"></div><div class="sh tf gs" role="dialog" aria-modal="true" aria-labelledby="gsh">${inner}</div>`);else cur.innerHTML=inner;
 ov.querySelector('.tf-b').scrollTop=y;wheelsInit(ov)}
 WH.gsn=v=>{if(GS){GS.n=v;drawGS()}};
-function gsSave(){const F=GS;if(!F.who.length)return;const b=snap(),d=F.neg?-F.n:F.n;F.who.forEach(k=>{S.stars[k]=Math.max(0,S.stars[k]+d)});save();close();GS=null;draw();
+function gsSave(){const F=GS;if(!F.who.length)return;const b=snap(),d=F.neg?-F.n:F.n,w=F.why.trim();window.__SW=window.__SW||[];S.slog=S.slog||[];
+F.who.forEach(k=>{const a=S.stars[k],z=Math.max(0,a+d);S.stars[k]=z;if(z!==a){const e={k,d:z-a,w:w||null,e:F.neg?null:'⭐',kind:F.neg?'take':'give'};window.__SW.push(e);S.slog.unshift({who:k,d:z-a,v:z,why:w,em:e.e,k:e.kind,at:Date.now()})}});save();close();GS=null;draw();
 F.who.forEach(k=>document.querySelectorAll(`[data-star="${k}"]`).forEach(s=>{s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}));
 const names=F.who.map(k=>PN[k]),who=names.length>1?names.slice(0,-1).join(', ')+' et '+names.at(-1):names[0];
 toast(`${d>0?'+':'−'}${F.n} ${F.n>1?'étoiles':'étoile'} ${d>0?'pour':'à'} ${who}${F.why.trim()?' · '+F.why.trim():''}`,restore(b))}
@@ -120,7 +135,7 @@ function rwAct(a,t){const v=t.dataset.v;
 if(a==='rwgo')return rwGo(t.dataset.id);
 if(a==='rwnew')return rwOpen(null,t.dataset.p||(U.route==='family'?U.fp:null));
 if(a==='rwed')return rwOpen(t.dataset.id);
-if(a==='rwgive')return gsOpen()}
+if(a==='rwgive')return gsOpen();if(a==='rwtake')return gsOpen(1);if(a==='rwhist')return slOpen(t.dataset.p)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
 if(RF&&ov.querySelector('.sh.rf')&&a.startsWith('rf')){const F=RF;
  if(a==='rfok')return rfSave();

@@ -109,7 +109,10 @@ button{font:inherit;color:inherit}
 .note{margin:0 22px 10px;padding:10px 14px;border-radius:12px;background:#F4F7FB;color:#4A505E;font-size:13px;line-height:1.35;display:flex;align-items:center;gap:10px;flex:0 0 auto}
 .note button{margin-left:auto;border:1px solid #D6E2F5;background:#fff;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
 .note.err{background:#FDECEA;color:#8A1F1A}
-.grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);overflow:hidden}
+.grid.sl-next{animation:slnx .24s cubic-bezier(.2,.8,.2,1)}.grid.sl-prev{animation:slpv .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes slnx{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}@keyframes slpv{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.grid.sl-next,.grid.sl-prev{animation:none}}
+.grid{flex:1 1 auto;min-height:0;display:grid;touch-action:pan-y;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);overflow:hidden}
 .day{background:#fff;display:flex;flex-direction:column;min-height:0;min-width:0}
 .dh{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 8px 12px;border-bottom:1px solid var(--line);margin:0 14px;font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:23px;font-weight:600;letter-spacing:-.01em}
 .dd{font-variant-numeric:lining-nums}
@@ -312,16 +315,26 @@ class SkylightCalendarCard extends HTMLElement {
       this._render();
       return;
     }
+    /* Fenêtre en mémoire : on charge large (une semaine avant, deux après) pour que changer de
+       semaine s'affiche tout de suite ; la semaine demandée hors fenêtre s'affiche aussitôt (vide),
+       puis se remplit. Avant, chaque flèche attendait iCloud/Google (1 à 2 s) avant d'afficher. */
+    const vStart = this._start(), vEnd = addDays(vStart, this._dayCount());
+    const sig = ents.join(',');
+    const win = this._win;
+    const covered = win && win.sig === sig && win.from <= vStart && win.to >= vEnd;
+    if (covered && !force) { this._loaded = true; this._loading = false; this._render(); return; }
     if (!this._loaded) {
       this._loading = true;
-      this._render();
     }
+    this._render();
     this._err = '';
+    const ticket = (this._ticket = (this._ticket || 0) + 1);
     try {
-      const start = this._start();
-      const end = addDays(start, this._dayCount());
+      const start = addDays(vStart, -7);
+      const end = addDays(vEnd, 14);
       const qs = `?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
       let failures = 0;
+      const cfgP = this._hass.callWS({ type: 'skylight_hub_family/config' }).catch(() => null);
       const results = await Promise.all(ents.map(async (id) => {
         try {
           const arr = await this._hass.callApi('GET', 'calendars/' + id + qs);
@@ -332,14 +345,14 @@ class SkylightCalendarCard extends HTMLElement {
           return [id, []];
         }
       }));
+      if (ticket !== this._ticket) return; /* une autre semaine a été demandée entre-temps */
       const next = {};
       for (const [id, arr] of results) next[id] = arr;
       this._events = next;
+      if (failures < ents.length) this._win = { sig, from: start, to: end, at: Date.now() };
       /* rappels gardés par l'intégration (communs avec le thème Apple) */
-      try {
-        const c = await this._hass.callWS({ type: 'skylight_hub_family/config' });
-        this._alerts = (c && c.cal_alerts) || {};
-      } catch (e) { /* on garde les précédents */ }
+      const c = await cfgP;
+      if (c) this._alerts = c.cal_alerts || {};
       if (failures === ents.length) this._err = 'Impossible de charger les calendriers reliés.';
     } catch (e) {
       this._err = (e && e.message) || 'Impossible de charger les calendriers.';
@@ -354,7 +367,8 @@ class SkylightCalendarCard extends HTMLElement {
   _shift(n) {
     this._offset = (Number(this._offset) || 0) + n;
     this._key = '';
-    this._refresh(true);
+    this._slide = n > 0 ? 'next' : 'prev';
+    this._refresh(false);
   }
 
   _clock() {
@@ -867,7 +881,22 @@ class SkylightCalendarCard extends HTMLElement {
     const on = (sel, ev, fn) => root.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, fn));
     on('[data-prev]', 'click', () => this._shift(-this._dayCount()));
     on('[data-next]', 'click', () => this._shift(this._dayCount()));
-    on('[data-today]', 'click', () => { this._offset = 0; this._key = ''; this._refresh(true); });
+    on('[data-today]', 'click', () => { const o = Number(this._offset) || 0; if (!o) return; this._offset = 0; this._key = ''; this._slide = o > 0 ? 'prev' : 'next'; this._refresh(false); });
+    /* glisser le doigt sur le calendrier : semaine (ou jours) suivante / précédente */
+    const grid = root.querySelector('.grid');
+    if (grid && !grid._sw) {
+      grid._sw = 1;
+      let x0 = 0, y0 = 0, t0 = 0, on2 = false;
+      grid.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { on2 = false; return; } on2 = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+      grid.addEventListener('touchend', (e) => {
+        if (!on2) return; on2 = false;
+        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4 || Date.now() - t0 > 800) return;
+        this._shift(dx < 0 ? this._dayCount() : -this._dayCount());
+      }, { passive: true });
+      grid.addEventListener('touchcancel', () => { on2 = false; }, { passive: true });
+      if (this._slide) { grid.classList.add('sl-' + this._slide); this._slide = ''; }
+    }
     on('[data-add]', 'click', () => this._openDialog());
     on('[data-close]', 'click', () => this._closeDialog());
     on('[data-create]', 'click', () => this._create());

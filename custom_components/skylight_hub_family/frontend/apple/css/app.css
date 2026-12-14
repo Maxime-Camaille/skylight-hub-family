@@ -3048,3 +3048,100 @@ html.side-c .sbt{display:grid}
 .kw .wa{touch-action:pan-y;cursor:grab}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
+
+/* ===== 0.6.19 =====
+   « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
+.tk-who{padding:6px 14px 16px}
+.tk-who>span{margin:2px 2px 12px}
+.tk-who>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:14px 8px;justify-items:center}
+.tk-who button{gap:7px;padding:4px 2px;min-width:60px}
+.tk-who button .av{width:50px;height:50px;box-shadow:none}
+.tk-who button small{font-weight:500;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-who button:active{transform:none;opacity:.6}
+
+/* Fiche tâche : « N'importe qui » en tête des personnes */
+.tf-who{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:12px 4px}
+.tf-any{display:grid;place-items:center;background:var(--c);color:#fff}
+.tf-any .ic{background:#fff}
+.tf-anyb small{white-space:nowrap}
+
+/* Croix et boutons des fiches : retour par l'opacité, sans agrandir/réduire (sur iPad, la réduction
+   d'un bouton posé sur du verre laissait voir un carré noir le temps de l'appui). */
+.sh header button:active,.sh header button.prs,.tf-x:active{transform:none!important;opacity:.55}
+.tf-x{position:relative;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.tf-x::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+
+/* Récompenses : en-tête de colonne = bouton vers l'historique */
+.rwl-hb{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;border-radius:16px;padding:2px;margin:-2px}
+.rwl-hb>.ic{margin-left:auto;flex:none;opacity:.45}
+.rwl-hb:active{opacity:.6}
+.rwl-st{white-space:nowrap}
+.rwl-dl{margin:16px 6px 6px;text-transform:none;letter-spacing:0;font-size:0.9375rem;font-weight:700;color:var(--k)}
+.rwl-all{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;margin-top:2px;font-size:0.9375rem;font-weight:600;color:var(--k);border-radius:14px}
+.rwl-all .ic{opacity:.7}
+.rwl-all:active{opacity:.6}
+/* lignes d'historique (colonne et fiche) */
+.sl-g{display:flex;flex-direction:column}
+.sl-r{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:6px 12px}
+.sl-g .sl-r+.sl-r{border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.sl-em{font-size:1.3rem;line-height:1;text-align:center}
+.sl-t{min-width:0;display:flex;flex-direction:column;gap:1px}
+.sl-t b{font-weight:600;font-size:0.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-t small{font-size:0.8125rem;color:color-mix(in srgb,var(--ink) 62%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-d{display:inline-flex;align-items:center;gap:3px;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+.sl-d.pos{color:#248A3D}.sl-d.neg{color:#D70015}
+.sl-d .ic{color:#F7B500}
+@media (prefers-color-scheme:dark){.sl-d.pos{color:#30D158}.sl-d.neg{color:#FF6961}}
+.sl-mini{border-radius:16px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.sl-mini .sl-r{padding:6px 10px;min-height:48px}
+.sl-0{padding:4px 6px}
+.sh.hs .tf-b{padding-bottom:24px}
+.sl-top{display:flex;align-items:center;gap:16px;padding:6px 4px 4px}
+.sl-top .av{flex:none}
+.sl-top>div{display:flex;flex-direction:column}
+.sl-n{display:inline-flex;align-items:center;gap:6px;font-size:2.125rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.sl-n .ic{color:#F7B500}
+.sl-top small{font-size:0.9375rem;color:color-mix(in srgb,var(--ink) 66%,transparent)}
+.sh.hs .tf-g{padding:0;overflow:hidden}
+/* Appui long façon iOS : creux sous le doigt, puis la carte ressort, soulevée */
+.lp-hold{transition:transform .42s cubic-bezier(.3,.6,.4,1)!important;transform:scale(.965)!important}
+.lp-pop{position:relative;z-index:6;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s!important;transform:scale(1.035)!important;box-shadow:0 18px 44px rgba(0,0,0,.24)!important}
+/* Accueil : Champion d'hier (qui a gagné le plus d'étoiles hier) */
+.h2-win{grid-area:win;--mc:#FFB300;align-items:center;justify-content:center;gap:6px;text-align:center;
+ background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#FFD54F 30%,var(--card)),var(--card) 70%)}
+.h2-win .h2-lb{align-self:stretch;justify-content:flex-start;color:color-mix(in srgb,#B37400 80%,#000)}
+.h2-win .h2-lb .h2-hi{font-style:normal;font-size:0.9375rem}
+.h2-wn{display:flex;justify-content:center;gap:4px;margin-top:6px}
+.h2-wa{position:relative;display:inline-grid}
+.h2-wa .av{width:58px;height:58px;box-shadow:0 0 0 3px var(--card),0 0 0 5.5px #FFC233}
+.h2-wa>i{position:absolute;top:-17px;left:50%;transform:translateX(-50%) rotate(-12deg);font-style:normal;font-size:1.35rem;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.h2-wnm{font-size:1.0625rem;font-weight:700;line-height:1.2;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h2-wns{display:inline-flex;align-items:center;gap:3px;font-size:0.875rem;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.h2-wns .ic{color:#F7B500}
+.h2-win:active{transform:scale(.97)}
+@media(prefers-color-scheme:dark){.h2-win{background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,#FFB300 26%,var(--card)),var(--card) 70%)}.h2-win .h2-lb{color:#FFD15C}}
+/* Comptes à rebours (Plus) : un exemple concret en tête */
+.mu-cdx{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 16px}
+.mu-cdxe{font-size:2rem;line-height:1}
+.mu-cdxt{display:flex;flex-direction:column;min-width:0}.mu-cdxt b{font-size:1.0625rem}.mu-cdxt small{color:color-mix(in srgb,var(--ink) 62%,transparent)}
+.mu-cdxn{display:flex;flex-direction:column;align-items:center;line-height:1}.mu-cdxn b{font-size:1.75rem;font-weight:700;color:#FF9500;font-variant-numeric:tabular-nums}.mu-cdxn small{font-size:0.75rem;color:color-mix(in srgb,var(--ink) 62%,transparent)}
+.mu-cdgo{display:flex;align-items:center;gap:12px;width:100%;color:var(--accent)}
+.mu-cdgo b{flex:1;font-weight:500;text-align:left}
+.sl-mi{width:22px;height:22px;background:#FF3B30;display:inline-block;vertical-align:middle}
+.tf-any .ic{width:34px!important;height:34px!important}
+.tk-who>div{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:14px 4px}
+.tk-who button .av{width:48px;height:48px}
+.tk-who button{min-width:0}
+/* Accueil tablette : quand « Champion d'hier » est à côté, la carte « Bientôt » est étroite. Elle prend alors sa forme
+   compacte du téléphone (le prochain évènement en grand) au lieu d'une liste coupée (14 déc. 2026). */
+@media(min-width:821px){
+ .hm2 .h2g>.h2-cd.nar{display:flex;flex-direction:column}
+ .hm2 .h2g>.h2-cd.nar .h2-cr,.hm2 .h2g>.h2-cd.nar .h2-mf,.hm2 .h2g>.h2-cd.nar .h2-hd>span{display:none!important}
+ .hm2 .h2g>.h2-cd.nar .h2-hd h2{font-size:.9375rem;gap:7px;white-space:nowrap}
+ .hm2 .h2g>.h2-cd.nar .h2-cdf{display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;width:100%;text-align:left;padding:0;margin:0;background:none;border:0;color:var(--ink);font:inherit;min-height:44px;border-radius:14px}
+ .hm2 .h2g>.h2-cd.nar .h2-cdf>small{display:flex;flex-direction:column;gap:1px}
+ .hm2 .h2g>.h2-cd.nar .h2-cdf>small em{font-style:normal;font-weight:600;color:color-mix(in srgb,var(--wc) 75%,var(--ink))}
+}
+.mu-cdxn b.w{font-size:1.0625rem;font-weight:700;color:var(--orange,#FF9500)}
+/* Récompenses : « Donner » et « Retirer » restent côte à côte (téléphone compris). */
+.rw-gt{display:flex;gap:8px;align-items:center}

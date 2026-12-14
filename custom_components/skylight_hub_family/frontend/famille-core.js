@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.18';
+import { SF_ICON } from './skylight-icons.js?v=0.6.19';
 
 /* =========================================================================
  * 1. JETONS
@@ -1498,7 +1498,12 @@ export class FamilleData {
     const h = this.hass;
     const ent = opts.entity || (STARS_PREFIX + profId);
     if (!h || !h.states[ent]) return Promise.resolve();
-    const pr = h.callService('script', opts.script || 'etoiles', { profil: profId, delta: n });
+    /* la raison (titre de la tâche, « bonus »…) part avec le crédit : le serveur la garde dans l'historique */
+    const d = { profil: profId, delta: n };
+    if (opts.why) d.why = String(opts.why).slice(0, 80);
+    if (opts.kind) d.kind = opts.kind;
+    if (opts.em) d.em = String(opts.em).slice(0, 16);
+    const pr = h.callService('script', opts.script || 'etoiles', d);
     /* sans catch, un échec du service remonte en toast HA « Échec de l'exécution » */
     if (pr && pr.catch) pr.catch((e) => console.warn('[famille-core] crédit étoiles :', e));
     return pr;
