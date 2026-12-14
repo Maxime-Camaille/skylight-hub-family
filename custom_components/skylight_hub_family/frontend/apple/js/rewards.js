@@ -71,7 +71,7 @@ return `<div class="rwc${can?' ok':''}"><button class="rwc-m" data-a="rwed" data
 
 function rwLane(k){const l=rwList(k),h=slogOf(k).slice(0,4),s=S.stars[k];
 return `<section class="tk-lane rwl p-${k}" id="rw-${k}" aria-label="${PN[k]}, ${rwStars(s)}"><header class="rwl-h"><button class="rwl-hb" data-a="rwhist" data-p="${k}" aria-label="${PN[k]} : ${rwStars(s)} à dépenser. Voir l’historique"><span class="tk-av">${avs([k])}</span><span class="rwl-n"><b class="tk-name">${PN[k]}</b><span class="rwl-st" data-star="${k}">${ic('i-star',16)}<b class="r">${s}</b>à dépenser</span></span>${ic('i-r',14)}</button></header>
-<div class="rwl-b" data-keep="rb-${k}">${l.map(rwCard).join('')||`<p class="rwl-e">Pas encore de récompense. Une sortie, un jeu, un dessert&nbsp;?</p>`}<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>
+<div class="rwl-b" data-keep="rb-${k}">${l.map(rwCard).join('')||`<p class="rwl-e"><span class="tk-ze" aria-hidden="true">🎁</span>Pas encore de récompense. Une sortie, un jeu, un dessert&nbsp;?</p>`}<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>
 <div class="rwl-dl">Historique des étoiles</div>${h.length?`<div class="sl-g sl-mini">${h.map(x=>slRow(x,1)).join('')}</div><button class="rwl-all" data-a="rwhist" data-p="${k}">Tout l’historique${ic('i-r',12)}</button>`:'<p class="rwl-e sl-0">Les étoiles gagnées et dépensées s’afficheront ici.</p>'}</div></section>`}
 
 function rewardsV(){const first=U.intro;U.intro=0;const tot=ALL.reduce((n,k)=>n+S.stars[k],0),k=location.hash.split('/')[2];
@@ -79,7 +79,7 @@ if(first&&ALL.includes(k))setTimeout(()=>{const e=document.getElementById('rw-'+
 return `<div class="view tk rwv">${vhead('Récompenses',`<span class="rw-gt"><button class="btn sec" data-a="rwgive" aria-label="Donner des étoiles">${ic('i-p',16)}<span>Donner</span></button><button class="btn sec" data-a="rwtake" aria-label="Retirer des étoiles">${ic('i-minus',16)}<span>Retirer</span></button></span><button class="btn" data-a="rwnew" aria-label="Ajouter une récompense">${ic('i-p',16)}<span>Ajouter</span></button>`)}<div class="tk-lanes">${ALL.map(rwLane).join('')}</div></div>`}
 
 /* fiche Famille : les 3 premières, mêmes cartes */
-function rwFam(k){const l=rwList(k).slice(0,3);return (l.map(rwCard).join('')||'<p class="rwl-e">Aucune récompense pour l’instant.</p>')+`<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>`}
+function rwFam(k){const l=rwList(k).slice(0,3);return (l.map(rwCard).join('')||'<p class="rwl-e"><span class="tk-ze" aria-hidden="true">🎁</span>Aucune récompense pour l’instant.</p>')+`<button class="rwl-add" data-a="rwnew" data-p="${k}">${ic('i-p',15)}Ajouter une récompense</button>`}
 
 /* ---------- échanger ---------- */
 function rwGo(id){const r=S.rewards.find(x=>x.id===id);if(!r||S.stars[r.who]<r.cost)return;const b=snap(),k=r.who;
