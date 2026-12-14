@@ -544,8 +544,64 @@
     <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
   }
 
+  /* D'où vient chaque calendrier (14 déc. 2026, « on a juste une liste d'icônes rouges, on n'a aucune idée
+     de ce que c'est ni à qui ça appartient »). Home Assistant le sait : l'intégration qui l'a créé (CalDAV
+     pour iCloud, Google, calendrier local) et le compte (titre de l'entrée, souvent l'adresse). Lu une fois. */
+  let CALMETA = null, calMetaBusy = false;
+  function calMeta() {
+    if (CALMETA || calMetaBusy || !host._hass) return CALMETA || {};
+    calMetaBusy = true;
+    Promise.all([
+      host._hass.callWS({ type: 'config/entity_registry/list' }).catch(() => []),
+      host._hass.callWS({ type: 'config_entries/get' }).catch(() => []),
+    ]).then(([ents, entries]) => {
+      const title = {};
+      (entries || []).forEach((e) => { title[e.entry_id] = e.title || ''; });
+      const m = {};
+      (ents || []).forEach((e) => { if (e.entity_id && e.entity_id.startsWith('calendar.')) m[e.entity_id] = { p: e.platform || '', acc: title[e.config_entry_id] || '' }; });
+      CALMETA = m;
+      if (typeof PF !== 'undefined' && PF && typeof drawPF === 'function') drawPF(); else draw();
+    }).finally(() => { calMetaBusy = false; });
+    return {};
+  }
+  const SRC = {
+    apple: { n: 'iCloud', o: 0, logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.71,19.5C17.88,20.74 17,21.95 15.66,21.97C14.32,22 13.89,21.18 12.37,21.18C10.84,21.18 10.37,21.95 9.1,22C7.79,22.05 6.8,20.68 5.96,19.47C4.25,17 2.94,12.45 4.7,9.39C5.57,7.87 7.13,6.91 8.82,6.88C10.1,6.86 11.32,7.75 12.11,7.75C12.89,7.75 14.37,6.68 15.92,6.84C16.57,6.87 18.39,7.1 19.56,8.82C19.47,8.88 17.39,10.1 17.41,12.63C17.44,15.65 20.06,16.66 20.09,16.67C20.06,16.74 19.67,18.11 18.71,19.5M13,3.5C13.73,2.67 14.94,2.04 15.94,2C16.07,3.17 15.6,4.35 14.9,5.19C14.21,6.04 13.07,6.7 11.95,6.61C11.8,5.46 12.36,4.26 13,3.5Z"/></svg>' },
+    google: { n: 'Google Agenda', o: 1, logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35,11.1H12.18V13.83H18.69C18.36,17.64 15.19,19.27 12.19,19.27C8.36,19.27 5,16.25 5,12C5,7.9 8.2,4.73 12.2,4.73C15.29,4.73 17.1,6.7 17.1,6.7L19,4.72C19,4.72 16.56,2 12.1,2C6.42,2 2.03,6.8 2.03,12C2.03,17.05 6.16,22 12.25,22C17.6,22 21.5,18.33 21.5,12.91C21.5,11.76 21.35,11.1 21.35,11.1Z"/></svg>' },
+    ha: { n: 'Home Assistant', o: 2, logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6 2.4 11.4a1 1 0 0 0 .7 1.7H5v7.4c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-7.4h1.9a1 1 0 0 0 .7-1.7L12 2.6Zm0 6.3a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2Zm-1 6.1h2v4.5h-2V15Z"/></svg>' },
+    other: { n: 'Autre source', o: 3, logo: '' },
+  };
+  function calSrc(id) {
+    const m = calMeta()[id] || {};
+    const p = m.p || '';
+    const k = p.indexOf('google') !== -1 ? 'google' : p === 'caldav' ? 'apple' : p === 'local_calendar' ? 'ha' : 'other';
+    return { k, n: k === 'other' && p ? p : SRC[k].n, o: SRC[k].o, logo: SRC[k].logo, acc: k === 'ha' ? '' : (m.acc || '') };
+  }
+  /* Tuile de la source : logo Apple sur blanc, G de Google sur blanc, maison de Home Assistant sur bleu. */
+  const calTile = (s) => `<span class="cal-src s-${s.k}" aria-hidden="true">${s.logo || ic('i-cal', 17)}</span>`;
+  /* Qui l'utilise déjà (sauf la personne qu'on modifie). */
+  function calOwners(id, exceptId) {
+    return ((HA.cfg && HA.cfg.profiles) || []).filter((p) => p.id !== exceptId && ((p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : [])).indexOf(id) >= 0)).map((p) => p.name);
+  }
+  /* Les calendriers rangés par compte, comme Réglages › Calendrier › Comptes sur l'iPhone. */
+  function calGroups(exceptId) {
+    const st = (host._hass && host._hass.states) || {};
+    const g = {};
+    Object.keys(st).filter((id) => id.startsWith('calendar.')).forEach((id) => {
+      const s = calSrc(id);
+      const key = s.k + '|' + s.acc;
+      (g[key] = g[key] || { s, rows: [] }).rows.push({ id, n: (st[id].attributes && st[id].attributes.friendly_name) || id, own: calOwners(id, exceptId) });
+    });
+    return Object.values(g).sort((a, b) => a.s.o - b.s.o || a.s.acc.localeCompare(b.s.acc, 'fr'))
+      .map((x) => (x.rows.sort((a, b) => a.n.localeCompare(b.n, 'fr')), x));
+  }
+  /* « ICLOUD · adresse » : le nom du service en capitales comme les en-têtes d'iOS, l'adresse telle quelle. */
+  const calHead = (s) => s.acc ? `${esc(s.n)} · <span class="acc">${esc(s.acc)}</span>` : esc(s.n);
+  const calSub = (own) => own.length ? 'Calendrier de ' + own.join(', ') : 'Pas encore utilisé';
+
   /* Fiche « Modifier le profil » : ses calendriers (même enregistrement que Réglages › Calendriers). */
   window.HAPROF = {
+    groups(k) { return calGroups(HA.idOf[k]); },
+    tile: calTile, head: calHead, sub: calSub,
     cals(k) {
       const p = ((HA.cfg && HA.cfg.profiles) || []).find((x) => x.id === HA.idOf[k]);
       return p ? (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : [])).slice() : null;
@@ -570,11 +626,12 @@
   function calPage() {
     const cfg = HA.cfg || {};
     const st = host._hass.states || {};
-    const cals = Object.keys(st).filter((id) => id.startsWith('calendar.')).map((id) => ({ id, n: (st[id].attributes && st[id].attributes.friendly_name) || id })).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    const any = Object.keys(st).some((id) => id.startsWith('calendar.'));
     const profs = cfg.profiles || [];
     const body = profs.map((p) => {
       const mine = (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : []));
-      return `<section class="grp" aria-label="${esc(p.name)}"><h2 class="gh">${esc(p.name)}</h2><div class="card lst st">${cals.length ? cals.map((c) => `<button class="row" data-a="hacal" data-p="${esc(p.id)}" data-c="${esc(c.id)}" role="checkbox" aria-checked="${mine.indexOf(c.id) >= 0}"><span class="sq" style="--q:#FF3B30" aria-hidden="true">${ic('i-cal', 17)}</span><b>${esc(c.n)}<small>${esc(c.id)}</small></b>${mine.indexOf(c.id) >= 0 ? ic('i-ok', 15) : ''}</button>`).join('') : '<div class="row"><span class="rv mu-none">Aucun calendrier dans Home Assistant.</span></div>'}</div></section>`;
+      const groups = calGroups(p.id);
+      return `<section class="grp" aria-label="${esc(p.name)}"><h2 class="gh">${esc(p.name)}</h2>${any ? groups.map((g) => `<h3 class="gh cal-gh">${calHead(g.s)}</h3><div class="card lst st">${g.rows.map((c) => `<button class="row" data-a="hacal" data-p="${esc(p.id)}" data-c="${esc(c.id)}" role="checkbox" aria-checked="${mine.indexOf(c.id) >= 0}">${calTile(g.s)}<b>${esc(c.n)}<small>${esc(calSub(c.own))}</small></b>${mine.indexOf(c.id) >= 0 ? ic('i-ok', 15) : ''}</button>`).join('')}</div>`).join('') : '<div class="card lst st"><div class="row"><b>Aucun calendrier dans Home Assistant</b></div></div>'}</section>`;
     }).join('');
     return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l', 14)}Plus</a><h1 class="r">Calendriers</h1></div></header>${body}
       <p class="gf" style="margin:0 20px 30px">Cochez le ou les calendriers de chaque personne. Pour ajouter un compte Apple ou Google : Paramètres de Home Assistant › Appareils et services › Ajouter une intégration (CalDAV pour Apple, Google Agenda).</p></div>`;

@@ -221,6 +221,29 @@ export function mountOnboarding(root, ctx) {
       .map((s) => ({ id: s.entity_id, name: (s.attributes && s.attributes.friendly_name) || s.entity_id }))
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   };
+  /* Source et compte de chaque calendrier (iCloud, Google, Home Assistant), lus une fois dans Home Assistant,
+     pour ranger la liste par compte au lieu d'une suite de noms sans origine. */
+  let calMeta = null;
+  const loadCalMeta = () => {
+    if (calMeta || !ctx.hass() || !ctx.hass().callWS) return;
+    calMeta = {};
+    const h = ctx.hass();
+    Promise.all([h.callWS({ type: 'config/entity_registry/list' }).catch(() => []), h.callWS({ type: 'config_entries/get' }).catch(() => [])])
+      .then(([ents, entries]) => {
+        const title = {};
+        (entries || []).forEach((e) => { title[e.entry_id] = e.title || ''; });
+        (ents || []).forEach((e) => { if (e.entity_id && e.entity_id.indexOf('calendar.') === 0) calMeta[e.entity_id] = { p: e.platform || '', acc: title[e.config_entry_id] || '' }; });
+        if (st.step === 3) paint();
+      });
+  };
+  const calGroup = (id) => {
+    const m = (calMeta && calMeta[id]) || {};
+    const p = m.p || '';
+    if (p.indexOf('google') !== -1) return { o: 1, label: 'Google Agenda' + (m.acc ? ' · ' + m.acc : '') };
+    if (p === 'caldav') return { o: 0, label: 'iCloud' + (m.acc ? ' · ' + m.acc : '') };
+    if (p === 'local_calendar') return { o: 2, label: 'Home Assistant' };
+    return { o: 3, label: p ? p : 'Calendriers de Home Assistant' };
+  };
   const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, at: Date.now() })); } catch (e) { /* ignore */ } };
   const go = (n) => { dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); paint(); ob.scrollTop = 0; };
   const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 5 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
@@ -255,6 +278,7 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Vous pourrez en ajouter ou en modifier plus tard dans les Réglages.</p>
         <div class="foot"><button class="btn" data-next ${st.people.length ? '' : 'disabled'}>Continuer</button></div>`;
     } else if (n === 3) {
+      loadCalMeta();
       const cals = calendars();
       const taken = (id, i) => st.people.some((p, j) => j !== i && p.cal === id);
       const label = (p) => {
@@ -268,7 +292,12 @@ export function mountOnboarding(root, ctx) {
           <select data-cal="${i}" aria-label="Calendrier de ${esc(p.name)}">
             <option value="" ${!p.cal ? 'selected' : ''}>Aucun</option>
             <option value="__new" ${p.cal === '__new' ? 'selected' : ''}>Nouveau calendrier « ${esc(p.name)} »</option>
-            ${cals.length ? `<optgroup label="Calendriers de Home Assistant">${cals.map((c) => `<option value="${esc(c.id)}" ${p.cal === c.id ? 'selected' : ''} ${taken(c.id, i) ? 'disabled' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}
+            ${(() => {
+              const g = {};
+              cals.forEach((c) => { const k = calGroup(c.id); (g[k.label] = g[k.label] || { o: k.o, rows: [] }).rows.push(c); });
+              return Object.entries(g).sort((a, b) => a[1].o - b[1].o || a[0].localeCompare(b[0], 'fr'))
+                .map(([label, x]) => `<optgroup label="${esc(label)}">${x.rows.map((c) => `<option value="${esc(c.id)}" ${p.cal === c.id ? 'selected' : ''} ${taken(c.id, i) ? 'disabled' : ''}>${esc(c.name)}${taken(c.id, i) ? ' — ' + esc(st.people.find((q, j) => j !== i && q.cal === c.id).name) : ''}</option>`).join('')}</optgroup>`).join('');
+            })()}
           </select></label></div>`).join('');
       html = `<div class="ob-hero">${sym('calendar', 'glyph')}<h1>Calendriers</h1>
         <p class="sub">Chacun peut afficher son propre calendrier : Apple, Google, ou un nouveau calendrier créé dans Home Assistant.</p></div>
