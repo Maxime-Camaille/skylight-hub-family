@@ -2928,3 +2928,40 @@ html,body{overscroll-behavior:none}
 .row b small{margin-top:3px;line-height:1.3}
 .plus .row:has(b small){align-items:center;padding-top:12px;padding-bottom:12px}
 .row[role=radio][aria-checked=true]>.ic:last-child{color:var(--accent,#007AFF)!important;opacity:1!important;flex:none}
+/* Repas sur tablette (14 déc. 2026, l'utilisateur sur iPad : « les rectangles sont très allongés vers le haut, hyper étroits,
+   il faut que ça soit plus large quitte à devoir glisser vers la droite »). Chaque jour garde au moins 176 px : sur un grand
+   écran les 7 jours tiennent, sur iPad on en voit 5 et on glisse pour les autres, comme sur téléphone. */
+@media(min-width:821px){
+ .meals .mgrid{grid-template-columns:repeat(7,minmax(176px,1fr));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding:0 2px;
+  scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:2px}
+ .meals .mgrid::-webkit-scrollbar{display:none}
+ .meals .mcol{scroll-snap-align:start}}
+/* Bouton « barre latérale » : seulement là où le menu a la place d'être large (au-dessus de 1100 px). En menu réduit, il se place
+   en tête de la colonne d'icônes, comme dans les apps d'Apple sur iPad. */
+.sbt{display:none;place-items:center;flex:none;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--blue);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sbt:active{background:var(--fill,rgba(118,118,128,.12))}
+.sbt:focus-visible{outline:none;box-shadow:0 0 0 3px var(--blueb)}
+@media(min-width:1101px){.sbt{display:grid}}
+html.side-c .sbt{display:grid}
+@media(max-width:1100px){html:not(.side-c) .sbt{display:none}}
+/* Fermeture des fenêtres en verre (14 déc. 2026, l'utilisateur sur iPad : « quand je referme Créneaux, tout s'enlève sauf un
+   rectangle transparent qui persiste quelques secondes »). Seul le contenu s'effaçait : la fenêtre gardait son opacité pour que
+   le flou ne saute pas, et Safari laissait ce verre affiché après la fin de l'animation. Désormais, au dernier cinquième de la
+   fermeture, la fenêtre entière s'efface aussi, puis elle est masquée avant même d'être retirée : plus rien ne reste à l'écran. */
+@keyframes shout{80%{opacity:1}to{--fa:0;opacity:0;transform:translate(-50%,-48%) scale(.96)}}
+@keyframes spout{80%{opacity:1}to{--fa:0;opacity:0;transform:translateX(-50%) scale(.97)}}
+@keyframes popout{80%{opacity:1}to{--fa:0;opacity:0;transform:scale(.72)}}
+@keyframes pfzout{80%{opacity:1}to{--fa:0;opacity:0;transform:var(--zb) translate(var(--zx),var(--zy)) scale(var(--zs));border-radius:60px}}
+@keyframes shoutm{80%{opacity:1}to{opacity:0;transform:translateX(-50%) translateY(105%)}}
+#ov.gone{visibility:hidden}
+/* Fonds de la veille (14 déc. 2026, iPad : « le cercle de contour déborde sur les autres à côté ») : l'anneau de la couleur choisie
+   dépassait de 6,5 px dans un écart de 6 px. Écart de 14 px, anneau fin séparé de la pastille par un liseré, place gardée autour. */
+.mu-sw{gap:14px;padding:6px;margin:-6px -6px -6px 0;flex-wrap:wrap;justify-content:flex-end}
+.mu-sw button{width:36px;height:36px;flex:none}
+.mu-sw [aria-checked=true]::after{inset:-5px;box-shadow:0 0 0 2px var(--accent)}
+/* Tâches sur tablette (14 déc. 2026 : « la carte de tâche est très proche de la barre du nombre de tâches et de la pastille ronde ») :
+   14 px d'air sous l'en-tête de chaque colonne, comme la colonne « À prendre ». Le fondu du haut reste plus court que cet air,
+   la première carte n'est donc plus voilée. */
+@media(min-width:821px){.tk-bd{padding-top:14px}}
+/* Le nom de l'app partage sa ligne avec le bouton du menu : un cran plus petit, il tient en entier. */
+@media(min-width:1101px){html:not(.side-c) .nav .brand{font-size:1.125rem;letter-spacing:-.015em;padding:0 0 0 6px;text-overflow:clip}html:not(.side-c) .nav .brow{gap:2px}html:not(.side-c) .nav .sbt{margin-right:-6px}}
