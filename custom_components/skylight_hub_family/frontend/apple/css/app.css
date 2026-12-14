@@ -3044,3 +3044,5 @@ html.side-c .sbt{display:grid}
 /* … et son contenu se centre en hauteur : même marge au-dessus du titre et sous la pastille. */
 .ev.t:not(.s){display:flex!important;flex-direction:column;justify-content:center;padding-top:0!important;padding-bottom:0!important}
 .ev.t:not(.s)>b{flex:none}
+/* l'arc du widget se tourne au doigt : le geste horizontal lui appartient */
+.kw .wa{touch-action:pan-y;cursor:grab}
