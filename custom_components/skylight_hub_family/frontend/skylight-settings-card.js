@@ -10,7 +10,7 @@
  * config du dashboard (`kiosk_mode:` + template), pas ici.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.8';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; })
@@ -79,7 +79,7 @@ button.row{cursor:pointer}
 .btn[disabled]{opacity:.45;cursor:default}
 .dangerrow .rl b{color:#C0392B}
 .mask{position:fixed;inset:0;background:rgba(24,24,28,.42);display:grid;place-items:center;padding:18px;z-index:30}
-.sheet{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(20,20,30,.3);max-height:90vh;overflow:auto}
+.sheet{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(20,20,30,.3);max-height:calc(var(--shf-h,100vh)*0.9);overflow:auto}
 .sheet h3{margin:0;font-size:18px;letter-spacing:-.015em}
 .sheet .ss{font-size:13px;color:#8A8F9C;margin-top:3px;line-height:1.45}
 .blk{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:12.8px;line-height:1.5}
@@ -351,11 +351,6 @@ out.push({
       + '<div class="grp"><div class="gt">Application</div><div class="card">'
       + '<div class="row"><span class="rl"><b>Version</b><span>App Famille</span></span>'
       + '<span class="val">' + this._esc(this._cfg.version || '0.1.0') + '</span></div>'
-      /* témoin d'affichage : ce que CET appareil voit vraiment. Sert à savoir
-         si le client a bien chargé la dernière version, et quelle taille il
-         annonce — les deux causes de bug qu'on ne peut pas deviner à distance. */
-      + '<div class="row"><span class="rl"><b>Affichage mesuré</b><span>Tronc commun, fenêtre, zone visible</span></span>'
-      + '<span class="val" style="font-size:11px">' + this._esc(displayProbe()) + '</span></div>'
       + '</div></div>'
 
       + '<div class="grp"><div class="gt">Désinstallation</div><div class="card">'
@@ -387,8 +382,8 @@ out.push({
       if (!h) return;
       let ok = false;
       try {
-        const m = await import('/skylight-static/firstrun.js?v=0.6.7');
-        ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
+        const m = await import('/skylight-static/firstrun.js?v=0.6.8');
+        ok = await m.confirmAlert(document.body, { light: true, title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
       } catch (e) { ok = window.confirm('Repartir de zéro ? Toutes les données de l’application seront effacées.'); }
       if (!ok) return;
       try { await h.callWS({ type: 'skylight_hub_family/fresh_start' }); location.reload(); } catch (e) { /* ignore */ }

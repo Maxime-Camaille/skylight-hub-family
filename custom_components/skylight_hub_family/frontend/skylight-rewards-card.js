@@ -94,14 +94,14 @@ function slug(s) {
  * Jetons, en-tête et calculs viennent de famille-core.js : cette carte n'en
  * garde plus de copie. `CORE_URL` porte la version — l'incrémenter en même
  * temps que la ressource `famille-core` (ETAT-CHANTIER.md §9.2). */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.8';
 let CORE = null;
 let localDay;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; localDay = m.localDay; return m; });
 
 const CSS = `
-:host{display:block;height:100%;max-height:100vh;overflow:hidden;font-family:${SANS};color:${INK};background:#fff}
+:host{display:block;height:100%;max-height:var(--shf-h,100vh);overflow:hidden;font-family:${SANS};color:${INK};background:#fff}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .page{display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden;background:#fff}
 

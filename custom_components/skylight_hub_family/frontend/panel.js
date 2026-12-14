@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.7';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.8';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.8';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.7';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.8';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -39,6 +39,24 @@ const OB_COLORS = [
   '#C2185B', '#C22F2F', '#E0622A', '#7A4B2A', '#A9762F', '#F5A623', '#2B3038',
 ];
 
+/* Barre de Home Assistant, montrée quand le plein écran est désactivé sur un écran étroit
+ * (téléphone) : c'est la barre que chaque page de HA affiche sur téléphone, avec son
+ * bouton ☰ qui ouvre le menu de HA. En plein écran, elle disparaît. */
+const HABAR_CSS = `.habar{display:none;box-sizing:border-box;flex:0 0 auto;height:calc(56px + var(--shf-bt,0px));
+  padding:var(--shf-bt,0px) 4px 0;align-items:center;
+  background:var(--app-header-background-color,var(--primary-color,#03a9f4));color:var(--app-header-text-color,#fff);
+  border-bottom:var(--app-header-border-bottom,none);font-family:var(--ha-font-family-body,Roboto,system-ui,sans-serif)}
+:host(.shf-bar) .habar{display:flex}
+.habar button{flex:0 0 auto;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:inherit;
+  display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.habar button:active{background:rgba(127,127,127,.22)}
+.habar button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.habar svg{width:24px;height:24px;fill:currentColor}
+.habar span{margin-left:20px;font-size:20px;font-weight:400;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+const habarHtml = (title) => `<header class="habar"><button type="button" data-habar aria-label="Menu de Home Assistant">`
+  + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg></button>`
+  + `<span>${esc(title)}</span></header>`;
+
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function toDataUri(url) {
@@ -60,7 +78,7 @@ const CSS = `
   --skylight-serif:var(--theme-serif,Literata,"Iowan Old Style",Georgia,serif);
   display:block;height:var(--shf-h,100vh);overflow:hidden;background:#fff;color:#1F2328;
   font-family:var(--skylight-sans)}
-.app{display:flex;height:var(--shf-h,100vh);overflow:hidden;background:#fff}
+.app{display:flex;box-sizing:border-box;height:var(--shf-h,100vh);overflow:hidden;background:#fff;padding-top:calc(var(--shf-sat,0px) + var(--shf-sag,0px))}
 /* En kiosque, l'app se pose par-dessus la mise en page de HA : masquer la
    sidebar ne suffit pas, son conteneur garde une colonne de 255 px. */
 :host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100vh);z-index:9999}
@@ -316,6 +334,49 @@ button.o-select{display:inline-flex;align-items:center;justify-content:space-bet
 .v2empty{color:#8A8F9C;margin:18px 0}
 `;
 
+
+/* Écran qui ne se soulève plus (14 déc. 2026, « je peux toujours soulever toute l'interface »).
+   Dans l'app Home Assistant de l'iPhone, la page entière est posée dans une couche qui défile et
+   rebondit, et le réglage CSS « overscroll-behavior » ne l'arrête pas toujours. Au premier
+   mouvement du doigt, on regarde si un élément sous le doigt peut vraiment défiler dans ce sens
+   (une colonne, une liste, le tableau des repas…). Si oui, le geste lui appartient ; sinon, on
+   l'annule : rien d'autre ne bouge, et la page ne se soulève plus. Les gestes propres à l'app
+   (glisser les jours, tirer pour recharger) reçoivent toujours le doigt. */
+function shfNoBounce(doc) {
+  if (!doc || doc.__shfNoBounce) return;
+  const win = doc.defaultView || window;
+  let x0 = 0, y0 = 0, decided = false, block = false;
+  const canScroll = (el, dx, dy) => {
+    if (!el || el.nodeType !== 1) return false;
+    const cs = win.getComputedStyle(el);
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      if (!/(auto|scroll)/.test(cs.overflowY) || el.scrollHeight <= el.clientHeight + 1) return false;
+      return dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    }
+    if (!/(auto|scroll)/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 1) return false;
+    return dx > 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+  };
+  doc.addEventListener('touchstart', (e) => {
+    decided = false; block = false;
+    if (e.touches.length !== 1) { decided = true; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true, capture: true });
+  doc.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 1) return;
+    if (!decided) {
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+      decided = true;
+      const path = e.composedPath ? e.composedPath() : [e.target];
+      const t = path[0];
+      const field = t && t.nodeType === 1 && t.matches && t.matches('input[type=range],textarea');
+      block = !field && !path.some((el) => el !== doc.documentElement && el !== doc.body && canScroll(el, dx, dy));
+    }
+    if (block && doc.__shfOn !== false && e.cancelable) e.preventDefault();
+  }, { passive: false, capture: true });
+  doc.__shfNoBounce = true;
+}
+
 class FamillePanel extends HTMLElement {
   constructor() {
     super();
@@ -329,7 +390,7 @@ class FamillePanel extends HTMLElement {
 
   set panel(v) { this._panel = v; }
   set route(v) { this._route = v; }
-  set narrow(v) { this._narrow = v; }
+  set narrow(v) { this._narrow = v; this._syncBar(); }
 
   _trace(msg) {
     try { (window.__familleTrace = window.__familleTrace || []).push(String(msg)); } catch (e) { /* ignore */ }
@@ -354,13 +415,52 @@ class FamillePanel extends HTMLElement {
    * Home Assistant), ni moins. Les marges de l'encoche et de la barre d'accueil sont
    * transmises au style Apple, dont le cadre ne les voit pas (env() vaut 0 dans un iframe). */
   connectedCallback() {
+    shfNoBounce(document);
+    document.__shfOn = true;
     if (!this._onFit) {
       this._onFit = () => this._fitSoon();
       window.addEventListener('resize', this._onFit);
       window.addEventListener('orientationchange', this._onFit);
-      if (window.visualViewport) window.visualViewport.addEventListener('resize', this._onFit);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', this._onFit);
+        window.visualViewport.addEventListener('scroll', this._onFit);
+        window.addEventListener('scroll', this._onFit, { passive: true });
+      }
     }
     this._fitSoon();
+  }
+
+  /* iPad, iPhone : sur iOS, tirer l'écran fait « rebondir » toute la page de Home Assistant,
+     même quand rien n'y défile, et découvre son fond noir sous l'app. Tant que l'app est
+     ouverte, la page ne rebondit plus (le défilement se fait dans les listes de l'app) et
+     son fond prend la couleur de l'app : rien de noir ne peut apparaître. */
+  _lockRoot() {
+    let st = document.getElementById('shf-root-lock');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'shf-root-lock';
+      document.head.appendChild(st);
+    }
+    let bg = '';
+    try {
+      const fd = this._frame && this._frame.isConnected && this._frame.contentDocument;
+      if (fd && fd.body) bg = getComputedStyle(fd.body).backgroundColor;
+    } catch (e) { /* cadre pas encore prêt */ }
+    if (!bg || bg === 'rgba(0, 0, 0, 0)') {
+      const el = this.shadowRoot && (this.shadowRoot.querySelector('.app') || this.shadowRoot.firstElementChild);
+      for (const x of [el, this]) {
+        if (!x) continue;
+        const c = getComputedStyle(x).backgroundColor;
+        if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { bg = c; break; }
+      }
+    }
+    const css = 'html,body{overscroll-behavior:none!important}' + (bg ? `html,body{background-color:${bg}!important}` : '');
+    if (st.textContent !== css) st.textContent = css;
+  }
+
+  _unlockRoot() {
+    const st = document.getElementById('shf-root-lock');
+    if (st) st.remove();
   }
 
   _fitSoon() {
@@ -375,7 +475,10 @@ class FamillePanel extends HTMLElement {
       probe = document.createElement('div');
       probe.id = 'skylight-safe-probe';
       probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
-        + 'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+        /* L'app Home Assistant transmet les marges de l'écran dans --app-safe-area-inset-* ;
+           env() peut y valoir 0. On lit donc d'abord ses variables, comme le fait HA lui-même. */
+        + 'padding-top:var(--app-safe-area-inset-top,env(safe-area-inset-top,0px));'
+        + 'padding-bottom:var(--app-safe-area-inset-bottom,env(safe-area-inset-bottom,0px))';
       document.body.appendChild(probe);
     }
     const cs = getComputedStyle(probe);
@@ -383,11 +486,44 @@ class FamillePanel extends HTMLElement {
     const safeBottom = parseFloat(cs.paddingBottom) || 0;
     const kiosk = this.classList.contains('skylight-kiosk');
     const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    const top = kiosk ? 0 : Math.max(0, this.getBoundingClientRect().top);
-    const h = Math.max(240, Math.round(vh - top));
+    /* Clavier ouvert (iPhone) : la partie visible de l'écran rétrécit et iOS la fait glisser
+       vers le haut. L'app suit cette partie visible — elle s'arrête au-dessus du clavier et
+       se décale d'autant — au lieu de garder la taille de l'écran entier : sinon tout
+       remontait sous l'heure et un fond noir apparaissait au-dessus du clavier. */
+    const vv = window.visualViewport;
+    const kb = !!(vv && vv.height < vh - 80);
+    const prevShift = this._shift || 0;
+    /* Position du panneau sans notre décalage. Clavier fermé, c'est sa place normale (0 en plein
+       écran, sous la barre de HA sinon) : on la retient. Clavier ouvert, iOS peut faire glisser la
+       partie visible (offsetTop) ET toute la page (défilement de la fenêtre, même quand elle ne
+       défile pas d'habitude) pour montrer le champ : la place du panneau change alors. Le décalage
+       ramène son haut exactement en haut de la partie visible, quel que soit le glissement d'iOS. */
+    const natural = this.getBoundingClientRect().top - prevShift;
+    if (!kb) this._baseTop = kiosk ? 0 : Math.max(0, natural);
+    const base = kiosk ? 0 : (this._baseTop || 0);
+    const top = kb ? base : (kiosk ? 0 : Math.max(0, natural));
+    const shift = kb ? Math.round((vv.offsetTop || 0) + base - natural) : 0;
+    /* Clavier ouvert : même sans décalage, le panneau garde une transformation. Elle fait de lui
+       le cadre de référence des fiches « position:fixed » du style Skylight : elles se centrent
+       alors dans la partie visible, au-dessus du clavier, au lieu de l'écran entier. */
+    if (shift !== prevShift || kb !== !!this._kb) {
+      this._shift = shift; this._kb = kb;
+      this.style.transform = kb ? `translateY(${shift}px)` : '';
+    }
+    const h = Math.max(200, Math.round((kb ? vv.height : vh) - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
-    const sat = Math.max(0, Math.round(safeTop - top));
-    const sab = Math.max(0, Math.round(safeBottom));
+    const satRaw = Math.max(0, Math.round(safeTop - top));
+    /* Avec la barre de HA, c'est elle qui couvre l'encoche ; l'app commence en dessous. */
+    const bar = this.classList.contains('shf-bar');
+    this.style.setProperty('--shf-bt', (bar ? satRaw : 0) + 'px');
+    const sat = bar ? 0 : satRaw;
+    const sab = kb ? 0 : Math.max(0, Math.round(safeBottom));
+    /* Le style Skylight (même document) lit les mêmes marges par ces variables. */
+    this.style.setProperty('--shf-sat', sat + 'px');
+    /* Sous l'encoche, une marge de plus : aucun titre ne vient toucher la Dynamic Island (Réglages arrivait pile dessous). */
+    this.style.setProperty('--shf-sag', (sat ? 10 : 0) + 'px');
+    this.style.setProperty('--shf-sab', sab + 'px');
+    this._lockRoot();
     const f = this._frame;
     if (f && f.isConnected) {
       try {
@@ -419,7 +555,24 @@ class FamillePanel extends HTMLElement {
     return this._kioskRoot;
   }
 
+  /* Barre de HA (voir HABAR_CSS) : écran étroit et plein écran désactivé. */
+  _syncBar() {
+    const on = !!(this._narrow && this._app && !this._app.kiosk);
+    if (on === this._barOn) return;
+    this._barOn = on;
+    this.classList.toggle('shf-bar', on);
+    this._fitSoon();
+  }
+
+  _wireBar() {
+    const b = this.shadowRoot && this.shadowRoot.querySelector('[data-habar]');
+    if (b) b.addEventListener('click', () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true })));
+  }
+
+  _barTitle() { return (this._panel && this._panel.title) || 'Skylight Hub Family'; }
+
   _syncKiosk() {
+    this._syncBar();
     const on = !!(this._app && this._app.kiosk);
     if (on === this._kioskOn) return;
     this._kioskOn = on;
@@ -452,11 +605,17 @@ class FamillePanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.__shfOn = false;   /* hors de l'app, les autres pages de HA défilent comme d'habitude */
     this._removeKiosk();
+    this._unlockRoot();
     if (this._onFit) {
       window.removeEventListener('resize', this._onFit);
       window.removeEventListener('orientationchange', this._onFit);
-      if (window.visualViewport) window.visualViewport.removeEventListener('resize', this._onFit);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', this._onFit);
+        window.visualViewport.removeEventListener('scroll', this._onFit);
+        window.removeEventListener('scroll', this._onFit);
+      }
       this._onFit = null;
     }
     if (this._onLoc) window.removeEventListener('location-changed', this._onLoc);
@@ -618,15 +777,17 @@ class FamillePanel extends HTMLElement {
     this._mounted = {};
     /* Hauteur : la place réellement disponible sous le haut du panneau (--shf-h, voir _fit).
        100vh débordait dans l'app Home Assistant, qui place le panneau sous la barre d'état. */
-    this.shadowRoot.innerHTML = `<style>:host{display:block;height:var(--shf-h,100dvh);overflow:hidden;overscroll-behavior:none;background:#F2F2F7}
+    this.shadowRoot.innerHTML = `<style>:host{display:flex;flex-direction:column;height:var(--shf-h,100dvh);overflow:hidden;overscroll-behavior:none;background:#F2F2F7}
 :host(.skylight-kiosk){position:fixed;inset:0;width:100vw;height:var(--shf-h,100dvh);z-index:9999}
 @media(prefers-color-scheme:dark){:host{background:#000}}
-iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
+iframe{display:block;flex:1 1 auto;min-height:0;width:100%;height:auto;border:0}
+${HABAR_CSS}</style>
+${habarHtml(this._barTitle())}<iframe title="Skylight Hub Family" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe>`;
+    this._wireBar();
     const f = this.shadowRoot.querySelector('iframe');
     f.dataset.src = src;
     this._frame = f;
-    f.addEventListener('load', () => { this._pushApp(); this._fit(); });
+    f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); } catch (e) { /* cadre pas prêt */ } });
     f.src = src;
   }
 
@@ -662,8 +823,10 @@ iframe{display:block;width:100%;height:100%;border:0}</style>
     this.shadowRoot.innerHTML = `<style>${CORE.coreCss()}
 ${CORE.NAV_CSS}
 ${CSS}
-${this._themeCss()}</style>
-      <div class="app">
+${this._themeCss()}
+${HABAR_CSS}
+:host(.shf-bar) .app{height:calc(var(--shf-h,100vh) - 56px - var(--shf-bt,0px))}</style>
+      ${habarHtml(this._barTitle())}<div class="app">
         <nav class="rail" aria-label="Navigation">
           <div class="logo"><img src="/skylight-static/icon.png" alt="Skylight Hub Family"></div>
           ${main.map((n) => this._btn(n)).join('')}
@@ -677,6 +840,7 @@ ${this._themeCss()}</style>
     this.shadowRoot.querySelectorAll('button[data-view]').forEach((b) => {
       b.addEventListener('click', () => this._show(b.dataset.view));
     });
+    this._wireBar();
   }
 
   _active() {
@@ -1468,7 +1632,7 @@ ${this._themeCss()}</style>
     const app = this._app || {};
     if (!app.tours || typeof app.tours !== 'object') app.tours = {};
     const v = view === 'repas-test' ? 'repas' : view;
-    m.showTour(this.shadowRoot, { key: 'skylight:' + v, view: v, tours: app.tours, callWS: (msg) => this._hass.callWS(msg) });
+    m.showTour(this.shadowRoot, { key: 'skylight:' + v, view: v, light: true, tours: app.tours, callWS: (msg) => this._hass.callWS(msg) });
   }
 
   async _obEnter() {

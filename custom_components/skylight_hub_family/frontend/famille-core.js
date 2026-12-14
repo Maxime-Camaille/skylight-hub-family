@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.7';
+import { SF_ICON } from './skylight-icons.js?v=0.6.8';
 
 /* =========================================================================
  * 1. JETONS
@@ -418,7 +418,7 @@ export const NAV_CSS = `
 .rail .sp{flex:1 1 auto}
 .rail .rule{width:38px;height:1px;background:#D7DDE5;margin:6px 0;flex:0 0 1px}
 .logo{width:36px;height:36px;border-radius:var(--f-r-logo,11px);background:#DCE3EC;color:var(--f-logo-ink,#4E5A6B);display:grid;place-items:center;font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:20px;margin-bottom:13px}
-.ri{width:62px;padding:9px 0 7px;border-radius:var(--f-r-nav,13px);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--f-rail-ink,#4A5464);cursor:pointer;border:0;background:none;font:inherit}
+.ri{width:calc(var(--f-rail-w,74px) - 6px);padding:9px 0 7px;border-radius:var(--f-r-nav,13px);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--f-rail-ink,#4A5464);cursor:pointer;border:0;background:none;font:inherit}
 .ri svg{width:var(--f-nav-icon,22px);height:var(--f-nav-icon,22px)}
 .ic{display:block;fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
 /* la réserve à laisser sous la dernière ligne quand la barre est flottante :
@@ -435,7 +435,7 @@ export const NAV_CSS = `
   --f-tabbar-inset:calc(var(--f-tabbar-h,64px) + 40px);
   --f-blue:#007AFF;--f-blue-press:#0062CC;--f-blue-soft:#E5F0FF;
   --f-blue-line:rgba(0,122,255,.42)}
-.ri .tx{font-size:11px;font-weight:500;line-height:1}
+.ri .tx{font-size:10px;font-weight:500;line-height:1;white-space:nowrap;letter-spacing:-.1px}
 .ri.on{background:#fff;color:var(--f-ink,#1F2328);box-shadow:${TOKENS.shadow.raised}}
 
 /* Contour au repos, plein quand l'onglet est actif : la règle doit valoir à
@@ -471,7 +471,7 @@ export const NAV_CSS = `
   .main .scroll,.main .body,.main .pbody{padding-bottom:var(--f-tabbar-inset);
     overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .tabbar{order:2;position:absolute;left:16px;right:16px;z-index:20;
-    bottom:calc(8px + env(safe-area-inset-bottom,0px));
+    bottom:calc(8px + var(--shf-sab,env(safe-area-inset-bottom,0px)));
     height:var(--f-tabbar-h,64px);display:flex;align-items:stretch;
     box-sizing:border-box;overflow:hidden;padding:0 8px;border-radius:32px;
     background:linear-gradient(180deg,rgba(255,255,255,.52) 0%,rgba(224,234,248,.32) 100%);
@@ -507,7 +507,7 @@ export const NAV_CSS = `
      épaissit le trait — c'est le seul signal possible sans inventer un dessin. */
   .tabbar .ri.on .tx{font-weight:700}
   /* le bouton flottant remonte au-dessus de la barre et de la zone gestuelle */
-  .fab{bottom:calc(var(--f-tabbar-h,64px) + 34px + env(safe-area-inset-bottom,0px))!important}
+  .fab{bottom:calc(var(--f-tabbar-h,64px) + 34px + var(--shf-sab,env(safe-area-inset-bottom,0px)))!important}
 }
 /* sans flou (vieux moteur), le verre deviendrait transparent : on l'opacifie */
 /* ---- la colonne « une personne » ----
@@ -563,7 +563,7 @@ export const NAV_CSS = `
   opacity:0;transition:opacity .18s ease}
 .f-navscrim.on{opacity:1}
 .f-navsheet{position:fixed;left:16px;right:16px;z-index:901;
-  bottom:calc(var(--f-tabbar-h,64px) + 20px + env(safe-area-inset-bottom,0px));
+  bottom:calc(var(--f-tabbar-h,64px) + 20px + var(--shf-sab,env(safe-area-inset-bottom,0px)));
   padding:12px 10px 14px;border-radius:32px;
   background:linear-gradient(180deg,rgba(255,255,255,.52) 0%,rgba(224,234,248,.32) 100%);
   -webkit-backdrop-filter:blur(38px) saturate(260%) brightness(1.12) contrast(1.04);
@@ -827,7 +827,7 @@ export function initialOf(name, upper) {
 
 /* la pastille du geste : elle appartient a l'app, pas a une carte */
 export const PTR_CSS = `
-.f-ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);
+.f-ptr{position:fixed;left:50%;top:calc(10px + var(--shf-sat,env(safe-area-inset-top,0px)));transform:translate(-50%,-8px);
   z-index:10003;display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;
   background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   box-shadow:0 8px 26px rgba(20,24,40,.18),inset 0 0 0 1px rgba(20,24,40,.06);
@@ -906,12 +906,12 @@ export function closeSheet(root) {
 }
 
 export const SHEET_CSS = `
-.panel{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:92vw;background:#fff;z-index:99;border-radius:var(--f-r-sheet,24px) 0 0 var(--f-r-sheet,24px);box-shadow:${TOKENS.shadow.sheet};display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.panel{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:92vw;background:#fff;z-index:99;border-radius:var(--f-r-sheet,24px) 0 0 var(--f-r-sheet,24px);box-shadow:${TOKENS.shadow.sheet};display:none;flex-direction:column;padding:max(16px,var(--shf-sat,env(safe-area-inset-top,0px))) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .panel.on{display:flex}
-.panel.compact{top:50%;left:50%;right:auto;bottom:auto;width:400px;height:auto;max-height:82vh;transform:translate(-50%,-50%);border-radius:22px;padding-bottom:0}
+.panel.compact{top:50%;left:50%;right:auto;bottom:auto;width:400px;height:auto;max-height:calc(var(--shf-h,100vh)*0.82);transform:translate(-50%,-50%);border-radius:22px;padding-bottom:0}
 .panel.compact .pfoot{padding-bottom:16px}
 /* panneau ancré sous son bouton (comportement attendu pour un « Filtrer ») */
-.panel.anchor{top:auto;bottom:auto;right:auto;transform:none;width:336px;border-radius:16px;max-height:calc(100vh - 140px);padding-bottom:0}
+.panel.anchor{top:auto;bottom:auto;right:auto;transform:none;width:336px;border-radius:16px;max-height:calc(var(--shf-h,100vh) - 140px);padding-bottom:0}
 .panel.anchor .ptop{padding:12px 14px 2px}
 .panel.anchor .pttl{font-size:17px}
 .panel.anchor .pbody{padding:8px 14px 14px}
@@ -922,10 +922,10 @@ export const SHEET_CSS = `
 .back svg{width:18px;height:18px;fill:currentColor}
 .pbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:8px;scrollbar-width:none}
 .pbody::-webkit-scrollbar{display:none}
-.pfoot{flex:0 0 auto;padding:10px 0 min(24px,max(10px,env(safe-area-inset-bottom,0px)));background:#fff}
+.pfoot{flex:0 0 auto;padding:10px 0 min(24px,max(10px,var(--shf-sab,env(safe-area-inset-bottom,0px))));background:#fff}
 @media (max-width:900px){
   .panel{width:100%;max-width:100%;border-radius:0}
-  .panel.compact{top:auto;bottom:0;left:0;right:0;width:100%;max-width:100%;height:auto;max-height:86vh;transform:none;border-radius:22px 22px 0 0;padding-top:16px;padding-bottom:min(24px,max(12px,env(safe-area-inset-bottom,0px)))}
+  .panel.compact{top:auto;bottom:0;left:0;right:0;width:100%;max-width:100%;height:auto;max-height:calc(var(--shf-h,100vh)*0.86);transform:none;border-radius:22px 22px 0 0;padding-top:16px;padding-bottom:min(24px,max(12px,var(--shf-sab,env(safe-area-inset-bottom,0px))))}
 }
 `;
 
@@ -950,7 +950,7 @@ export function toast(host, message, opts = {}) {
 }
 
 export const TOAST_CSS = `
-.f-toast{position:fixed;left:50%;bottom:calc(var(--f-tabbar-h,58px) + 34px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);max-width:min(420px,88vw);padding:11px 16px;border-radius:14px;background:#1F2328;color:#fff;font-family:var(--skylight-sans,Figtree,system-ui,sans-serif);font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 10px 28px rgba(20,24,40,.28);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:10002}
+.f-toast{position:fixed;left:50%;bottom:calc(var(--f-tabbar-h,58px) + 34px + var(--shf-sab,env(safe-area-inset-bottom,0px)));transform:translate(-50%,12px);max-width:min(420px,88vw);padding:11px 16px;border-radius:14px;background:#1F2328;color:#fff;font-family:var(--skylight-sans,Figtree,system-ui,sans-serif);font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 10px 28px rgba(20,24,40,.28);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:10002}
 .f-toast.on{opacity:1;transform:translate(-50%,0)}
 .f-toast[data-tone="ok"]{background:#1F6B45}
 .f-toast[data-tone="ko"]{background:#8C1D18}
@@ -1000,7 +1000,7 @@ export const EVENT_CSS = `
 .f-evt>*{flex:0 0 auto}
 .f-evt-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 16px 8px;scrollbar-width:none}
 .f-evt-body::-webkit-scrollbar{display:none}
-.f-evt-head{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#fff;padding:max(16px,env(safe-area-inset-top,0px)) 16px 6px;margin:0}
+.f-evt-head{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#fff;padding:max(16px,var(--shf-sat,env(safe-area-inset-top,0px))) 16px 6px;margin:0}
 .f-evt-title{margin:0;font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:30px;
   line-height:1.12;font-weight:600;letter-spacing:-.01em;color:#1F2328}
 .f-evt-x{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:#F1F2F4;
@@ -1044,7 +1044,7 @@ export const EVENT_CSS = `
    champ (le lieu ou la description) apparaissait sous lui — l'effet « barre de
    navigation » que ce n'est pas. Il est simplement le dernier element du
    formulaire, comme « Ajouter » dans le formulaire de tache. */
-.f-evt-foot{flex:0 0 auto;background:#fff;padding:10px 16px min(24px,max(10px,env(safe-area-inset-bottom,0px)));margin:0}
+.f-evt-foot{flex:0 0 auto;background:#fff;padding:10px 16px min(24px,max(10px,var(--shf-sab,env(safe-area-inset-bottom,0px))));margin:0}
 /* le choix de repetition : meme grammaire que les puces de jour du formulaire
    de tache — bloc gris, selection entouree de bleu */
 .f-evt-seg{display:flex;gap:6px}
@@ -1285,7 +1285,7 @@ export function installPullToRefresh(threshold = 96) {
   if (!document.getElementById('f-ptr-css')) {
     const st = document.createElement('style');
     st.id = 'f-ptr-css';
-    st.textContent = `.f-ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);\n  z-index:10003;display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;\n  background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);\n  box-shadow:0 8px 26px rgba(20,24,40,.18),inset 0 0 0 1px rgba(20,24,40,.06);\n  font-family:var(--skylight-sans,Figtree,system-ui,sans-serif);font-size:13.5px;font-weight:600;color:#2B2F38;\n  opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}\n.f-ptr.on{opacity:1}\n.f-ptr .sp{width:15px;height:15px;border-radius:50%;border:2px solid var(--f-blue,#007AFF);\n  border-right-color:transparent;transform:rotate(-45deg)}\n.f-ptr.ready .sp{border-right-color:var(--f-blue,#007AFF);transform:rotate(0)}\n.f-ptr.loading .sp{animation:f-ptrspin .7s linear infinite}\n@keyframes f-ptrspin{to{transform:rotate(360deg)}}`;
+    st.textContent = `.f-ptr{position:fixed;left:50%;top:calc(10px + var(--shf-sat,env(safe-area-inset-top,0px)));transform:translate(-50%,-8px);\n  z-index:10003;display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;\n  background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);\n  box-shadow:0 8px 26px rgba(20,24,40,.18),inset 0 0 0 1px rgba(20,24,40,.06);\n  font-family:var(--skylight-sans,Figtree,system-ui,sans-serif);font-size:13.5px;font-weight:600;color:#2B2F38;\n  opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}\n.f-ptr.on{opacity:1}\n.f-ptr .sp{width:15px;height:15px;border-radius:50%;border:2px solid var(--f-blue,#007AFF);\n  border-right-color:transparent;transform:rotate(-45deg)}\n.f-ptr.ready .sp{border-right-color:var(--f-blue,#007AFF);transform:rotate(0)}\n.f-ptr.loading .sp{animation:f-ptrspin .7s linear infinite}\n@keyframes f-ptrspin{to{transform:rotate(360deg)}}`;
     document.head.appendChild(st);
   }
   document.body.appendChild(pill);

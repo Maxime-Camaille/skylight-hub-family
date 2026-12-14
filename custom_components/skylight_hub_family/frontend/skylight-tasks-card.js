@@ -34,7 +34,7 @@
  */
 
 const CSS = `
-:host{display:block;height:100%;max-height:100vh;overflow:hidden;--em-fade:.65;--em-sat:1;font-family:var(--skylight-sans,Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);color:#1F2328}
+:host{display:block;height:100%;max-height:var(--shf-h,100vh);overflow:hidden;--em-fade:.65;--em-sat:1;font-family:var(--skylight-sans,Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);color:#1F2328}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .app{display:flex;height:100%;overflow:hidden;background:#fff}
 .main{flex:1 1 auto;min-width:0;min-height:0;position:relative;display:flex;flex-direction:column}
@@ -281,7 +281,7 @@ const CSS = `
 .esearch input::-webkit-search-cancel-button,.esearch input::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .esearch input::placeholder{color:#8A909E}
 .epick{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(20,24,40,.34)}
-.ecard{width:min(440px,92vw);max-height:min(80vh,620px);background:#fff;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(20,24,40,.28)}
+.ecard{width:min(440px,92vw);max-height:min(calc(var(--shf-h,100vh)*.8),620px);background:#fff;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(20,24,40,.28)}
 .ehead{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 8px 18px;font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:19px}
 .ehead .ex{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:0;background:#F3F5F8;cursor:pointer;display:grid;place-items:center;color:#2B2F38}
 .ehead .ex svg{width:16px;height:16px;fill:currentColor}
@@ -386,7 +386,7 @@ const CARD_VERSION = 'v127';
  * ressource `famille-core` (voir ETAT-CHANTIER.md). En production la ressource
  * est déjà chargée : cet import retrouve le MÊME module, évalué une seule fois.
  * Hors Home Assistant, le banc d'essai pose `window.FAMILLE_CORE_URL`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.8';
 
 let CORE = null;
 let esc; let mix; let alpha; let localDay; let pastelOf; let tokens;

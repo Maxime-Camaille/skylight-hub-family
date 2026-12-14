@@ -88,7 +88,7 @@ const EMOJI_PICKER = [
 /* ---------- tronc commun ----------
  * En-tête, jetons et calculs dans famille-core.js. `CORE_URL` porte la version :
  * l'incrémenter en même temps que la ressource `famille-core`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.7';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.8';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; });
@@ -170,7 +170,7 @@ const STYLE = `
 .quick button{flex:1 1 0;border:0;border-radius:12px;padding:12px 8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#F4F5F7;color:#3A4050}
 .quick button.restes{background:#FFF3E2;color:#5C451A}
 .libhead{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:${MUTED};margin-top:2px}
-.lib{display:flex;flex-direction:column;gap:5px;max-height:30vh;overflow:auto;padding-right:2px}
+.lib{display:flex;flex-direction:column;gap:5px;max-height:calc(var(--shf-h,100vh)*0.3);overflow:auto;padding-right:2px}
 .libitem{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:#F4F5F7;padding:9px 11px;font:inherit;font-size:14px;color:${INK};text-align:left;cursor:pointer}
 .libitem .em{font-size:16px}
 .actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}

@@ -118,8 +118,8 @@
       const m = it ? meta(it) : { c: p.color, a: p.accent };
       P.push([k, p.name]);
       const ph = p.photo || '';
-      if (ph && ph[0] !== ':') IMG[k] = ph;
-      prof[k] = { n: p.name, col: m.pc || '', img: ph && ph[0] !== ':' ? ph : '', emo: ph && ph[0] === ':' ? ph.slice(1) : '', _hex: m.a || p.accent || p.color };
+      if (ph) IMG[k] = ph;
+      prof[k] = { n: p.name, col: m.pc || '', img: ph, _hex: m.a || p.accent || p.color };
       stars[k] = Number((cfg.stars || {})[p.id]) || 0;
     });
     const key = (pid) => (pid ? HA.keyOf[pid] || null : null);
@@ -539,11 +539,33 @@
       <a class="row" href="#/more/style">${sq('i-paint', '#AF52DE')}<b>Style de l’application</b><span class="rv">Apple</span>${ic('i-r', 13)}</a>
       <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
-      ${(window.SHF && SHF.narrow && !cfg.kiosk) ? `<button class="row" data-a="hamenu">${sq('i-home', '#34C759')}<b>Menu de Home Assistant</b>${ic('i-r', 13)}</button>` : ''}
-    </div><p class="gf">Le plein écran masque le menu de Home Assistant, pour une tablette au mur.</p></section>
+    </div><p class="gf">Le plein écran masque la barre et le menu de Home Assistant, pour une tablette au mur.</p></section>
     <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button></div>
     <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
   }
+
+  /* Fiche « Modifier le profil » : ses calendriers (même enregistrement que Réglages › Calendriers). */
+  window.HAPROF = {
+    cals(k) {
+      const p = ((HA.cfg && HA.cfg.profiles) || []).find((x) => x.id === HA.idOf[k]);
+      return p ? (p.calendars && p.calendars.length ? p.calendars : (p.calendar ? [p.calendar] : [])).slice() : null;
+    },
+    all() {
+      const st = (host._hass && host._hass.states) || {};
+      return Object.keys(st).filter((id) => id.startsWith('calendar.'))
+        .map((id) => ({ id, n: (st[id].attributes && st[id].attributes.friendly_name) || id }))
+        .sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    },
+    async save(k, list) {
+      try {
+        await ws({ type: 'calendars', profile: HA.idOf[k], calendars: list });
+        HA.cfg = await ws({ type: 'config' });
+        if (window.SHF) SHF.refresh();
+        if (HA.cal && HA.cal.refresh) HA.cal.refresh(true);
+        draw();
+      } catch (err) { toast('Impossible : ' + ((err && err.message) || err)); }
+    },
+  };
 
   function calPage() {
     const cfg = HA.cfg || {};
@@ -615,7 +637,11 @@
     window.moreV = function () {
       if (U.sub === 'calendriers') return calPage();
       if (U.sub === 'style') return stylePage();
-      return String(mv0()).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
+      /* En haut de Réglages : le logo et le nom de l'app, pas la date, l'heure et la météo (14 déc. 2026, « pas besoin de remettre
+         le header avec la date, l'heure et la météo dans une vue de réglage »). */
+      const v = (HA.cfg && HA.cfg.version) ? 'Version ' + HA.cfg.version : '';
+      const appHead = `<header class="vh top pl-app"><img class="pl-ic" src="assets/icon/icon.svg" alt="" width="60" height="60"><div class="pl-id"><h1 class="r">Skylight Hub Family</h1><span>Réglages${v ? ' · ' + v : ''}</span></div></header>`;
+      return String(mv0()).replace(/<header class="vh top">[\s\S]*?<\/header>\s*<h2 class="pl-t r">Réglages<\/h2>/, appHead).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
     };
     VIEWS.more = window.moreV;
     document.addEventListener('click', async (e) => {

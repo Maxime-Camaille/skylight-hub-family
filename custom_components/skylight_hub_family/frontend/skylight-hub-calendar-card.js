@@ -87,7 +87,7 @@ button{font:inherit;color:inherit}
 .pill.ghost .plus{width:20px;height:20px;border-radius:50%;background:#007AFF;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700;line-height:1;flex:0 0 20px}
 .pill.ghost .addlbl{color:#007AFF;font-weight:650;background:none;border:0;height:auto;padding:0}
 .mask{position:fixed;inset:0;background:rgba(24,24,28,.42);display:grid;place-items:center;padding:18px;z-index:40}
-.cfgbox{background:#fff;border-radius:20px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(20,20,30,.3);max-height:86vh;display:flex;flex-direction:column}
+.cfgbox{background:#fff;border-radius:20px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(20,20,30,.3);max-height:calc(var(--shf-h,100vh)*0.86);display:flex;flex-direction:column}
 .cfgbox h3{margin:0;font-size:18px;letter-spacing:-.015em}
 .cfgsub{font-size:13px;color:#8B8B90;margin:4px 0 10px;line-height:1.45}
 .cfgerr{background:#FFF5F3;border:1px solid #F3DCD6;color:#7A3B31;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-bottom:8px}
@@ -132,7 +132,7 @@ button{font:inherit;color:inherit}
 .alertbar b{display:block;font-size:14px;color:#1F2328}
 .alertbar small{display:block;font-size:12px;color:#5C6370}
 .scrim{position:fixed;inset:0;background:rgba(18,22,32,.32);backdrop-filter:blur(2px);z-index:40}
-.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:88vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:20px 20px 16px;z-index:41}
+.sheet{position:fixed;left:50%;top:calc(50% + var(--shf-sat,0px)/2);transform:translate(-50%,-50%);width:min(460px,92vw);max-height:calc(var(--shf-h,100vh)*0.88 - var(--shf-sat,0px));overflow:auto;background:#fff;border-radius:22px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:20px 20px 16px;z-index:41}
 .stitle{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:22px;font-weight:600;margin:0 0 14px}
 .slab{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:650;color:#4A505E;margin-bottom:10px}
 .slab input{border:1.5px solid #DDE3EC;border-radius:11px;height:42px;padding:0 12px;font:inherit;font-size:14.5px;font-weight:500;color:#1F2328;background:#fff;outline:none}
@@ -150,7 +150,7 @@ button{font:inherit;color:inherit}
 .sbtns button{height:42px;border-radius:12px;padding:0 16px;font-size:13.5px;font-weight:650;cursor:pointer}
 .sbtns .cancel{border:1px solid #DDE3EC;background:#fff}
 .sbtns .go{border:0;background:#0A7CFF;color:#fff}
-.sbtns .go:disabled{opacity:.45;cursor:default}.sbtns .del{border:0;background:#FDECEA;color:#B3261E}.dmeta{font-size:13.5px;line-height:1.5;color:#4A505E;margin:0 0 12px}.allrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4A505E;margin:2px 0 10px;cursor:pointer}.allrow input{width:18px;height:18px;accent-color:#0A7CFF}
+.sbtns .go:disabled{opacity:.45;cursor:default}.sbtns .del{border:0;background:#FDECEA;color:#B3261E}.dmeta{font-size:13.5px;line-height:1.5;color:#4A505E;margin:0 0 12px}.allrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4A505E;margin:2px 0 10px;cursor:pointer}.allrow{justify-content:space-between;font-size:15px;font-weight:600;color:#1F2430;min-height:44px;margin:2px 0 8px}.allrow input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:#E3E6EC;transition:background .2s ease;cursor:pointer;outline:none}.allrow input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.04);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}.allrow input:checked{background:#34C759}.allrow input:checked::after{transform:translateX(20px)}.allrow input:focus-visible{box-shadow:0 0 0 3px rgba(10,124,255,.35)}
 @media (max-width:899px){
   .hdr{padding:8px 12px 2px;gap:6px;flex-wrap:wrap}
   .hl{flex:1 1 100%;gap:8px;min-width:0}
@@ -726,7 +726,7 @@ class SkylightCalendarCard extends HTMLElement {
           <label class="slab">Début<input id="evt-start" type="time" value="${esc(d.start || '')}"></label>
           <label class="slab">Fin<input id="evt-end" type="time" value="${esc(d.end || '')}"></label>
         </div>
-        <label class="allrow"><input type="checkbox" id="evt-allday"${d.allday ? ' checked' : ''}> Toute la journée</label>
+        <label class="allrow"><span>Toute la journée</span><input type="checkbox" role="switch" id="evt-allday"${d.allday ? ' checked' : ''}></label>
         ${edit && this._edit.item.ev.rrule ? `<label class="slab">Appliquer à</label>
           <div class="calpick scopepick">
             <button type="button" class="${(this._edit.scope || 'one') === 'one' ? 'on' : ''}" data-scope="one">Cette occurrence</button>
