@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.27';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.27';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.28';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.28';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.27';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.28';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
