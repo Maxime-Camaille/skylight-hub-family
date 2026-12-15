@@ -688,6 +688,7 @@ PERSON = vol.Schema(
     {
         vol.Required("name"): cv.string,
         vol.Optional("color"): cv.string,
+        vol.Optional("face"): cv.string,
         vol.Optional("calendar"): cv.string,
         vol.Optional("create_calendar", default=False): cv.boolean,
     }
@@ -726,7 +727,7 @@ async def ws_onboard(hass, connection, msg):
                 "i": ident,
                 "c": person.get("color") or "#DDE3EA",
                 "a": person.get("color") or "#7A8596",
-                "p": "",
+                "p": str(person.get("face") or ""),
                 "s": True,
                 "r": routine,
                 "k": calendar,
