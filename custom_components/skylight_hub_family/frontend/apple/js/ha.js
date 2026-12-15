@@ -743,7 +743,9 @@
          le header avec la date, l'heure et la météo dans une vue de réglage »). */
       const v = (HA.cfg && HA.cfg.version) ? 'Version ' + HA.cfg.version : '';
       const appHead = `<header class="vh top pl-app"><img class="pl-ic" src="assets/icon/icon.svg" alt="" width="60" height="60"><div class="pl-id"><h1 class="r">Skylight Hub Family</h1><span>Réglages${v ? ' · ' + v : ''}</span></div></header>`;
-      return String(mv0()).replace(/<header class="vh top">[\s\S]*?<\/header>\s*<h2 class="pl-t r">Réglages<\/h2>/, appHead).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings());
+      return String(mv0()).replace(/<header class="vh top">[\s\S]*?<\/header>\s*<h2 class="pl-t r">Réglages<\/h2>/, appHead).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings())
+        /* le logo et le nom ne s'affichent qu'en haut (15 déc. 2026, « il apparaît 2 fois, une fois en haut, une fois en bas ») */
+        .replace(/<div class="appid">[\s\S]*?<\/div>/, '');
     };
     VIEWS.more = window.moreV;
     document.addEventListener('click', async (e) => {
