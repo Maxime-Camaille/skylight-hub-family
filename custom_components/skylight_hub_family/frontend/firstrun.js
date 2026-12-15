@@ -167,7 +167,11 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .reassure b{color:var(--ink);font-weight:600}
 .know{text-align:left}
 .veil{padding:14px 16px 12px;text-align:left}.vtx{margin:0;font-size:15px;line-height:20px;color:var(--ink)}
-.walls{display:flex;gap:14px;margin:16px 0 4px;flex-wrap:wrap}
+.walls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
+.ob-hero.vh{padding-top:28px}
+.vprev{margin:22px auto 26px!important;max-width:100%}
+@media(min-width:601px){.vprev.vprev{width:min(100%,420px);padding:18px}}
+@media(min-width:601px) and (max-height:900px){.vprev.vprev{width:min(100%,360px);margin:16px auto 20px!important}.ob-hero.vh{padding-top:6px}}
 .wall{all:unset;cursor:pointer;display:grid;justify-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
 .ws{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);transition:box-shadow .2s}
 .ws .sym{width:22px;height:22px;color:#fff;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.5,.5,1)}
@@ -175,6 +179,18 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .wall:focus-visible .ws{outline:3px solid var(--blue);outline-offset:4px}
 .wn{font-size:13px;color:var(--ink2)}.wall.on .wn{color:var(--ink);font-weight:600}
 .vnote{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--ink2)}
+.vprev{position:relative;display:flex;align-items:center;gap:16px;aspect-ratio:16/10;margin:4px 0 22px;padding:22px;border-radius:22px;color:#fff;overflow:hidden;box-shadow:0 0 0 6px #1C1C1E,0 18px 40px rgba(0,0,0,.22);transition:background .35s ease}
+.vprev{container-type:inline-size;width:100%;box-sizing:border-box}
+.vl{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.vc{font-size:clamp(32px,15cqi,72px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.vprev.sk .vc{font-family:var(--skylight-serif,Literata,Georgia,serif);font-weight:600;letter-spacing:-.01em}
+.vd{font-size:14px;font-weight:600;opacity:.85;text-transform:capitalize}
+.vdots{display:flex;gap:5px;margin-top:6px}.vdots i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+.vr{flex:0 0 38%;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.vprev.sk .vr{background:rgba(255,255,255,.9);color:#1F2328}
+.vr small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+.vev{display:flex;align-items:center;gap:7px}.vev i{width:4px;height:22px;border-radius:2px;background:var(--c)}.vev em{display:block;height:9px;border-radius:5px;background:currentColor;opacity:.35}
+@media (prefers-reduced-motion:reduce){.vprev{transition:none}}
 .know .row.tall{align-items:flex-start;padding-top:11px;padding-bottom:11px}.know .txt b{white-space:normal}.know .txt span{white-space:normal;line-height:18px;margin-top:2px}
 .kic{margin-top:2px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:0 0 auto;margin-right:12px}.kic .sym{width:23px;height:23px}
 .look .d2{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;max-width:300px;margin-top:-6px}
@@ -258,8 +274,10 @@ function avatar(name, color, size, face) {
 /* Fin de l'accueil guidé : seulement ce qu'il est utile de savoir tout de suite (l'utilisateur : « les réglages, c'est le
    truc pas fun par excellence […] un compromis sur les fonctionnalités utiles »). Le reste se découvre dans Réglages. */
 const KNOW = [
-  ['paintbrush_fill', '#AF52DE', 'Changer de style', 'Apple ou Skylight, à tout moment dans Réglages. Rien n’est perdu.'],
-  ['display', '#007AFF', 'Plein écran', 'Masque la barre de Home Assistant, pour une tablette posée ou accrochée au mur.'],
+  ['paintbrush_fill', '#AF52DE', 'Style de l’application', 'Skylight ou Apple : changez quand vous voulez, rien n’est perdu.'],
+  ['display', '#007AFF', 'Plein écran', 'Activé : la barre de Home Assistant est masquée, comme sur une tablette au mur.'],
+  ['person_2_fill', '#8E8E93', 'Profils', 'Dans l’onglet Profils : prénom, avatar, couleur et calendrier de chacun.'],
+  ['sparkles', '#34C759', 'Revoir les tutoriels', 'Les fiches d’aide de chaque écran réapparaissent.'],
 ];
 /* Couleurs de l'écran de veille : les mêmes que dans l'app (HVW de la veille Apple, palette claire h du « bonjour »).
    bg = fond du bonjour Skylight, tout en douceur. */
@@ -342,8 +360,8 @@ export function mountOnboarding(root, ctx) {
   const tile = (k) => `<span class="src ${k}">${LOGO[k] || ''}</span>`;
   const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, wall: st.wall, at: Date.now() })); } catch (e) { /* ignore */ } };
   const go = (n) => { dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); paint(); ob.scrollTop = 0; };
-  const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 5 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
-    ${n > 0 && n < 5 ? `<div class="ob-steps" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 6 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
+    ${n > 0 && n < 6 ? `<div class="ob-steps" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 
   function paint() {
     const n = st.step;
@@ -414,6 +432,24 @@ export function mountOnboarding(root, ctx) {
           <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${emb('sky')}<b>Skylight</b><span class="d2">Des couleurs pleines et douces, des titres à empattements, un esprit papier.</span><span class="radio"></span></button>
         </div>
         <div class="reassure">${sym('arrow_counterclockwise')}<span><b>Rien n’est définitif.</b> Vous pourrez changer de style à tout moment dans les Réglages, sans rien perdre : profils, tâches, étoiles et rendez-vous restent les mêmes.</span></div>
+        <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
+    } else if (n === 5) {
+      /* Écran de veille : une étape à part (l'utilisateur : « si on rajoute aussi l'écran de veille, ça va commencer à
+         être beaucoup pour une seule étape »). L'aperçu suit le style choisi juste avant. */
+      const w = WALLS[st.wall] || WALLS.fuchsia;
+      const now = new Date();
+      const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const cols = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#4677A8']).slice(0, 5);
+      html = `<div class="ob-hero vh"><h1>Écran de veille</h1>
+        <p class="sub">Quand personne ne touche l’écran pendant un moment, et chaque nuit de 22 h à 6 h 30, l’app laisse place à une grande horloge avec la météo et les prochains rendez-vous.</p></div>
+        <div class="vprev ${st.look === 'skylight' ? 'sk' : 'ap'}" style="background:${wallBg(w)}" aria-hidden="true">
+          <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span>${st.look === 'skylight' ? `<span class="vdots">${cols.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span>` : ''}</div>
+          <div class="vr"><small>À venir</small>${cols.slice(0, 2).map((c, i) => `<span class="vev" style="--c:${esc(c)}"><i></i><em style="width:${i ? 52 : 70}%"></em></span>`).join('')}</div>
+        </div>
+        <div class="grp-h">Couleur</div>
+        <div class="grp veil"><div class="walls" role="radiogroup" aria-label="Couleur de l’écran de veille">${Object.entries(WALLS).map(([k, x]) => `<button class="wall ${st.wall === k ? 'on' : ''}" role="radio" aria-checked="${st.wall === k}" data-wall="${k}"><span class="ws" style="background:${wallBg(x)}">${sym('checkmark')}</span><span class="wn">${esc(x.n)}</span></button>`).join('')}</div></div>
+        <p class="grp-f">Cette couleur ne concerne que l’écran de veille : le reste de l’app ne change pas. Horaires, photos et cadran se règlent ensuite dans Réglages › Veille.</p>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
     } else {
@@ -423,11 +459,7 @@ export function mountOnboarding(root, ctx) {
         <h1>Tout est prêt</h1>
         <p class="sub">La première fois que vous ouvrirez un écran, il vous montrera l'essentiel.</p>
         <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52, p.face)).join('')}</div></div>
-        <div class="grp-h">Écran de veille</div>
-        <div class="grp veil"><p class="vtx">Quand personne ne touche l’écran pendant un moment, et chaque nuit de 22 h à 6 h 30, l’app laisse place à une grande horloge avec la météo et le prochain rendez-vous.</p>
-          <div class="walls" role="radiogroup" aria-label="Couleur de l’écran de veille">${Object.entries(WALLS).map(([k, w]) => `<button class="wall ${st.wall === k ? 'on' : ''}" role="radio" aria-checked="${st.wall === k}" data-wall="${k}"><span class="ws" style="background:${wallBg(w)}">${sym('checkmark')}</span><span class="wn">${esc(w.n)}</span></button>`).join('')}</div>
-          <p class="vnote">Cette couleur ne concerne que l’écran de veille : le reste de l’app ne change pas.</p></div>
-        <div class="grp-h">Bon à savoir</div>
+        <div class="grp-h">Bon à savoir · dans Réglages</div>
         <div class="grp know">${KNOW.map(([i, c, t, x]) => `<div class="row tall static"><span class="kic" style="background:${c}">${sym(i)}</span><span class="txt"><b>${esc(t)}</b><span>${esc(x)}</span></span></div>`).join('')}</div>
         <div class="foot"><button class="btn" data-enter>Commencer</button></div>`;
     }
@@ -460,13 +492,16 @@ export function mountOnboarding(root, ctx) {
     }
     if (n === 4) {
       qa('[data-look]').forEach((b) => { b.onclick = () => { st.look = b.dataset.look; save(); paint(); }; });
-      q('[data-install]').onclick = install;
     }
     if (n === 5) {
       ob.querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => {
         st.wall = b.dataset.wall; save();
         ob.querySelectorAll('[data-wall]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+        const pv = q('.vprev'); if (pv) pv.style.background = wallBg(WALLS[st.wall]);
       }; });
+      q('[data-install]').onclick = install;
+    }
+    if (n === 6) {
       q('[data-enter]').onclick = () => { setDeviceWall(st.wall); clearDraft(); ctx.done(st.look, { family: (st.family || '').trim(), colors: st.people.map((p) => p.color), wall: st.wall }); };
     }
   }
@@ -684,7 +719,7 @@ export function mountOnboarding(root, ctx) {
       // L'app reste en plein écran après l'accueil guidé (réglable ensuite).
       await ctx.hass().callWS({ type: 'skylight_hub_family/settings', theme: st.look, kiosk: true });
       st.busy = false;
-      go(5);
+      go(6);
     } catch (e) {
       st.busy = false;
       st.err = 'Création impossible : ' + ((e && e.message) || e);
@@ -700,7 +735,7 @@ function loadDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(OB_KEY) || 'null');
     if (!d || typeof d.step !== 'number' || (d.at && Date.now() - d.at > 7 * 86400000)) return null;
-    d.step = Math.max(0, Math.min(4, d.step));
+    d.step = Math.max(0, Math.min(5, d.step));
     d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '', face: typeof p.face === 'string' ? p.face : '' })) : [];
     d.family = typeof d.family === 'string' ? d.family : '';
     d.look = d.look === 'skylight' ? 'skylight' : 'apple';
