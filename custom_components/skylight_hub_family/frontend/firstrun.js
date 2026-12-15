@@ -150,7 +150,8 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .pv .fa.e{background:color-mix(in srgb,var(--c) 24%,#fff)}
 .pv .fa img{width:100%;height:100%;object-fit:cover}
 /* Apple : calendrier d'iPad */
-.pv.ap{background:radial-gradient(120% 90% at 0% 0%,#DCE6FA,transparent 60%),radial-gradient(90% 80% at 100% 100%,#F6DDEA,transparent 60%),#EEF0F5}
+.pv.ap{background:radial-gradient(55% 70% at 8% 12%,#7FB2FF,transparent 70%),radial-gradient(50% 60% at 62% 0%,#C9A7FF,transparent 70%),radial-gradient(60% 70% at 100% 70%,#FF9FC4,transparent 70%),radial-gradient(55% 60% at 30% 100%,#FFC98A,transparent 70%),#E9ECF6}
+.ap .gl{background:rgba(255,255,255,.42)!important;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .6px rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.35),0 8px 20px rgba(40,50,90,.16)!important}
 .ap .sb{position:absolute;left:8px;top:8px;bottom:8px;width:112px;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95),0 6px 16px rgba(0,0,0,.07);padding:10px 7px}
 .ap .sb .t{font-size:8.5px;font-weight:700;padding:0 4px}
 .ap .sb .q{height:14px;border-radius:7px;background:rgba(118,118,128,.12);margin:7px 0 4px;font-size:7px;color:rgba(60,60,67,.6);display:flex;align-items:center;gap:3px;padding:0 5px}
@@ -177,7 +178,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .ap .gd .dh{position:absolute;left:30px;right:0;top:0;height:20px;display:grid;grid-template-columns:repeat(5,1fr);font-size:7px;color:rgba(60,60,67,.7);align-items:center;text-align:center;border-bottom:.5px solid rgba(60,60,67,.15)}
 .ap .gd .dh span.on{color:#FF3B30;font-weight:600}
 .ap .gd .hr{position:absolute;left:0;right:0;border-top:.5px solid rgba(60,60,67,.13);font-size:5.5px;color:rgba(60,60,67,.5)}
-.ap .gd .hr span{position:absolute;left:5px;top:-4px;background:#fff;padding-right:2px}
+.ap .gd .hr span{position:absolute;left:5px;top:-4px;padding-right:2px}
 .ap .gd .vl{position:absolute;top:20px;bottom:0;border-left:.5px solid rgba(60,60,67,.1)}
 .ap .gd .ev{position:absolute;border-radius:5px;background:color-mix(in srgb,var(--c) 18%,#fff);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--c) 30%,#fff);padding:3px 4px;font-size:6.5px;font-weight:600;color:color-mix(in srgb,var(--c) 70%,#000);line-height:1.25}
 .ap .gd .ev small{display:block;font-weight:500;font-size:5.5px;opacity:.85}
@@ -426,13 +427,13 @@ export function mountOnboarding(root, ctx) {
       const H0 = 8, PX = 21.5, Y = (h) => 20 + (h - H0) * PX;
       const EV = [[1, 9, 10.5, 0, 'Piscine'], [2, 11, 12.25, 1, 'Dentiste'], [0, 14, 15.5, 2, 'Anniversaire'], [3, 13.5, 15, 0, 'Judo'], [4, 10, 11, 1, 'Marché'], [2, 17, 18.5, 3, 'Cinéma']];
       const colW = (520 - 128 - 8 - 30) / 5;
-      const apple = `<div class="pv ap"><div class="sb"><div class="t">Skylight Hub Family</div><div class="q">${s9('magnifyingglass')}Rechercher</div>
+      const apple = `<div class="pv ap"><div class="sb gl"><div class="t">Skylight Hub Family</div><div class="q">${s9('magnifyingglass')}Rechercher</div>
           ${[['house_fill', 'Accueil'], ['calendar', 'Calendrier', 1], ['fork_knife', 'Repas'], ['checkmark_circle', 'Tâches'], ['gift', 'Récompenses'], ['ellipsis', 'Plus']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}
-          <div class="wk"><span class="sg"><i>Semaine</i><i>Mois</i></span><b>${now.getDate()} ${esc(fmt(now, { month: 'long' }))}</b>
+          <div class="wk gl"><span class="sg"><i>Semaine</i><i>Mois</i></span><b>${now.getDate()} ${esc(fmt(now, { month: 'long' }))}</b>
             <div class="ar">${[-3, -2, -1, 0, 1, 2, 3].map((k) => `<span class="${k ? '' : 'on'}">${day(k).getDate()}</span>`).join('')}</div></div></div>
         <div class="hd"><b>${esc(cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })))}</b><span>${esc(hh)}</span></div>
-        <div class="tb"><span class="sg"><i>Jour</i><i class="on">Semaine</i><i>Mois</i></span><span class="av">${who.map(fa).join('')}</span><span class="cp">Aujourd’hui</span><span class="pl">${s9('plus')}</span></div>
-        <div class="gd"><div class="dh">${[0, 1, 2, 3, 4].map((k) => `<span class="${k ? '' : 'on'}">${esc(fmt(day(k), { weekday: 'short', day: 'numeric' }))}</span>`).join('')}</div>
+        <div class="tb"><span class="sg gl"><i>Jour</i><i class="on">Semaine</i><i>Mois</i></span><span class="av">${who.map(fa).join('')}</span><span class="cp gl">Aujourd’hui</span><span class="pl">${s9('plus')}</span></div>
+        <div class="gd gl"><div class="dh">${[0, 1, 2, 3, 4].map((k) => `<span class="${k ? '' : 'on'}">${esc(fmt(day(k), { weekday: 'short', day: 'numeric' }))}</span>`).join('')}</div>
           ${[9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((h) => `<div class="hr" style="top:${Y(h)}px"><span>${h}:00</span></div>`).join('')}
           ${[0, 1, 2, 3, 4].map((k) => `<div class="vl" style="left:${30 + k * colW}px"></div>`).join('')}
           ${EV.map(([d, a, b, w, t]) => `<div class="ev" style="--c:${esc(P(w).color)};left:${30 + d * colW + 2}px;width:${colW - 4}px;top:${Y(a) + 1}px;height:${(b - a) * PX - 2}px">${esc(t)}<small>${String(Math.floor(a)).padStart(2, '0')}:${a % 1 ? String(Math.round((a % 1) * 60)).padStart(2, '0') : '00'}</small></div>`).join('')}
@@ -447,8 +448,8 @@ export function mountOnboarding(root, ctx) {
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application. Vous pourrez en changer à tout moment dans les Réglages.</p></div>
         <div class="looks" role="radiogroup">
-          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="d2">Comme les apps de votre iPhone et iPad : verre, barre latérale, calendrier heure par heure.</span><span class="radio"></span></button>
-          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="d2">Comme un écran familial accroché au mur : grandes colonnes par jour, couleurs pleines, titres élégants.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="d2">Le verre d’iOS 26 : panneaux translucides, flou et reflets, typographie d’Apple.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="d2">Des aplats de couleurs pastel, opaques et doux, des titres à empattements et un rail d’icônes.</span><span class="radio"></span></button>
         </div>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
@@ -502,7 +503,7 @@ export function mountOnboarding(root, ctx) {
       if (window.ResizeObserver) { const ro = new ResizeObserver(fit); qa('.mini .scr').forEach((m) => ro.observe(m)); }
       q('[data-install]').onclick = install;
     }
-    if (n === 5) q('[data-enter]').onclick = () => { clearDraft(); ctx.done(st.look); };
+    if (n === 5) q('[data-enter]').onclick = () => { clearDraft(); ctx.done(st.look, { family: (st.family || '').trim(), colors: st.people.map((p) => p.color) }); };
   }
 
   /* --- fiche personne --- */
@@ -934,6 +935,8 @@ svg{position:relative;width:min(70vw,80vmin);overflow:visible;filter:drop-shadow
     requestAnimationFrame(() => requestAnimationFrame(() => { h.classList.add('in'); setTimeout(res, 380); }));
   });
   covered.then(() => { h.addEventListener('pointerdown', (e) => { e.preventDefault(); end(true); }); });
-  timer = setTimeout(() => end(false), reduced ? 1400 : (sky ? 3000 : 3700));
-  return { covered, end };
+  const dur = reduced ? 1400 : (sky ? 3000 : 3700);
+  // `hold` : c'est l'appelant qui referme (après avoir mis l'app en place dessous), au plus tôt après `dur`.
+  if (!opts.hold) timer = setTimeout(() => end(false), dur);
+  return { covered, end, dur };
 }

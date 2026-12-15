@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.37';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.37';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.38';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.38';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.37';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.38';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -1745,19 +1745,32 @@ ${HABAR_CSS}
     this.shadowRoot.innerHTML = '';
     this._obApple = m.mountOnboarding(this.shadowRoot, {
       hass: () => this._hass,
-      done: (theme) => this._obAppleDone(theme),
+      done: (theme, info) => this._obAppleDone(theme, info),
     });
   }
 
-  async _obAppleDone(theme) {
-    this._obApple = null;
-    this._mounted = {};
-    await this._load();
-    this._syncKiosk();
-    if (THEMES) { try { THEMES.applyTheme(this, theme || (this._app && this._app.theme)); } catch (e) { /* thème de base */ } }
-    if (this._appTheme()) { this._paintApp(); return; }
-    this._paint();
-    await this._show(this._view || 'calendrier');
+  /* Fin de l'accueil guidé (15 déc. 2026, l'utilisateur : « à la toute fin, quand ils arrivent sur leur interface, il faut
+     mettre aussi le bonjour, adapté au style choisi ») : le « bonjour » du style choisi couvre l'écran, l'application se met
+     en place dessous, puis il s'efface (au plus tôt après sa durée normale, au plus tard une fois l'app prête). */
+  async _obAppleDone(theme, info) {
+    const t0 = Date.now();
+    let hello = null;
+    try {
+      const m = await firstrun();
+      hello = m.showHello(document.body, { style: theme === 'skylight' ? 'skylight' : 'apple', family: (info && info.family) || '', colors: (info && info.colors) || [], hold: true });
+      await hello.covered;
+    } catch (e) { hello = null; }
+    try {
+      this._obApple = null;
+      this._mounted = {};
+      await this._load();
+      this._syncKiosk();
+      if (THEMES) { try { THEMES.applyTheme(this, theme || (this._app && this._app.theme)); } catch (e) { /* thème de base */ } }
+      if (this._appTheme()) this._paintApp();
+      else { this._paint(); await this._show(this._view || 'calendrier'); }
+    } finally {
+      if (hello) setTimeout(() => hello.end(false), Math.max(0, hello.dur - (Date.now() - t0)));
+    }
   }
 
   /* Tutoriel de première visite d'une vue (thème Skylight ; le thème Apple
