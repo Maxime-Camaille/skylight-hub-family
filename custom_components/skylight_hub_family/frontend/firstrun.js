@@ -173,6 +173,15 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .sw.on::before{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 2.5px var(--c)}
 .sw.on::after{content:"";width:18px;height:18px;background:#fff;-webkit-mask:url(${SF('checkmark')}) center/contain no-repeat;mask:url(${SF('checkmark')}) center/contain no-repeat}
 .sw.taken{opacity:.28}
+.av.emo{background:color-mix(in srgb,var(--c) 24%,#fff);line-height:1}
+.av.ph{overflow:hidden;background:var(--fill)}.av.ph img{width:100%;height:100%;object-fit:cover;display:block}
+@media(prefers-color-scheme:dark){.fr:not(.light) .av.emo{background:color-mix(in srgb,var(--c) 34%,#1C1C1E)}}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:12px 6px;padding:16px}
+.pic{justify-self:center;width:48px;height:48px;border-radius:50%;position:relative;display:grid;place-items:center}
+.pic .av{pointer-events:none}
+.pic.on::before{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 2.5px var(--blue)}
+.pic.up{background:var(--fill);color:var(--blue)}.pic.up .sym{width:28px;height:28px}
+.pic.up input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .row.danger{color:var(--red);justify-content:center;font-size:17px}
 .help{font-size:13px;line-height:18px;color:var(--ink2);margin:8px 16px 0}
 .help b{color:var(--ink);font-weight:600}
@@ -202,9 +211,15 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 function sym(name, cls = '') {
   return `<i class="sym ${cls}" style="--m:url(${SF(name)})"></i>`;
 }
-function avatar(name, color, size) {
+/* Avatars proposés : les mêmes que dans la fiche Profils (deux styles), au même format « :🦊 », pour que la personne
+   retrouve ensuite son avatar partout. `face` vide = l'initiale du prénom ; sinon un avatar « :emoji » ou une photo. */
+const AVEMO = ['🦊', '🐰', '🐼', '🦄', '🐶', '🐱', '🐸', '🐨', '🦁', '🐵', '🐯', '🐷', '🐻', '🐧', '🐙', '🦋', '🐢', '🐳'];
+function avatar(name, color, size, face) {
+  const box = `--c:${esc(color)};width:${size}px;height:${size}px`;
+  if (face && face.charAt(0) === ':') return `<span class="av emo" style="${box};font-size:${Math.round(size * 0.6)}px">${esc(face.slice(1))}</span>`;
+  if (face) return `<span class="av ph" style="${box}"><img src="${esc(face)}" alt=""></span>`;
   const ini = (String(name || '?').trim()[0] || '?').toUpperCase();
-  return `<span class="av" style="--c:${esc(color)};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${esc(ini)}</span>`;
+  return `<span class="av" style="${box};font-size:${Math.round(size * 0.42)}px">${esc(ini)}</span>`;
 }
 function feats(list) {
   return `<div class="feats">${list.map(([icon, color, title, text]) => `<div class="feat"><span class="ic" style="background:${color}">${sym(icon)}</span><div><b>${esc(title)}</b><span>${esc(text)}</span></div></div>`).join('')}</div>`;
@@ -295,7 +310,7 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Par exemple « Famille Martin » ou « Chez nous ».</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 2) {
-      const rows = st.people.map((p, i) => `<button class="row tall" data-person="${i}">${avatar(p.name, p.color, 40)}<span class="txt"><b>${esc(p.name)}</b><span>${esc(colorName(p.color))}</span></span>${sym('chevron_right', 'chev')}</button>`).join('');
+      const rows = st.people.map((p, i) => `<button class="row tall" data-person="${i}">${avatar(p.name, p.color, 40, p.face)}<span class="txt"><b>${esc(p.name)}</b><span>${esc(colorName(p.color))}</span></span>${sym('chevron_right', 'chev')}</button>`).join('');
       html = `<div class="ob-hero">${sym('person_2_fill', 'glyph')}<h1>Qui vit ici ?</h1>
         <p class="sub">Ajoutez chaque membre du foyer. Chacun aura sa couleur, ses tâches et ses étoiles.</p></div>
         <div class="grp">${rows}<button class="row add" data-add>${sym('plus_circle_fill')}Ajouter une personne</button></div>
@@ -316,7 +331,7 @@ export function mountOnboarding(root, ctx) {
         const sub = p.cal === '__new' ? `<span class="who-cal">${tile('ha')}Nouveau calendrier « ${esc(p.name)} »</span>`
           : c ? `<span class="who-cal">${tile(srcOf(c.id))}${esc(calGroup(c.id).label.split(' · ')[0])} · ${esc(c.name)}</span>`
           : 'Pas encore choisi — touchez pour choisir';
-        return `<button class="row tall" data-pcal="${i}">${avatar(p.name, p.color, 40)}<span class="txt"><b>${esc(p.name)}</b><span>${sub}</span></span>${sym('chevron_right', 'chev')}</button>`;
+        return `<button class="row tall" data-pcal="${i}">${avatar(p.name, p.color, 40, p.face)}<span class="txt"><b>${esc(p.name)}</b><span>${sub}</span></span>${sym('chevron_right', 'chev')}</button>`;
       }).join('');
       html = `<div class="ob-hero">${sym('calendar', 'glyph')}<h1>Calendriers</h1>
         <p class="sub">Touchez chaque personne et choisissez le calendrier où sont ses rendez-vous, celui de son iPhone ou de Google. Ses rendez-vous s'afficheront dans l'application, à sa couleur.</p></div>
@@ -346,7 +361,7 @@ export function mountOnboarding(root, ctx) {
       html = `<div class="ob-hero" style="padding-top:40px"><div class="done-mark">${sym('checkmark')}</div>
         <h1>Tout est prêt</h1>
         <p class="sub">La première fois que vous ouvrirez un écran, il vous montrera l'essentiel.</p>
-        <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52)).join('')}</div></div>
+        <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52, p.face)).join('')}</div></div>
         <div class="grp">
           <div class="row static"><span class="lab">Famille</span><span class="val">${esc(fam)}</span></div>
           <div class="row static"><span class="lab">Personnes</span><span class="val">${st.people.length}</span></div>
@@ -394,14 +409,51 @@ export function mountOnboarding(root, ctx) {
     const editing = i >= 0;
     const used = st.people.filter((p, j) => j !== i).map((p) => p.color);
     const free = PALETTE.find((c) => used.indexOf(c[2]) < 0);
-    const d = editing ? Object.assign({}, st.people[i]) : { name: '', color: (free || PALETTE[10])[2], cal: '' };
+    const d = editing ? Object.assign({ face: '' }, st.people[i]) : { name: '', color: (free || PALETTE[10])[2], cal: '', face: '' };
     const close = () => { sheetHost.innerHTML = ''; };
+    const photo = d.face && d.face.charAt(0) !== ':' ? d.face : '';
+    const picsHtml = () => {
+      const opt = (v, inner, label) => `<button class="pic${d.face === v ? ' on' : ''}" role="radio" aria-checked="${d.face === v}" data-face="${esc(v)}" aria-label="${esc(label)}">${inner}</button>`;
+      return opt('', avatar(d.name || '?', d.color, 44), 'Initiale du prénom')
+        + AVEMO.map((e) => opt(':' + e, avatar('', d.color, 44, ':' + e), 'Avatar ' + e)).join('')
+        + (photo ? opt(photo, avatar('', d.color, 44, photo), 'Photo de l’appareil') : '')
+        + `<label class="pic up" aria-label="Choisir une photo de l’appareil">${sym('camera_fill')}<input type="file" accept="image/*" data-up></label>`;
+    };
+    const refresh = () => {
+      sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96, d.face);
+      const box = sheetHost.querySelector('.pics');
+      if (box) { box.innerHTML = picsHtml(); bindPics(); }
+    };
+    const bindPics = () => {
+      sheetHost.querySelectorAll('[data-face]').forEach((b) => { b.onclick = () => { d.face = b.dataset.face; refresh(); }; });
+      const up = sheetHost.querySelector('[data-up]');
+      if (up) up.onchange = () => {
+        const f = up.files && up.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const s = Math.min(im.width, im.height), c = document.createElement('canvas');
+            c.width = c.height = 256;
+            c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 256, 256);
+            d.face = c.toDataURL('image/jpeg', 0.85);
+            refresh();
+          };
+          im.src = r.result;
+        };
+        r.readAsDataURL(f);
+      };
+    };
     const draw = () => {
       sheetHost.innerHTML = `<div class="sh-wrap"><div class="sh-mask" data-x></div><div class="sh" role="dialog" aria-modal="true" aria-label="${editing ? 'Modifier' : 'Nouvelle personne'}">
         <div class="sh-bar"><button class="l" data-x>Annuler</button><b>${editing ? esc(d.name || 'Modifier') : 'Nouvelle personne'}</b><button class="r" data-ok ${d.name.trim() ? '' : 'disabled'}>OK</button></div>
         <div class="sh-in">
-          <div class="sh-big" id="big">${avatar(d.name || '?', d.color, 96)}</div>
+          <div class="sh-big" id="big">${avatar(d.name || '?', d.color, 96, d.face)}</div>
           <div class="grp"><label class="row static"><span class="lab">Prénom</span><input id="pn" maxlength="20" placeholder="Prénom" autocomplete="off" value="${esc(d.name)}"></label></div>
+          <div class="grp-h">Photo</div>
+          <div class="grp"><div class="pics" role="radiogroup" aria-label="Photo">${picsHtml()}</div></div>
+          <p class="grp-f">Un avatar, une photo de l’appareil, ou simplement l’initiale du prénom. Modifiable ensuite dans Profils.</p>
           <div class="grp-h">Couleur</div>
           <div class="grp"><div class="swatches">${PALETTE.map((c) => `<button class="sw ${c[2] === d.color ? 'on' : ''} ${used.indexOf(c[2]) >= 0 ? 'taken' : ''}" style="--c:${c[2]}" data-sw="${c[2]}" aria-label="${c[1]}${used.indexOf(c[2]) >= 0 ? ' (déjà prise)' : ''}"></button>`).join('')}</div></div>
           <p class="grp-f">Chaque personne a sa propre couleur, partout dans l'application.</p>
@@ -413,7 +465,7 @@ export function mountOnboarding(root, ctx) {
       pn.oninput = () => {
         d.name = pn.value;
         ok.disabled = !d.name.trim();
-        sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96);
+        if (!d.face) refresh(); else sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96, d.face);
         if (editing) title.textContent = d.name || 'Modifier';
       };
       pn.onkeydown = (e) => { if (e.key === 'Enter' && !ok.disabled) ok.click(); };
@@ -422,15 +474,16 @@ export function mountOnboarding(root, ctx) {
           if (used.indexOf(b.dataset.sw) >= 0) return;
           d.color = b.dataset.sw;
           sheetHost.querySelectorAll('[data-sw]').forEach((x) => x.classList.toggle('on', x === b));
-          sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96);
+          refresh();
         };
       });
       sheetHost.querySelectorAll('[data-x]').forEach((b) => { b.onclick = close; });
+      bindPics();
       ok.onclick = () => {
         const name = d.name.trim().slice(0, 20);
         if (!name) return;
-        if (editing) st.people[i] = Object.assign(st.people[i], { name, color: d.color });
-        else st.people.push({ name, color: d.color, cal: '' });
+        if (editing) st.people[i] = Object.assign(st.people[i], { name, color: d.color, face: d.face || '' });
+        else st.people.push({ name, color: d.color, cal: '', face: d.face || '' });
         save(); close(); paint();
       };
       const rm = sheetHost.querySelector('[data-rm]');
@@ -554,6 +607,7 @@ export function mountOnboarding(root, ctx) {
         people: st.people.map((p) => ({
           name: p.name,
           color: p.color,
+          face: p.face || '',
           create_calendar: p.cal === '__new',
           calendar: p.cal && p.cal !== '__new' ? p.cal : '',
         })),
@@ -580,7 +634,7 @@ function loadDraft() {
     const d = JSON.parse(localStorage.getItem(OB_KEY) || 'null');
     if (!d || typeof d.step !== 'number' || (d.at && Date.now() - d.at > 7 * 86400000)) return null;
     d.step = Math.max(0, Math.min(4, d.step));
-    d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '' })) : [];
+    d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '', face: typeof p.face === 'string' ? p.face : '' })) : [];
     d.family = typeof d.family === 'string' ? d.family : '';
     d.look = d.look === 'skylight' ? 'skylight' : 'apple';
     return d;
