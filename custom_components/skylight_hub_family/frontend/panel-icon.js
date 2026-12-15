@@ -16,3 +16,54 @@ window.customIconsets.skylight = async () => ({
   path: SKYLIGHT_MAISON,
   viewBox: '0 0 24 24',
 });
+
+/* La vraie icône de l'application dans la barre latérale (15 déc. 2026, l'utilisateur : « l'icône de l'app est très mal
+   faite, tu as dû la retracer toi-même au lieu de prendre l'image d'origine »). Home Assistant ne dessine dans sa
+   barre que des pictogrammes d'une couleur ; le tracé ci-dessus reste donc en secours, et l'entrée de l'app reçoit
+   à la place l'image d'origine (assets/icon), dans la taille et l'emplacement de l'icône. La barre étant redessinée
+   par Home Assistant (ouverture, réduction, réordonnancement), un observateur la remet chaque fois. */
+(() => {
+  const SRC = '/skylight-static/apple/assets/icon/icon-192.png';
+  const PANEL_HREF = '/skylight';
+  const findSidebar = () => {
+    const ha = document.querySelector('home-assistant');
+    const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
+    return main && main.shadowRoot && main.shadowRoot.querySelector('ha-sidebar');
+  };
+  const paint = (sb) => {
+    const root = sb && sb.shadowRoot;
+    if (!root) return;
+    root.querySelectorAll('ha-md-list-item').forEach((li) => {
+      const a = li.shadowRoot && li.shadowRoot.querySelector('a[href]');
+      const href = (a && a.getAttribute('href')) || li.getAttribute('href') || '';
+      if (href !== PANEL_HREF) return;
+      const icon = li.querySelector('ha-icon[slot="start"]');
+      if (!icon || li.querySelector('img.shf-app-icon')) return;
+      const img = document.createElement('img');
+      img.className = 'shf-app-icon';
+      img.slot = 'start';
+      img.src = SRC;
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      img.style.cssText = 'width:24px;height:24px;border-radius:22.4%;display:block;flex:none;object-fit:cover';
+      icon.style.display = 'none';
+      icon.after(img);
+    });
+  };
+  let watched = null;
+  const watch = () => {
+    const sb = findSidebar();
+    if (!sb || !sb.shadowRoot) return false;
+    paint(sb);
+    if (watched !== sb) {
+      watched = sb;
+      new MutationObserver(() => paint(sb)).observe(sb.shadowRoot, { childList: true, subtree: true });
+    }
+    return true;
+  };
+  /* la barre arrive après ce script, et Home Assistant peut la recréer (téléphone, plein écran) : on la cherche vite
+     au démarrage, puis on revérifie de temps en temps ; l'observateur fait le reste. */
+  let n = 0;
+  const fast = setInterval(() => { if (watch() || ++n > 120) clearInterval(fast); }, 500);
+  setInterval(watch, 3000);
+})();
