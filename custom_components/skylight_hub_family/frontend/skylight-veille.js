@@ -106,7 +106,7 @@ export function photoDel(id) {
 
 const CSS = `
 :host{all:initial}
-.v{position:fixed;inset:0;z-index:2147483000;overflow:hidden;color:var(--ink);font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;
+.v{position:fixed;inset:0;z-index:2147483000;overflow:hidden;touch-action:none;color:var(--ink);font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;
   background:linear-gradient(160deg,var(--b0),var(--b1));opacity:0;transition:opacity .6s ease;cursor:default;-webkit-tap-highlight-color:transparent;user-select:none}
 .v.in{opacity:1}.v.out{opacity:0;transition-duration:.35s}
 /* papier : deux taches de couleur très douces qui dérivent lentement, et un grain léger */
@@ -232,14 +232,50 @@ export class SkylightVeille {
     document.body.appendChild(host);
     this.el = host; this.sr = sr;
     const v = sr.querySelector('.v');
-    const wake = (e) => { e.preventDefault(); this.close(); };
-    v.addEventListener('pointerup', wake);
-    v.addEventListener('keydown', wake);
+    /* toucher : réveil ; glisser à gauche ou à droite : l'autre cadran (Maison / Horloge), qui suit le doigt comme une page d'iOS */
+    let p0 = null, drag = false;
+    v.addEventListener('pointerdown', (e) => { p0 = [e.clientX, e.clientY, performance.now()]; drag = false; });
+    v.addEventListener('pointermove', (e) => {
+      if (!p0) return;
+      const dx = e.clientX - p0[0], dy = e.clientY - p0[1];
+      if (!drag) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) { drag = true; try { v.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } } else return; }
+      const in2 = v.querySelector('.in2'); if (!in2) return;
+      const W = innerWidth, r = dx / W, x = Math.sign(r) * W * (1 - Math.exp(-Math.abs(r) * 1.6)) * 0.62;
+      in2.style.transition = 'none'; in2.style.translate = `${x.toFixed(1)}px 0`; in2.style.opacity = String(1 - Math.min(0.55, Math.abs(x) / W * 1.1));
+    });
+    v.addEventListener('pointercancel', () => { if (drag) this._swEnd(0, 0); p0 = null; drag = false; });
+    v.addEventListener('pointerup', (e) => {
+      if (!p0) return;
+      const dx = e.clientX - p0[0], dt = Math.max(1, performance.now() - p0[2]), was = drag;
+      p0 = null; drag = false;
+      e.preventDefault();
+      if (was) this._swEnd(dx, dx / dt); else this.close();
+    });
+    v.addEventListener('keydown', (e) => { e.preventDefault(); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this._face(); else this.close(); });
     this.ph = await photos().then((l) => l.map((x) => URL.createObjectURL(x.b))).catch(() => []);
     this.render();
     requestAnimationFrame(() => v.classList.add('in'));
     this.tick = setInterval(() => { if (inSleep() && this.mode !== 'night') this.mode = 'night'; this.render(); }, 30000);
     this.load();
+  }
+
+  _face() { const f = devGet().face === 'big' ? 'hv' : 'big'; devSet({ face: f }); this.render(); }
+
+  _swEnd(dx, vel) {
+    const v = this.sr && this.sr.querySelector('.v'), in2 = v && v.querySelector('.in2');
+    if (!in2) return;
+    const W = innerWidth, go = Math.abs(dx) > Math.min(W * 0.2, 140) || (Math.abs(vel) > 0.35 && Math.abs(dx) > 30), E = 'cubic-bezier(.2,.9,.25,1)';
+    const red = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!go || red) { if (go) this._face(); else { in2.style.transition = `translate .38s ${E},opacity .3s ease`; in2.style.translate = '0 0'; in2.style.opacity = '1'; } return; }
+    const dir = dx < 0 ? -1 : 1;
+    in2.style.transition = 'translate .2s cubic-bezier(.4,0,1,1),opacity .2s ease'; in2.style.translate = `${dir * W * 0.45}px 0`; in2.style.opacity = '0';
+    setTimeout(() => {
+      if (!this.sr) return;
+      this._face();
+      const n = this.sr.querySelector('.in2'); if (!n) return;
+      n.style.transition = 'none'; n.style.translate = `${-dir * W * 0.3}px 0`; n.style.opacity = '0'; n.getBoundingClientRect();
+      n.style.transition = `translate .46s ${E},opacity .32s ease`; n.style.translate = '0 0'; n.style.opacity = '1';
+    }, 200);
   }
 
   close(silent) {
@@ -337,7 +373,7 @@ export class SkylightVeille {
     const wx = wst && wst.attributes && wst.attributes.temperature != null ? `${WX[wst.state] || ''} ${Math.round(wst.attributes.temperature)}°` : '';
     const left = `<div class="clockw"><div class="clock serif">${hm(now)}</div><div class="date">${esc(dLong(now))}</div>${wx ? `<div class="wx">${esc(wx)}</div>` : ''}${face === 'hv' && profs.length ? `<div class="dots">${profs.map((p) => `<i style="--c:${esc(p.color || '#999')}"></i>`).join('')}</div>` : ''}</div>`;
     if (face === 'big') {
-      v.innerHTML = `<div class="in2">${left}</div><div class="hint">Touchez l’écran pour revenir</div>`;
+      v.innerHTML = `<div class="in2">${left}</div><div class="hint">Touchez pour revenir · glissez pour changer de cadran</div>`;
       return;
     }
     const c = this.cache, ev = (c && c.ev) || [];
@@ -376,6 +412,6 @@ export class SkylightVeille {
     if (ph) tiles.push(`<div class="t phw"><div class="ph"><img src="${ph}" alt=""></div></div>`);
     /* nombre impair de petites tuiles : la dernière prend toute la largeur, pour ne laisser aucun trou */
     if ((tiles.length - 1) % 2 === 1) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('<div class="t', '<div class="t w2');
-    v.innerHTML = `<div class="in2">${left}<div class="tiles">${tiles.join('')}</div></div><div class="hint">Touchez l’écran pour revenir</div>`;
+    v.innerHTML = `<div class="in2">${left}<div class="tiles">${tiles.join('')}</div></div><div class="hint">Touchez pour revenir · glissez pour changer de cadran</div>`;
   }
 }
