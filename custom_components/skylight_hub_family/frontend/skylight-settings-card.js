@@ -32,7 +32,7 @@ const PAGES = {
   apparence: ['Apparence', 'sun_max_fill', '#E8F1FF', '#2F6FD6'],
   veille: ['Veille', 'moon_zzz_fill', '#EEEBFF', '#5B4BD1'],
   meteo: ['Météo', 'cloud_sun_fill', '#E4F5FC', '#1E8CB8'],
-  rebours: ['Comptes à rebours', 'timer', '#FFF1E0', '#D9730D'],
+  rebours: ['Jour J', 'timer', '#FFF1E0', '#D9730D'],
   alertes: ['Alertes', 'bell_fill', '#FDE9E7', '#D2473A'],
   calendriers: ['Calendriers', 'calendar', '#FDE9E7', '#D2473A'],
   style: ['Style de l’application', 'paintbrush_fill', '#F4E9FB', '#9A4CC7'],
@@ -243,9 +243,9 @@ class SkylightSettingsCard extends HTMLElement {
         <button class="row" type="button" data-act="tours">${ic('sparkles', '#FFF1E0', '#D9730D')}<span class="rl"><b>Revoir les tutoriels</b></span><span class="chev">›</span></button>
       </div><p class="gf">Le plein écran masque la barre et le menu de Home Assistant, pour une tablette posée ou accrochée au mur.</p></div>
       <div class="grp"><div class="gt">Données</div><div class="card">
-        <button class="row np" type="button" data-act="copy"><span class="rl"><b style="color:var(--blue)">Enregistrer une copie</b><span>Un fichier avec la famille, les repas, les tâches et les étoiles.</span></span></button>
-        <button class="row np dng" type="button" data-act="fresh"><span class="rl"><b>Repartir de zéro</b><span>Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</span></span></button>
-        <button class="row np dng" type="button" data-act="uninstall"><span class="rl"><b>Désinstaller Skylight Hub Family</b><span>Retire l’application et ce que vous y avez saisi.</span></span><span class="chev">›</span></button>
+        <button class="row np" type="button" data-act="copy"><span class="rl"><b style="color:var(--blue)">Enregistrer une copie</b><span>Sauvegarde tout dans un fichier.</span></span></button>
+        <button class="row np dng" type="button" data-act="fresh"><span class="rl"><b>Repartir de zéro</b><span>Efface tout et relance l’accueil guidé.</span></span></button>
+        <button class="row np dng" type="button" data-act="uninstall"><span class="rl"><b>Désinstaller Skylight Hub Family</b><span>Retire l’application.</span></span><span class="chev">›</span></button>
       </div></div>`;
   }
 
@@ -272,8 +272,8 @@ class SkylightSettingsCard extends HTMLElement {
         <div class="row stack">${ic('sparkles', '#FFF1E0', '#D9730D')}<span class="rl"><b>Animation « Bonjour »</b></span>${seg(HELLOS, s.hello || 'jour', 'hello')}</div>
       </div><p class="gf">Touchez l’écran pour revenir là où vous étiez.</p></div>
       <div class="grp"><div class="gt">Écran de veille</div><div class="card">
-        <div class="row stack">${ic('clock_fill', '#E8F1FF', '#2F6FD6')}<span class="rl"><b>Cadran</b><span>${s.face === 'big' ? 'Une grande horloge, rien d’autre.' : 'L’heure, la météo, les rendez-vous à venir et les comptes à rebours.'}</span></span>${seg(FACES, s.face === 'big' ? 'big' : 'hv', 'face')}</div>
-        <div class="row stack">${ic('paintbrush_fill', '#F4E9FB', '#9A4CC7')}<span class="rl"><b>Fond</b><span>Ne concerne que l’écran de veille.</span></span><div class="walls" role="radiogroup" aria-label="Fond de la veille">${Object.entries(W).map(([k, w]) => `<button type="button" role="radio" aria-checked="${s.wall === k}" aria-label="${esc(w.n)}" title="${esc(w.n)}" class="${s.wall === k ? 'on' : ''}" data-act="wall" data-v="${k}" style="background:radial-gradient(circle at 75% 22%,${w.s} 0,transparent 60%),linear-gradient(135deg,${w.g[1]},${w.g[0]})"></button>`).join('')}</div></div>
+        <div class="row stack">${ic('clock_fill', '#E8F1FF', '#2F6FD6')}<span class="rl"><b>Cadran</b><span>${s.face === 'big' ? 'Une grande horloge, rien d’autre.' : 'L’heure, la météo, les rendez-vous à venir et les jours J à venir.'}</span></span>${seg(FACES, s.face === 'big' ? 'big' : 'hv', 'face')}</div>
+        <div class="row stack">${ic('paintbrush_fill', '#F4E9FB', '#9A4CC7')}<span class="rl"><b>Fond</b><span>Ne concerne que l’écran de veille.</span></span><div class="walls" role="radiogroup" aria-label="Fond de la veille">${Object.entries(W).map(([k, w]) => `<button type="button" role="radio" aria-checked="${s.wall === k}" aria-label="${esc(w.n)}" title="${esc(w.n)}" class="${s.wall === k ? 'on' : ''}" data-act="wall" data-v="${k}" style="background:${VEIL && VEIL.wallCss ? VEIL.wallCss(w) : '#eee'}"></button>`).join('')}</div></div>
         <div class="row">${ic('photo', '#E7F6EC', '#2E8B57')}<span class="rl"><b>Photos</b><span>${ph.length ? ph.length + ' photo' + (ph.length > 1 ? 's' : '') + ' · une nouvelle chaque minute' : 'Ajoutez des photos : elles s’affichent dans un cadre, sur le cadran Maison.'}</span></span><label class="add">＋ Ajouter<input type="file" accept="image/*" multiple data-in="ph"></label></div>
         ${ph.length ? `<div class="phs">${ph.map((x) => `<span><img src="${x.url}" alt=""><button type="button" data-act="phx" data-v="${esc(x.id)}" aria-label="Retirer cette photo">×</button></span>`).join('')}</div>` : ''}
       </div><p class="gf">Les photos restent sur cet appareil et sont aussi utilisées par le style Apple.</p></div>
@@ -316,11 +316,11 @@ class SkylightSettingsCard extends HTMLElement {
   _p_rebours() {
     const s = this._dev(), l = this._upCds(), ex = l[0];
     return `<div class="grp"><div class="card"><div class="cdx"><span class="e" aria-hidden="true">${ex ? '⭐' : '🎂'}</span><span class="rl"><b>${esc(ex ? ex.t : 'Anniversaire de Léa')}</b><span>${esc(ex ? dShort(ex.s) : 'samedi 9 janvier')}</span></span><span class="n"><b>${ex ? Math.max(0, this._jN(ex)) : 12}</b><small>jours</small></span></div></div>
-      <p class="gf">Un compte à rebours montre combien de jours il reste avant un grand moment : vacances, anniversaire, sortie… Il s’affiche sur l’écran de veille.</p>
-      <p class="gf"><b>Pour en créer un</b> : touchez un rendez-vous du calendrier, puis « Modifier », et activez « Compte à rebours ».</p></div>
+      <p class="gf">L’app compte les jours qui restent avant un grand moment : vacances, anniversaire, sortie… À l’Accueil et sur l’écran de veille.</p>
+      <p class="gf"><b>Pour l’activer</b> : touchez un rendez-vous du calendrier, puis « Modifier » et « Compter les jours ».</p></div>
       <div class="grp"><div class="card"><div class="row stack">${ic('timer', '#FFF1E0', '#D9730D')}<span class="rl"><b>Montrer jusqu’à</b></span>${seg(HORIZ, s.cdh || '3m', 'cdh')}</div></div>
       <p class="gf">Les rendez-vous plus lointains attendront d’être assez proches pour apparaître.</p></div>
-      <div class="grp"><div class="gt">À venir</div><div class="card">${!this._up ? '<div class="none">Chargement…</div>' : l.length ? l.map((e) => `<div class="row"><span class="em" aria-hidden="true">⭐</span><span class="rl"><b>${esc(e.t)}</b><span>${esc(dShort(e.s))}</span></span><span class="val">${esc(this._jTxt(e))}</span></div>`).join('') : '<div class="none">Aucun compte à rebours pour le moment.</div>'}</div></div>`;
+      <div class="grp"><div class="gt">À venir</div><div class="card">${!this._up ? '<div class="none">Chargement…</div>' : l.length ? l.map((e) => `<div class="row"><span class="em" aria-hidden="true">⭐</span><span class="rl"><b>${esc(e.t)}</b><span>${esc(dShort(e.s))}</span></span><span class="val">${esc(this._jTxt(e))}</span></div>`).join('') : '<div class="none">Aucun jour J pour le moment.</div>'}</div></div>`;
   }
 
   _p_alertes() {
@@ -473,7 +473,7 @@ class SkylightSettingsCard extends HTMLElement {
     let ok = false;
     try {
       const m = await import(`/skylight-static/firstrun.js?v=${VER}`);
-      ok = await m.confirmAlert(document.body, { light: true, title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive.', ok: 'Tout effacer', danger: true });
+      ok = await m.confirmAlert(document.body, { light: true, title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application, puis l’accueil guidé recommencera. Vos calendriers iCloud et Google ne sont pas touchés. Cette action est définitive.', ok: 'Tout effacer', danger: true });
     } catch (e) { ok = window.confirm('Repartir de zéro ? Toutes les données de l’application seront effacées.'); }
     if (!ok) return;
     try { await h.callWS({ type: 'skylight_hub_family/fresh_start' }); location.reload(); } catch (e) { /* ignore */ }

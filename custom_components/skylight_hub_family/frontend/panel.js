@@ -773,6 +773,8 @@ class FamillePanel extends HTMLElement {
       if (this._veille || this._appTheme()) return;
       this._veille = new m.SkylightVeille({
         hass: () => this._hass,
+        /* même accès que les cartes : listes de tâches et repas servis par l'application */
+        vhass: () => (this._hass ? this._appHass() : null),
         profiles: () => (this._app && this._app.profiles) || [],
         family: () => (this._app && this._app.family_name) || '',
         cfg: () => this._app || {},
@@ -908,7 +910,7 @@ class FamillePanel extends HTMLElement {
 
   _btn(n) {
     const ic = CORE.NAV_ICON[n.icon] || CORE.NAV_ICON.check;
-    const on = n.view === this._view;
+    const on = n.view === (this._view === 'profils' ? 'reglages' : this._view);
     return `<button class="ri${on ? ' on' : ''}" type="button" data-view="${esc(n.view)}" aria-current="${on ? 'page' : 'false'}">${ic.o}${ic.f}<span class="tx">${esc(n.label)}</span></button>`;
   }
 
@@ -1027,13 +1029,15 @@ ${HABAR_CSS}
 
   _active() {
     this.shadowRoot.querySelectorAll('button[data-view]').forEach((b) => {
-      const on = b.dataset.view === this._view;
+      /* Profils s'ouvre depuis Réglages : c'est Réglages qui reste allumé. */
+      const cur = this._view === 'profils' ? 'reglages' : this._view;
+      const on = b.dataset.view === cur;
       b.classList.toggle('on', on);
       b.setAttribute('aria-current', on ? 'page' : 'false');
     });
     /* téléphone : « Plus » s'allume quand la vue affichée est rangée dedans (Profils, Réglages…) */
     const more = this.shadowRoot.querySelector('.tabbar [data-more]');
-    if (more) more.classList.toggle('on', this._barItems().rest.some((n) => n.view === this._view));
+    if (more) more.classList.toggle('on', this._view === 'profils' || this._barItems().rest.some((n) => n.view === this._view));
   }
 
   /* Barre du bas (téléphone) : les vues principales, puis « Plus » pour le reste, comme dans le style Apple. */

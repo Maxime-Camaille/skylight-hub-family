@@ -919,7 +919,7 @@ class SkylightCalendarCard extends HTMLElement {
           <label class="slab">Répétition<select id="evt-rep"${edit && this._edit.item.ev.rrule && (this._edit.scope || 'one') === 'one' ? ' disabled' : ''}>${(REP.some(([v]) => v === (d.rep || '')) ? REP : REP.concat([[d.rep, 'Personnalisée']])).map(([v, l]) => `<option value="${esc(v)}"${(d.rep || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           <label class="slab">Rappel<select id="evt-alert">${opts}</select></label>
         </div>
-        <label class="allrow cdrow"><span>Compte à rebours<small>Les jours restants s’affichent sur l’écran de veille.</small></span><input type="checkbox" role="switch" id="evt-cd"${d.cd ? ' checked' : ''}></label>
+        <label class="allrow cdrow"><span>Compter les jours<small>Jusqu’au jour J, à l’Accueil et en veille.</small></span><input type="checkbox" role="switch" id="evt-cd"${d.cd ? ' checked' : ''}></label>
         ${d.err ? `<div class="serr">${esc(d.err)}</div>` : ''}
         <p class="sfine">${edit ? 'La modification est écrite dans le calendrier de chaque participant.' : 'Avec plusieurs personnes, l’événement est ajouté dans le calendrier de chacune.'}</p>
         <div class="sbtns"><button class="cancel" type="button" data-close>Annuler</button><button class="go" type="button" data-create>${edit ? 'Enregistrer' : 'Créer'}</button></div>

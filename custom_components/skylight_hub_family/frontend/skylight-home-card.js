@@ -109,9 +109,9 @@ button{font:inherit;color:inherit}
 /* Routine */
 .grid .rt{background:#F0EDFB}
 .grid .kid{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:18px;background:rgba(255,255,255,.72);min-width:0}
-.grid .ring{position:relative;width:44px;height:44px;flex:0 0 44px}
+.grid .ring{position:relative;width:50px;height:50px;flex:0 0 50px}
 .grid .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.grid .ring .av{position:absolute;inset:6px;width:auto;height:auto;margin:0;border:0;font-size:13px}
+.grid .ring .av{position:absolute;inset:9px;width:auto;height:auto;margin:0;border:0;font-size:13px}
 .grid .kid .tx{min-width:0;flex:1}
 .grid .kid b{display:block;font-size:15px;font-weight:700}
 .grid .kid small{display:block;font-size:12.5px;color:#5A6074;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -132,7 +132,7 @@ button{font:inherit;color:inherit}
 /* Champion d'hier */
 .grid .win{background:linear-gradient(160deg,#FFF0C2,#FFF8E3);align-items:center;justify-content:center;text-align:center;gap:6px}
 .grid .win .lb{font-size:13px;font-weight:700;color:#7A5A12}
-.grid .win .crowns{display:flex;gap:8px}
+.grid .win .crowns{display:flex;gap:8px;margin-top:14px}
 .grid .win .crown{position:relative}
 .grid .win .crown .av{width:58px;height:58px;font-size:22px;border:3px solid #fff;margin:0}
 .grid .win .crown i{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-style:normal;font-size:20px}
@@ -409,11 +409,11 @@ class SkylightHomeCard extends HTMLElement {
       return { p, l };
     }).filter((k) => k.l.length);
     if (!kids.length) return '';
-    const R = 18, C = 2 * Math.PI * R;
+    const R = 19.5, C = 2 * Math.PI * R;
     return `<div class="w rt sm" style="grid-area:rt" data-go="taches"><div class="hd"><h2><span class="em">${PER[per][1]}</span>${PER[per][0]}</h2><span class="go">Tâches ›</span></div><div class="lst fit">${kids.map(({ p, l }) => {
       const dn = l.filter((x) => x.it.status === 'completed').length, nx = l.find((x) => x.it.status !== 'completed');
       const acc = p.accent || p.color || '#7A8596';
-      return `<div class="kid${nx ? '' : ' ok'}"><span class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="${R}" fill="none" stroke="rgba(31,35,40,.10)" stroke-width="4"/><circle cx="22" cy="22" r="${R}" fill="none" stroke="${esc(acc)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * dn / l.length).toFixed(1)} ${C.toFixed(1)}"/></svg>${this._av(p)}</span><span class="tx"><b>${esc(p.name)}</b><small>${nx ? 'Ensuite : ' + esc((nx.m.e ? nx.m.e + ' ' : '') + (nx.it.summary || '')) : 'Tout est fait 🎉'}</small></span><span class="ct">${dn}/${l.length}</span></div>`;
+      return `<div class="kid${nx ? '' : ' ok'}"><span class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="${R}" fill="none" stroke="rgba(31,35,40,.10)" stroke-width="3.5"/><circle cx="22" cy="22" r="${R}" fill="none" stroke="${esc(acc)}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C * dn / l.length).toFixed(1)} ${C.toFixed(1)}"/></svg>${this._av(p)}</span><span class="tx"><b>${esc(p.name)}</b><small>${nx ? 'Ensuite : ' + esc((nx.m.e ? nx.m.e + ' ' : '') + (nx.it.summary || '')) : 'Tout est fait 🎉'}</small></span><span class="ct">${dn}/${l.length}</span></div>`;
     }).join('')}</div></div>`;
   }
 

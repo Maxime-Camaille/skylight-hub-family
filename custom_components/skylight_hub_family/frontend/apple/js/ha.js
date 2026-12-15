@@ -586,7 +586,7 @@
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
     </div><p class="gf">Le plein écran masque la barre et le menu de Home Assistant, pour une tablette au mur.</p></section>
     <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hacopy"><b style="color:var(--blue,#007AFF)">Enregistrer une copie</b></button><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button><button class="row" data-a="hauninst"><b style="color:var(--red,#FF3B30)">Désinstaller Skylight Hub Family</b></button></div>
-    <p class="gf">« Repartir de zéro » efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé. « Désinstaller » efface tout et explique comment retirer l’application. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont jamais touchés.</p></section>`;
+    <p class="gf">Vos calendriers iCloud et Google ne sont jamais touchés.</p></section>`;
   }
 
   /* D'où vient chaque calendrier (14 déc. 2026, « on a juste une liste d'icônes rouges, on n'a aucune idée
@@ -762,7 +762,7 @@
         else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
         else if (a === 'hafresh') {
           const m = await firstrun();
-          const ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
+          const ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application, puis l’accueil guidé recommencera. Vos calendriers iCloud et Google ne sont pas touchés. Cette action est définitive.', ok: 'Tout effacer', danger: true });
           if (!ok) return;
           await ws({ type: 'fresh_start' });
           try { window.top.location.reload(); } catch (x) { location.reload(); }

@@ -210,7 +210,7 @@ export const NAV = [
   { icon: 'check', label: 'Tâches', path: '/famille-home/taches', bar: true },
   { icon: 'star', label: 'Récompenses', path: '/famille-home/recompenses', bar: true },
   { icon: 'meals', label: 'Repas', path: '/famille-home/repas-test', bar: true },
-  { icon: 'people', label: 'Profils', path: '/famille-home/profils' },
+  /* Profils n'est plus dans le menu : on y entre par Réglages › Profils, comme dans le style Apple. */
   /* `last: true` = détachée en bas, derrière un filet : ce n'est pas une vue de
      contenu, c'est la maison. Une seule entrée de ce type, par convention. */
   { icon: 'gear', label: 'Réglages', path: '/famille-home/reglages', last: true },
