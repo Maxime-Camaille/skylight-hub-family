@@ -128,24 +128,75 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .note .sym{width:14px;height:16px;margin-top:1px;--m:url(${SF('lock_fill')})}
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
 .look{display:flex;flex-direction:column;align-items:center;gap:12px}
-.look .mini{width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep),0 8px 24px rgba(0,0,0,.08);position:relative;transition:box-shadow .2s}
+.look .mini{width:100%;aspect-ratio:520/340;border-radius:16px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep),0 8px 24px rgba(0,0,0,.08);position:relative;transition:box-shadow .2s}
 .look.on .mini{box-shadow:0 0 0 3px var(--blue),0 8px 24px rgba(0,0,0,.1)}
 .look b{font-size:15px;font-weight:600}
 .radio{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3);display:grid;place-items:center}
 .look.on .radio{background:var(--blue);box-shadow:none}
 .look.on .radio::after{content:"";width:12px;height:12px;background:#fff;-webkit-mask:url(${SF('checkmark')}) center/contain no-repeat;mask:url(${SF('checkmark')}) center/contain no-repeat}
-.mini.apple{background:linear-gradient(135deg,#E9EEF8,#F6F1F4)}
-.mini.apple .sb{position:absolute;left:6%;top:8%;bottom:8%;width:22%;border-radius:10px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),0 4px 10px rgba(0,0,0,.06)}
-.mini.apple .sb i{display:block;height:6%;margin:14% 12% 0;border-radius:3px;background:rgba(0,0,0,.12)}
-.mini.apple .sb i:first-child{background:#007AFF;opacity:.85}
-.mini.apple .cols{position:absolute;left:32%;right:5%;top:8%;bottom:8%;display:grid;grid-template-columns:repeat(3,1fr);gap:6%}
-.mini.apple .cols i{border-radius:10px;background:color-mix(in srgb,var(--c) 26%,rgba(255,255,255,.7));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),0 3px 8px rgba(0,0,0,.05)}
-.mini.sky{background:#FAF9F7}
-.mini.sky .sb{position:absolute;left:0;top:0;bottom:0;width:15%;background:#fff;box-shadow:1px 0 0 #EBE8E3}
-.mini.sky .sb i{display:block;width:44%;aspect-ratio:1;margin:30% auto 0;border-radius:6px;background:#E3E1DD}
-.mini.sky .sb i:first-child{background:#CFE0FB}
-.mini.sky .cols{position:absolute;left:20%;right:4%;top:9%;bottom:9%;display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
-.mini.sky .cols i{border-radius:8px;background:color-mix(in srgb,var(--c) 22%,#fff)}
+/* Aperçus de l'étape Apparence (15 déc. 2026, « on n'arrive pas à se rendre compte de la différence à part le nom ») :
+   la vue Tâches de chaque style en miniature, dessinée à 520 × 340 puis réduite à la largeur de la carte, avec les
+   personnes que la famille vient de créer. Ce qui distingue les styles y est visible : barre latérale à libellés et
+   verre (Apple) ou rail d'icônes et titres à empattements (Skylight). */
+.mini{background:#fff}
+.mini .pv{position:absolute;left:0;top:0;width:520px;height:340px;transform-origin:0 0;font-family:-apple-system,"SF Pro Text","SHF Inter",system-ui,sans-serif;color:#000;letter-spacing:-.01em;text-align:left;pointer-events:none}
+.pv .s{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:0 0 auto}
+.pv .fa{border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;color:#fff;font-weight:600}
+.pv .fa img{width:100%;height:100%;object-fit:cover}
+/* Apple */
+.pv.ap{background:linear-gradient(160deg,#EEF1F7,#F6F3F6)}
+.ap .sb{position:absolute;left:10px;top:10px;bottom:10px;width:118px;border-radius:18px;background:rgba(255,255,255,.82);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.06);padding:12px 8px}
+.ap .sb .t{font-size:9.5px;font-weight:700;padding:0 4px}
+.ap .sb .q{height:16px;border-radius:8px;background:rgba(118,118,128,.12);margin:9px 0 6px;font-size:8px;color:rgba(60,60,67,.6);display:flex;align-items:center;gap:4px;padding:0 6px}
+.ap .sb .q .s{width:8px;height:8px}
+.ap .sb .r{display:flex;align-items:center;gap:7px;height:22px;padding:0 6px;border-radius:8px;font-size:9.5px;margin-top:2px}
+.ap .sb .r .s{width:11px;height:11px}
+.ap .sb .r.on{background:#DCE8FB;color:#007AFF;font-weight:600}
+.ap .hd{position:absolute;left:142px;right:12px;top:12px;height:24px;display:flex;align-items:center;gap:8px}
+.ap .hd b{font-size:15px;font-weight:700;letter-spacing:-.02em}.ap .hd span{font-size:14px;color:rgba(60,60,67,.55)}
+.ap .hd>i{margin-left:auto;height:20px;border-radius:10px;background:#007AFF;color:#fff;font-style:normal;font-size:9px;font-weight:600;display:flex;align-items:center;gap:3px;padding:0 9px}
+.ap .hd i .s{width:8px;height:8px}
+.ap .cl{position:absolute;left:142px;right:-30px;top:46px;bottom:10px;display:flex;gap:10px}
+.ap .c{flex:0 0 118px;border-radius:20px;padding:9px 7px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 16%,#fff));box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 6px 16px rgba(0,0,0,.06)}
+.ap .c .h{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.ap .c .h .fa{width:24px;height:24px;font-size:11px;background:color-mix(in srgb,var(--c) 22%,#fff)}
+.ap .c .h .fa.i{background:var(--c)}
+.ap .c .h b{font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--c) 70%,#000);display:block}
+.ap .c .h small{display:inline-block;font-size:7px;background:rgba(255,255,255,.7);border-radius:6px;padding:1px 5px;margin-top:2px;color:rgba(0,0,0,.55)}
+.ap .k{height:25px;border-radius:12px;background:rgba(255,255,255,.88);margin-top:5px;display:flex;align-items:center;padding:0 7px;font-size:8px;font-weight:600;gap:4px}
+.ap .k u{margin-left:auto;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--c) 75%,#000)}
+.ap .k.d{color:rgba(0,0,0,.35);text-decoration:line-through}
+.ap .k.d u{background:color-mix(in srgb,var(--c) 75%,#000);box-shadow:none}
+/* Skylight */
+.pv.sk{background:#fff}
+.sk .rl{position:absolute;left:0;top:0;bottom:0;width:46px;background:#F7F7F8;box-shadow:1px 0 0 #ECECEE;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:9px}
+.sk .rl .lg{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,#FFB86B,#FF6FA3 55%,#A78BFA)}
+.sk .rl .r{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:5.5px;color:#444;width:40px;padding:3px 0;border-radius:6px}
+.sk .rl .r .s{width:11px;height:11px}
+.sk .rl .r.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sk .hd{position:absolute;left:58px;right:10px;top:10px;height:26px;display:flex;align-items:center;gap:7px;font-family:Literata,Georgia,"Times New Roman",serif}
+.sk .hd b{font-size:15px;font-weight:600}.sk .hd span{font-size:14px}
+.sk .hd em{font-style:normal;font-size:11px}
+.sk .hd>i{font-style:normal;font-family:-apple-system,system-ui,sans-serif;font-size:8px;font-weight:600;background:#F1F1F3;border-radius:10px;height:18px;display:flex;align-items:center;padding:0 9px}
+.sk .hd>i:first-of-type{margin-left:auto}
+.sk .cl{position:absolute;left:52px;right:-40px;top:44px;bottom:0;display:flex;gap:8px}
+.sk .c{flex:0 0 142px;border-radius:16px 16px 0 0;padding:8px;background:color-mix(in srgb,var(--c) 22%,#fff)}
+.sk .c .h{display:flex;align-items:center;gap:7px}
+.sk .c .h .fa{width:28px;height:28px;font-size:12px;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--c)}
+.sk .c .h .fa.e{background:var(--c)}
+.sk .c .h b{font-family:Literata,Georgia,serif;font-size:13px;font-weight:500}
+.sk .c .p{display:flex;gap:4px;margin:5px 0 0 35px}
+.sk .c .p>i{font-style:normal;font-size:7px;font-weight:700;border-radius:7px;padding:1.5px 7px;background:color-mix(in srgb,var(--c) 42%,#fff);color:color-mix(in srgb,var(--c) 30%,#000)}
+.sk .c .m{font-family:Literata,Georgia,serif;font-size:11px;margin:9px 0 3px}
+.sk .k{height:26px;border-radius:10px;background:#fff;margin-top:5px;display:flex;align-items:center;font-size:8px;overflow:hidden;gap:6px}
+.sk .k em{font-style:normal;width:24px;align-self:stretch;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);font-size:11px}
+.sk .k u{margin:0 6px 0 auto;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.3px #C7C7CC}
+.sk .k.d{opacity:.5}.sk .k.d u{background:var(--c);box-shadow:none}
+.sk .fab{position:absolute;right:12px;bottom:12px;width:30px;height:30px;border-radius:50%;background:#2F80ED;color:#fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(47,128,237,.35)}
+.sk .fab .s{width:12px;height:12px}
+.look .d2{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;max-width:300px;margin-top:-6px}
+@media(max-width:560px){.looks{grid-template-columns:1fr;gap:22px}}
+@media(min-width:700px){.looks{width:min(880px,calc(100vw - 80px));margin-left:50%;transform:translateX(-50%);gap:28px}}
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
 .done-mark .sym{width:42px;height:42px;--m:url(${SF('checkmark')})}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
@@ -345,13 +396,36 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Une fois le compte ajouté, ses calendriers apparaissent dans la liste ci-dessus.</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 4) {
-      const cols = (st.people.length ? st.people : [{ color: '#FF9500' }, { color: '#34C759' }, { color: '#AF52DE' }]).slice(0, 3);
-      const mini = (cls) => `<div class="mini ${cls}"><div class="sb"><i></i><i></i><i></i><i></i></div><div class="cols">${cols.map((p) => `<i style="--c:${esc(p.color)}"></i>`).join('')}</div></div>`;
+      const who = (st.people.length ? st.people : [{ name: 'Léa', color: '#FF2D55', face: '' }, { name: 'Tom', color: '#007AFF', face: '' }, { name: 'Zoé', color: '#AF52DE', face: '' }]).slice(0, 3);
+      const TK = [['Faire son lit', '🛏️', 1], ['Se brosser les dents', '🪥', 0], ['S’habiller', '👕', 0], ['Préparer son sac', '🎒', 0]];
+      const s9 = (n) => `<i class="s" style="--m:url(${SF(n)})"></i>`;
+      const fa = (p) => {
+        const f = p.face || '';
+        if (f.charAt(0) === ':') return `<span class="fa e">${esc(f.slice(1))}</span>`;
+        if (f) return `<span class="fa"><img src="${esc(f)}" alt=""></span>`;
+        return `<span class="fa i">${esc((String(p.name || '?').trim()[0] || '?').toUpperCase())}</span>`;
+      };
+      const today = new Date();
+      const longD = today.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const hh = today.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const shortD = today.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+      const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+      const tasks = (j, cls) => TK.slice(0, 4 - j % 2).map(([t, e, d], k) => `<span class="k${d && k === 0 && j !== 2 ? ' d' : ''}">${cls === 'sk' ? `<em>${e}</em>` : ''}${esc(t)}<u></u></span>`).join('');
+      const apple = `<div class="pv ap"><div class="sb"><div class="t">Skylight Hub Family</div><div class="q">${s9('magnifyingglass')}Rechercher</div>
+          ${[['house_fill', 'Accueil'], ['calendar', 'Calendrier'], ['fork_knife', 'Repas'], ['checkmark_circle', 'Tâches', 1], ['gift', 'Récompenses'], ['ellipsis', 'Plus']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}</div>
+        <div class="hd"><b>${esc(cap(longD))}</b><span>${esc(hh)}</span><i>${s9('plus')}Ajouter</i></div>
+        <div class="cl">${who.map((p, j) => `<div class="c" style="--c:${esc(p.color)}"><div class="h">${fa(p)}<div><b>${esc(p.name)}</b><small>✓ ${j % 2 ? 0 : 1}/${4 - j % 2}</small></div></div>${tasks(j, 'ap')}</div>`).join('')}</div></div>`;
+      const sky = `<div class="pv sk"><div class="rl"><span class="lg"></span>
+          ${[['calendar', 'Calendrier'], ['checkmark_circle_fill', 'Tâches', 1], ['star', 'Récompenses'], ['fork_knife', 'Repas'], ['person_2_fill', 'Profils']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}</div>
+        <div class="hd"><b>${esc(cap(shortD))}</b><span>${esc(hh)}</span><em>⛅ 9°</em><i>Affichage</i><i>Aujourd’hui</i></div>
+        <div class="cl">${who.map((p, j) => `<div class="c" style="--c:${esc(p.color)}"><div class="h">${fa(p)}<b>${esc(p.name)}</b></div><div class="p"><i>✓ ${j % 2 ? 0 : 1}/${4 - j % 2}</i><i>★ ${j ? 5 * j : 10}</i></div><div class="m">Matin</div>${tasks(j, 'sk')}</div>`).join('')}</div>
+        <span class="fab">${s9('plus')}</span></div>`;
+      const mini = (cls) => `<div class="mini">${cls === 'apple' ? apple : sky}</div>`;
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application. Vous pourrez en changer à tout moment dans les Réglages.</p></div>
         <div class="looks" role="radiogroup">
-          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="radio"></span></button>
-          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="radio"></span></button>
+          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="d2">Verre et transparence, barre latérale avec libellés, comme sur iPhone et iPad.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="d2">Tableau familial chaleureux, couleurs pleines et titres à empattements, proche de Skylight Calendar.</span><span class="radio"></span></button>
         </div>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
@@ -399,6 +473,10 @@ export function mountOnboarding(root, ctx) {
     }
     if (n === 4) {
       qa('[data-look]').forEach((b) => { b.onclick = () => { st.look = b.dataset.look; save(); paint(); }; });
+      // Les aperçus sont dessinés à 520 px de large : on les réduit à la largeur réelle de la carte (et à chaque redimensionnement).
+      const fit = () => qa('.mini').forEach((m) => { const v = m.querySelector('.pv'); if (v) v.style.transform = `scale(${m.clientWidth / 520})`; });
+      fit();
+      if (window.ResizeObserver) { const ro = new ResizeObserver(fit); qa('.mini').forEach((m) => ro.observe(m)); }
       q('[data-install]').onclick = install;
     }
     if (n === 5) q('[data-enter]').onclick = () => { clearDraft(); ctx.done(st.look); };
