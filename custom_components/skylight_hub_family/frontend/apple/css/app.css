@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.34 =====
+/* ===== 0.6.35 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}

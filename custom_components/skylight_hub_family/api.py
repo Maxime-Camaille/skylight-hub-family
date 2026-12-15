@@ -688,6 +688,7 @@ PERSON = vol.Schema(
     {
         vol.Required("name"): cv.string,
         vol.Optional("color"): cv.string,
+        vol.Optional("face", default=""): cv.string,
         vol.Optional("calendar"): cv.string,
         vol.Optional("create_calendar", default=False): cv.boolean,
     }
@@ -717,6 +718,7 @@ async def ws_onboard(hass, connection, msg):
                 continue
             ident = _slug(name)
             calendar = str(person.get("calendar") or "")
+            face = str(person.get("face") or "").strip()
             if person.get("create_calendar") and not calendar:
                 calendar = await _create_calendar(hass, name) or ""
             items = data.setdefault("lists", {}).setdefault("todo.profils", [])
@@ -726,7 +728,8 @@ async def ws_onboard(hass, connection, msg):
                 "i": ident,
                 "c": person.get("color") or "#DDE3EA",
                 "a": person.get("color") or "#7A8596",
-                "p": "",
+                # avatar emoji choisi à l'installation (« :🦊 », le format des Réglages) ; rien sinon
+                "p": face if face.startswith(":") and len(face) <= 12 else "",
                 "s": True,
                 "r": routine,
                 "k": calendar,

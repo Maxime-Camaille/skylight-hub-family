@@ -23,6 +23,9 @@ const LOGO = {apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="cu
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* Le nuancier des profils : les 20 teintes du thème Apple (accent clair, accent sombre). */
+/* Les avatars proposés : les mêmes que dans Plus › Profils (style Apple) et « Changer l'avatar » (style Skylight). */
+export const AVATARS = ['🦊', '🐰', '🐼', '🦄', '🐶', '🐱', '🐸', '🐨', '🦁', '🐵', '🐯', '🐷', '🐻', '🐧', '🐙', '🦋', '🐢', '🐳'];
+
 export const PALETTE = [
   ['rouge', 'Rouge', '#FF3B30'], ['corail', 'Corail', '#FF7A59'], ['orange', 'Orange', '#FF9500'],
   ['jaune', 'Jaune', '#FFCC00'], ['citron', 'Citron', '#A4C639'], ['vert', 'Vert', '#34C759'],
@@ -113,6 +116,16 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .av .sym{width:54%;height:54%}
 .av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;flex:0 0 auto;
   background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c))}
+.av.emo{background:color-mix(in srgb,var(--c) 24%,#fff);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--c) 30%,transparent);line-height:1}
+.faces-pick{display:grid;grid-template-columns:repeat(10,1fr);gap:10px 4px;padding:14px 10px}
+@media(max-width:600px){.faces-pick{grid-template-columns:repeat(5,1fr);gap:12px 6px}}
+.fp{width:100%!important;max-width:46px;height:auto!important;aspect-ratio:1}
+.fp{justify-self:center;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;
+  background:color-mix(in srgb,var(--c) 18%,var(--card));position:relative;transition:transform .15s}
+.fp:active{transform:scale(.92)}
+.fp.on::before{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 2.5px var(--c)}
+.fp-ini{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c))}
 .pop{position:relative;margin-left:auto;display:flex;align-items:center;max-width:62%}
 .pop span{font-size:17px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pop .sym{width:10px;height:15px;margin-left:5px;color:var(--ink3);--m:url(${SF('chevron_up')});-webkit-mask-size:10px 7px;mask-size:10px 7px;-webkit-mask-position:center 1px;mask-position:center 1px;position:relative}
@@ -128,24 +141,54 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .note .sym{width:14px;height:16px;margin-top:1px;--m:url(${SF('lock_fill')})}
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
 .look{display:flex;flex-direction:column;align-items:center;gap:12px}
+.looks{max-width:620px;margin-left:auto;margin-right:auto;width:100%}
 .look .mini{width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep),0 8px 24px rgba(0,0,0,.08);position:relative;transition:box-shadow .2s}
 .look.on .mini{box-shadow:0 0 0 3px var(--blue),0 8px 24px rgba(0,0,0,.1)}
 .look b{font-size:15px;font-weight:600}
 .radio{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3);display:grid;place-items:center}
 .look.on .radio{background:var(--blue);box-shadow:none}
 .look.on .radio::after{content:"";width:12px;height:12px;background:#fff;-webkit-mask:url(${SF('checkmark')}) center/contain no-repeat;mask:url(${SF('checkmark')}) center/contain no-repeat}
-.mini.apple{background:linear-gradient(135deg,#E9EEF8,#F6F1F4)}
-.mini.apple .sb{position:absolute;left:6%;top:8%;bottom:8%;width:22%;border-radius:10px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),0 4px 10px rgba(0,0,0,.06)}
-.mini.apple .sb i{display:block;height:6%;margin:14% 12% 0;border-radius:3px;background:rgba(0,0,0,.12)}
-.mini.apple .sb i:first-child{background:#007AFF;opacity:.85}
-.mini.apple .cols{position:absolute;left:32%;right:5%;top:8%;bottom:8%;display:grid;grid-template-columns:repeat(3,1fr);gap:6%}
-.mini.apple .cols i{border-radius:10px;background:color-mix(in srgb,var(--c) 26%,rgba(255,255,255,.7));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),0 3px 8px rgba(0,0,0,.05)}
-.mini.sky{background:#FAF9F7}
-.mini.sky .sb{position:absolute;left:0;top:0;bottom:0;width:15%;background:#fff;box-shadow:1px 0 0 #EBE8E3}
-.mini.sky .sb i{display:block;width:44%;aspect-ratio:1;margin:30% auto 0;border-radius:6px;background:#E3E1DD}
-.mini.sky .sb i:first-child{background:#CFE0FB}
-.mini.sky .cols{position:absolute;left:20%;right:4%;top:9%;bottom:9%;display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
-.mini.sky .cols i{border-radius:8px;background:color-mix(in srgb,var(--c) 22%,#fff)}
+/* Les deux aperçus d'apparence : de vraies petites maquettes, pour qu'on voie la différence au premier coup d'œil
+   (15 déc. 2026 : « on n'arrive pas à se rendre compte de la différence à part le nom »).
+   Apple : fond d'écran coloré, barre latérale et fenêtres en verre, grand titre, rendez-vous en pastilles pleines.
+   Skylight : tableau blanc et chaleureux, rail d'icônes à gauche, une colonne par personne avec son avatar en tête. */
+.mini{container-type:inline-size;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SHF Inter",system-ui,sans-serif;text-align:left;color:#000}
+.mini>*,.mini .sb>b,.mini .win>*,.mini .col>*,.mini .rail>i{position:absolute}
+.mini .cols>.col{position:relative}
+.mini.apple{background:radial-gradient(120% 90% at 0% 0%,#5AC8FA 0%,transparent 55%),radial-gradient(120% 110% at 100% 100%,#FF6FB1 0%,transparent 55%),linear-gradient(135deg,#3C6DF0,#8E5BE8)}
+.mini.apple .sb{left:3.5%;top:5%;bottom:5%;width:24%;border-radius:4.5cqw;background:rgba(255,255,255,.34);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.75),inset 0 1px 0 rgba(255,255,255,.9),0 1.5cqw 4cqw rgba(20,20,60,.18)}
+.mini.apple .sb b{left:9%;right:9%;height:9.5%;border-radius:2.6cqw;display:flex;align-items:center;gap:6%;padding-left:8%;font-size:3.1cqw;font-weight:600;color:rgba(0,0,0,.72);position:absolute}
+.mini.apple .sb b i{position:static;width:3.6cqw;height:3.6cqw;border-radius:1cqw;flex:none}
+.mini.apple .sb b.on{background:rgba(255,255,255,.85);color:#007AFF}
+.mini.apple .ttl{left:31%;top:6%;font-size:7cqw;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 .4cqw 2cqw rgba(0,0,0,.18);line-height:1}
+.mini.apple .ttl small{display:block;font-size:3.2cqw;font-weight:600;opacity:.85;margin-top:1cqw;letter-spacing:0}
+.mini.apple .btns{right:4%;top:6%;display:flex;gap:1.6cqw;position:absolute}
+.mini.apple .btns i{position:static;width:6.4cqw;height:6.4cqw;border-radius:50%;background:rgba(255,255,255,.42);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.8),inset 0 1px 0 rgba(255,255,255,.9)}
+.mini.apple .win{left:31%;right:4%;top:27%;bottom:5%;border-radius:4.5cqw;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 #fff,0 1.5cqw 4cqw rgba(20,20,60,.16);overflow:hidden}
+.mini.apple .ev{left:5%;right:5%;height:17%;border-radius:2.4cqw;background:var(--c);color:#fff;font-size:3cqw;font-weight:600;padding:1.2cqw 2.2cqw;line-height:1.2;
+  box-shadow:0 .6cqw 1.6cqw color-mix(in srgb,var(--c) 40%,transparent);white-space:nowrap;overflow:hidden}
+.mini.apple .ev small{display:block;font-weight:500;opacity:.85;font-size:2.6cqw}
+.mini.apple .hr{left:5%;right:5%;height:.5px;background:rgba(60,60,67,.18)}
+.mini.sky{background:#FFFFFF;font-family:Figtree,"SHF Inter",system-ui,sans-serif;color:#1F2328}
+.mini.sky .rail{left:0;top:0;bottom:0;width:13%;background:#EDF1F5}
+.mini.sky .rail i{left:22%;width:56%;aspect-ratio:1;border-radius:2cqw;background:#D3DAE3}
+.mini.sky .rail i.on{background:#007AFF}
+.mini.sky .hd{left:17%;top:5%;font-family:Literata,"Iowan Old Style",Georgia,serif;font-size:5.4cqw;font-weight:600;letter-spacing:-.01em;line-height:1}
+.mini.sky .hd small{display:block;font-family:Figtree,"SHF Inter",system-ui,sans-serif;font-size:3cqw;font-weight:500;color:#8A8F9C;margin-top:1.2cqw}
+.mini.sky .today{right:4%;top:5.5%;padding:1cqw 2.6cqw;border-radius:9cqw;background:#F66951;color:#fff;font-size:3cqw;font-weight:700}
+.mini.sky .cols{left:17%;right:3%;top:24%;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);position:absolute}
+.mini.sky .col{position:relative;border-left:1px solid #E4E8EE}
+.mini.sky .col:first-child{border-left:0}
+.mini.sky .av{left:50%;top:2%;transform:translateX(-50%);width:11cqw;height:11cqw;border-radius:50%;display:grid;place-items:center;font-size:6cqw;line-height:1;
+  background:color-mix(in srgb,var(--c) 26%,#fff);box-shadow:0 0 0 .7cqw #fff,0 0 0 1.3cqw var(--c);color:#fff;font-weight:700}
+.mini.sky .av.ini{background:var(--c);font-size:5cqw}
+.mini.sky .nm{left:0;right:0;top:14cqw;text-align:center;font-size:3.2cqw;font-weight:700}
+.mini.sky .ev{left:7%;right:7%;height:8.6cqw;border-radius:2cqw;background:color-mix(in srgb,var(--c) 20%,#fff);border-left:1.1cqw solid var(--c);
+  font-size:2.8cqw;font-weight:600;padding:1cqw 1.6cqw;line-height:1.2;white-space:nowrap;overflow:hidden;color:#2B2F38}
+.mini.sky .ev small{display:block;font-weight:500;color:#8A8F9C;font-size:2.5cqw}
+.look-sub{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;margin-top:-6px;max-width:240px}
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
 .done-mark .sym{width:42px;height:42px;--m:url(${SF('checkmark')})}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
@@ -183,6 +226,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   h1{font-size:30px;line-height:36px}
   .looks{gap:10px}
 }
+@media(max-width:460px){.looks{grid-template-columns:1fr;gap:22px}.look .mini{aspect-ratio:16/10}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---------- tutoriel de première visite ---------- */
@@ -202,7 +246,12 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 function sym(name, cls = '') {
   return `<i class="sym ${cls}" style="--m:url(${SF(name)})"></i>`;
 }
-function avatar(name, color, size) {
+function avatar(name, color, size, face) {
+  /* un avatar emoji (« :🦊 », le format des Réglages des deux styles) sur la couleur douce de la personne,
+     comme les avatars emoji de Contacts sur iPhone ; sinon l'initiale sur sa couleur */
+  if (face && String(face).charAt(0) === ':') {
+    return `<span class="av emo" style="--c:${esc(color)};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.58)}px">${esc(String(face).slice(1))}</span>`;
+  }
   const ini = (String(name || '?').trim()[0] || '?').toUpperCase();
   return `<span class="av" style="--c:${esc(color)};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${esc(ini)}</span>`;
 }
@@ -295,7 +344,7 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Par exemple « Famille Martin » ou « Chez nous ».</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 2) {
-      const rows = st.people.map((p, i) => `<button class="row tall" data-person="${i}">${avatar(p.name, p.color, 40)}<span class="txt"><b>${esc(p.name)}</b><span>${esc(colorName(p.color))}</span></span>${sym('chevron_right', 'chev')}</button>`).join('');
+      const rows = st.people.map((p, i) => `<button class="row tall" data-person="${i}">${avatar(p.name, p.color, 40, p.face)}<span class="txt"><b>${esc(p.name)}</b><span>${esc(colorName(p.color))}</span></span>${sym('chevron_right', 'chev')}</button>`).join('');
       html = `<div class="ob-hero">${sym('person_2_fill', 'glyph')}<h1>Qui vit ici ?</h1>
         <p class="sub">Ajoutez chaque membre du foyer. Chacun aura sa couleur, ses tâches et ses étoiles.</p></div>
         <div class="grp">${rows}<button class="row add" data-add>${sym('plus_circle_fill')}Ajouter une personne</button></div>
@@ -316,7 +365,7 @@ export function mountOnboarding(root, ctx) {
         const sub = p.cal === '__new' ? `<span class="who-cal">${tile('ha')}Nouveau calendrier « ${esc(p.name)} »</span>`
           : c ? `<span class="who-cal">${tile(srcOf(c.id))}${esc(calGroup(c.id).label.split(' · ')[0])} · ${esc(c.name)}</span>`
           : 'Pas encore choisi — touchez pour choisir';
-        return `<button class="row tall" data-pcal="${i}">${avatar(p.name, p.color, 40)}<span class="txt"><b>${esc(p.name)}</b><span>${sub}</span></span>${sym('chevron_right', 'chev')}</button>`;
+        return `<button class="row tall" data-pcal="${i}">${avatar(p.name, p.color, 40, p.face)}<span class="txt"><b>${esc(p.name)}</b><span>${sub}</span></span>${sym('chevron_right', 'chev')}</button>`;
       }).join('');
       html = `<div class="ob-hero">${sym('calendar', 'glyph')}<h1>Calendriers</h1>
         <p class="sub">Touchez chaque personne et choisissez le calendrier où sont ses rendez-vous, celui de son iPhone ou de Google. Ses rendez-vous s'afficheront dans l'application, à sa couleur.</p></div>
@@ -330,13 +379,35 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Une fois le compte ajouté, ses calendriers apparaissent dans la liste ci-dessus.</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 4) {
-      const cols = (st.people.length ? st.people : [{ color: '#FF9500' }, { color: '#34C759' }, { color: '#AF52DE' }]).slice(0, 3);
-      const mini = (cls) => `<div class="mini ${cls}"><div class="sb"><i></i><i></i><i></i><i></i></div><div class="cols">${cols.map((p) => `<i style="--c:${esc(p.color)}"></i>`).join('')}</div></div>`;
+      const who = (st.people.length ? st.people : [{ name: 'Léa', color: '#FF9500', face: ':🦊' }, { name: 'Tom', color: '#34C759', face: ':🐼' }, { name: 'Maman', color: '#AF52DE', face: '' }]).slice(0, 3);
+      const EVS = [['Piscine', '9:00'], ['Dentiste', '10:30'], ['Foot', '14:00'], ['Anniversaire', '16:00'], ['Courses', '18:00'], ['Cinéma', '20:30']];
+      const today = new Date();
+      const dayLong = today.toLocaleDateString('fr-FR', { weekday: 'long' });
+      const dayFull = today.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+      const miniApple = () => {
+        const side = [['Accueil', '#FF3B30'], ['Agenda', '#007AFF'], ['Tâches', '#34C759'], ['Repas', '#5856D6'], ['Étoiles', '#FF9500']]
+          .map(([t, c], k) => `<b class="${k === 1 ? 'on' : ''}" style="top:${8 + k * 12.5}%"><i style="background:${c}"></i>${t}</b>`).join('');
+        const evs = who.map((p, k) => `<span class="ev" style="--c:${esc(p.color)};top:${7 + k * 31}%">${esc(EVS[k * 2][0])}<small>${esc(EVS[k * 2][1])} · ${esc(p.name)}</small></span>`).join('')
+          + `<span class="hr" style="top:28%"></span><span class="hr" style="top:59%"></span>`;
+        return `<div class="mini apple"><div class="sb">${side}</div><div class="ttl">${esc(cap(dayLong))}<small>${esc(dayFull)}</small></div><div class="btns"><i></i><i></i></div><div class="win">${evs}</div></div>`;
+      };
+      const miniSky = () => {
+        const rail = [0, 1, 2, 3, 4].map((k) => `<i class="${k === 0 ? 'on' : ''}" style="top:${7 + k * 17}%"></i>`).join('');
+        const cols = who.map((p, k) => {
+          const face = p.face && String(p.face).charAt(0) === ':' ? `<span class="av" style="--c:${esc(p.color)}">${esc(String(p.face).slice(1))}</span>`
+            : `<span class="av ini" style="--c:${esc(p.color)}">${esc((String(p.name || '?').trim()[0] || '?').toUpperCase())}</span>`;
+          return `<div class="col">${face}<span class="nm">${esc(p.name)}</span>`
+            + [0, 1].map((e) => { const ev = EVS[(k * 2 + e) % EVS.length]; return `<span class="ev" style="--c:${esc(p.color)};top:${20.5 + e * 11}cqw">${esc(ev[0])}<small>${esc(ev[1])}</small></span>`; }).join('')
+            + '</div>';
+        }).join('');
+        return `<div class="mini sky"><div class="rail">${rail}</div><div class="hd">${esc(st.family || 'Ma famille')}<small>${esc(cap(dayLong) + ' ' + dayFull)}</small></div><span class="today">Aujourd’hui</span><div class="cols">${cols}</div></div>`;
+      };
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application. Vous pourrez en changer à tout moment dans les Réglages.</p></div>
         <div class="looks" role="radiogroup">
-          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="radio"></span></button>
-          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="radio"></span></button>
+          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${miniApple()}<b>Apple</b><span class="look-sub">Verre dépoli et grands titres, comme sur iPhone et iPad.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${miniSky()}<b>Skylight</b><span class="look-sub">Tableau familial clair, une colonne par personne.</span><span class="radio"></span></button>
         </div>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
@@ -346,7 +417,7 @@ export function mountOnboarding(root, ctx) {
       html = `<div class="ob-hero" style="padding-top:40px"><div class="done-mark">${sym('checkmark')}</div>
         <h1>Tout est prêt</h1>
         <p class="sub">La première fois que vous ouvrirez un écran, il vous montrera l'essentiel.</p>
-        <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52)).join('')}</div></div>
+        <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52, p.face)).join('')}</div></div>
         <div class="grp">
           <div class="row static"><span class="lab">Famille</span><span class="val">${esc(fam)}</span></div>
           <div class="row static"><span class="lab">Personnes</span><span class="val">${st.people.length}</span></div>
@@ -394,14 +465,20 @@ export function mountOnboarding(root, ctx) {
     const editing = i >= 0;
     const used = st.people.filter((p, j) => j !== i).map((p) => p.color);
     const free = PALETTE.find((c) => used.indexOf(c[2]) < 0);
-    const d = editing ? Object.assign({}, st.people[i]) : { name: '', color: (free || PALETTE[10])[2], cal: '' };
+    const d = editing ? Object.assign({ face: '' }, st.people[i]) : { name: '', color: (free || PALETTE[10])[2], cal: '', face: '' };
     const close = () => { sheetHost.innerHTML = ''; };
     const draw = () => {
       sheetHost.innerHTML = `<div class="sh-wrap"><div class="sh-mask" data-x></div><div class="sh" role="dialog" aria-modal="true" aria-label="${editing ? 'Modifier' : 'Nouvelle personne'}">
         <div class="sh-bar"><button class="l" data-x>Annuler</button><b>${editing ? esc(d.name || 'Modifier') : 'Nouvelle personne'}</b><button class="r" data-ok ${d.name.trim() ? '' : 'disabled'}>OK</button></div>
         <div class="sh-in">
-          <div class="sh-big" id="big">${avatar(d.name || '?', d.color, 96)}</div>
+          <div class="sh-big" id="big">${avatar(d.name || '?', d.color, 96, d.face)}</div>
           <div class="grp"><label class="row static"><span class="lab">Prénom</span><input id="pn" maxlength="20" placeholder="Prénom" autocomplete="off" value="${esc(d.name)}"></label></div>
+          <div class="grp-h">Avatar</div>
+          <div class="grp"><div class="faces-pick" role="radiogroup" aria-label="Avatar">
+            <button class="fp ${d.face ? '' : 'on'}" data-face="" role="radio" aria-checked="${!d.face}" aria-label="Initiale du prénom" style="--c:${esc(d.color)}"><span class="fp-ini">${esc((String(d.name || '').trim()[0] || 'A').toUpperCase())}</span></button>
+            ${AVATARS.map((e) => `<button class="fp ${d.face === ':' + e ? 'on' : ''}" data-face=":${e}" role="radio" aria-checked="${d.face === ':' + e}" aria-label="Avatar ${e}" style="--c:${esc(d.color)}">${e}</button>`).join('')}
+          </div></div>
+          <p class="grp-f">Un avatar, ou l'initiale du prénom. Une photo pourra être ajoutée plus tard dans les Réglages.</p>
           <div class="grp-h">Couleur</div>
           <div class="grp"><div class="swatches">${PALETTE.map((c) => `<button class="sw ${c[2] === d.color ? 'on' : ''} ${used.indexOf(c[2]) >= 0 ? 'taken' : ''}" style="--c:${c[2]}" data-sw="${c[2]}" aria-label="${c[1]}${used.indexOf(c[2]) >= 0 ? ' (déjà prise)' : ''}"></button>`).join('')}</div></div>
           <p class="grp-f">Chaque personne a sa propre couleur, partout dans l'application.</p>
@@ -413,7 +490,9 @@ export function mountOnboarding(root, ctx) {
       pn.oninput = () => {
         d.name = pn.value;
         ok.disabled = !d.name.trim();
-        sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96);
+        sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96, d.face);
+        const ini = sheetHost.querySelector('.fp-ini');
+        if (ini) ini.textContent = (String(d.name || '').trim()[0] || 'A').toUpperCase();
         if (editing) title.textContent = d.name || 'Modifier';
       };
       pn.onkeydown = (e) => { if (e.key === 'Enter' && !ok.disabled) ok.click(); };
@@ -422,15 +501,23 @@ export function mountOnboarding(root, ctx) {
           if (used.indexOf(b.dataset.sw) >= 0) return;
           d.color = b.dataset.sw;
           sheetHost.querySelectorAll('[data-sw]').forEach((x) => x.classList.toggle('on', x === b));
-          sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96);
+          sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96, d.face);
+          sheetHost.querySelectorAll('.fp').forEach((x) => x.style.setProperty('--c', d.color));
+        };
+      });
+      sheetHost.querySelectorAll('[data-face]').forEach((b) => {
+        b.onclick = () => {
+          d.face = b.dataset.face;
+          sheetHost.querySelectorAll('[data-face]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+          sheetHost.querySelector('#big').innerHTML = avatar(d.name || '?', d.color, 96, d.face);
         };
       });
       sheetHost.querySelectorAll('[data-x]').forEach((b) => { b.onclick = close; });
       ok.onclick = () => {
         const name = d.name.trim().slice(0, 20);
         if (!name) return;
-        if (editing) st.people[i] = Object.assign(st.people[i], { name, color: d.color });
-        else st.people.push({ name, color: d.color, cal: '' });
+        if (editing) st.people[i] = Object.assign(st.people[i], { name, color: d.color, face: d.face || '' });
+        else st.people.push({ name, color: d.color, cal: '', face: d.face || '' });
         save(); close(); paint();
       };
       const rm = sheetHost.querySelector('[data-rm]');
@@ -554,6 +641,7 @@ export function mountOnboarding(root, ctx) {
         people: st.people.map((p) => ({
           name: p.name,
           color: p.color,
+          face: p.face || '',
           create_calendar: p.cal === '__new',
           calendar: p.cal && p.cal !== '__new' ? p.cal : '',
         })),
@@ -580,7 +668,7 @@ function loadDraft() {
     const d = JSON.parse(localStorage.getItem(OB_KEY) || 'null');
     if (!d || typeof d.step !== 'number' || (d.at && Date.now() - d.at > 7 * 86400000)) return null;
     d.step = Math.max(0, Math.min(4, d.step));
-    d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '' })) : [];
+    d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '', face: typeof p.face === 'string' && p.face.charAt(0) === ':' ? p.face.slice(0, 12) : '' })) : [];
     d.family = typeof d.family === 'string' ? d.family : '';
     d.look = d.look === 'skylight' ? 'skylight' : 'apple';
     return d;
