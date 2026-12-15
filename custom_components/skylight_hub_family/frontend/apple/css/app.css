@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.33 =====
+/* ===== 0.6.34 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3233,3 +3233,23 @@ button.sl-r:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
  .pop.sump{background:rgba(44,44,48,.72)!important;box-shadow:0 0 0 .5px rgba(255,255,255,.10),0 12px 40px rgba(0,0,0,.5)!important}
  .pop.sump .sumr+.sumr::before{background:rgba(84,84,88,.6)}}
 @media(prefers-reduced-transparency:reduce){.pop.sump{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--card)!important}}
+/* ===== Un seul verre pour toutes les fenêtres (15 déc. 2026) =====
+   L'utilisateur : « je t'avais dit d'uniformiser partout », capture de la fiche d'un rendez-vous à l'appui. Toutes les fenêtres
+   qui flottent au-dessus du contenu (fiche d'un rendez-vous, repas d'un jour, petit mois, Objectif du jour, roues de date et
+   d'heure, alertes, fenêtres de choix, et les fiches sur iPad) prennent exactement le verre du menu « Plus » : une seule couche
+   givrée, un filet extérieur fin, une ombre douce. Plus aucun calque de réfraction ni liseré blanc intérieur de l'ancien verre.
+   Sur iPhone, les fiches qui montent du bas restent pleines, comme les fiches d'iOS. */
+:is(.pop,.pkp,.ask,.sp)::before,:is(.pop,.pkp,.ask,.sp)::after{display:none!important;content:none!important}
+:is(.pop,.pkp,.ask,.sp){isolation:auto!important;
+ background:rgba(250,250,252,.74)!important;-webkit-backdrop-filter:blur(30px) saturate(190%)!important;backdrop-filter:blur(30px) saturate(190%)!important;
+ box-shadow:0 0 0 .5px rgba(0,0,0,.10),0 12px 40px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.06)!important}
+@media(min-width:821px){
+ #ov .sh::before,#ov .sh::after{display:none!important;content:none!important}
+ #ov .sh{isolation:auto!important;
+  background:rgba(250,250,252,.74)!important;-webkit-backdrop-filter:blur(30px) saturate(190%)!important;backdrop-filter:blur(30px) saturate(190%)!important;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.10),0 12px 40px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.06)!important}}
+@media(prefers-color-scheme:dark){
+ :is(.pop,.pkp,.ask,.sp){background:rgba(44,44,48,.72)!important;box-shadow:0 0 0 .5px rgba(255,255,255,.10),0 12px 40px rgba(0,0,0,.5)!important}}
+@media(min-width:821px) and (prefers-color-scheme:dark){
+ #ov .sh{background:rgba(44,44,48,.72)!important;box-shadow:0 0 0 .5px rgba(255,255,255,.10),0 12px 40px rgba(0,0,0,.5)!important}}
+@media(prefers-reduced-transparency:reduce){:is(.pop,.pkp,.ask,.sp),#ov .sh{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--card)!important}}
