@@ -3049,7 +3049,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.29 =====
+/* ===== 0.6.30 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3209,3 +3209,7 @@ button.sl-r:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 /* Calendrier : la journée se ferme sur une ligne « 00:00 » en bas, comme dans Calendrier sur iPhone
    (15 déc. 2026, « pourquoi y a pas une entrée en bas du calendrier pour représenter la fin de la journée »). */
 .tg{margin-bottom:20px}
+/* Ligne de minuit (15 déc. 2026, « je vois toujours pas de trait de fin de calendrier au niveau de minuit ») :
+   les colonnes des jours s'arrêtaient pile à 24 × 56 px, le trait de 00:00 tombait juste en dessous et
+   n'était pas dessiné. La grille gagne 1 px pour que ce dernier trait soit peint sous chaque jour. */
+.tg{height:1345px}
