@@ -10,7 +10,7 @@
  * config du dashboard (`kiosk_mode:` + template), pas ici.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.36';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.37';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; })
@@ -382,7 +382,7 @@ out.push({
       if (!h) return;
       let ok = false;
       try {
-        const m = await import('/skylight-static/firstrun.js?v=0.6.36');
+        const m = await import('/skylight-static/firstrun.js?v=0.6.37');
         ok = await m.confirmAlert(document.body, { light: true, title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
       } catch (e) { ok = window.confirm('Repartir de zéro ? Toutes les données de l’application seront effacées.'); }
       if (!ok) return;

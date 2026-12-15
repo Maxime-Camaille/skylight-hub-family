@@ -128,72 +128,84 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .note .sym{width:14px;height:16px;margin-top:1px;--m:url(${SF('lock_fill')})}
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
 .look{display:flex;flex-direction:column;align-items:center;gap:12px}
-.look .mini{width:100%;aspect-ratio:520/340;border-radius:16px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep),0 8px 24px rgba(0,0,0,.08);position:relative;transition:box-shadow .2s}
-.look.on .mini{box-shadow:0 0 0 3px var(--blue),0 8px 24px rgba(0,0,0,.1)}
 .look b{font-size:15px;font-weight:600}
 .radio{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3);display:grid;place-items:center}
 .look.on .radio{background:var(--blue);box-shadow:none}
 .look.on .radio::after{content:"";width:12px;height:12px;background:#fff;-webkit-mask:url(${SF('checkmark')}) center/contain no-repeat;mask:url(${SF('checkmark')}) center/contain no-repeat}
-/* Aperçus de l'étape Apparence (15 déc. 2026, « on n'arrive pas à se rendre compte de la différence à part le nom ») :
-   la vue Tâches de chaque style en miniature, dessinée à 520 × 340 puis réduite à la largeur de la carte, avec les
-   personnes que la famille vient de créer. Ce qui distingue les styles y est visible : barre latérale à libellés et
-   verre (Apple) ou rail d'icônes et titres à empattements (Skylight). */
-.mini{background:#fff}
-.mini .pv{position:absolute;left:0;top:0;width:520px;height:340px;transform-origin:0 0;font-family:-apple-system,"SF Pro Text","SHF Inter",system-ui,sans-serif;color:#000;letter-spacing:-.01em;text-align:left;pointer-events:none}
+/* Aperçus de l'étape Apparence (15 déc. 2026). 1re version : la vue Tâches des deux styles, jugée identique (« je vois aucune
+   différence »). Maintenant : la vue Calendrier, où les styles diffèrent le plus (grille horaire et ligne rouge de l'heure façon
+   Calendrier d'iPad ; colonnes de jours à grands titres à empattements façon Skylight), chacune dans son « appareil » : un iPad à
+   bord noir fin sur fond de verre, un cadre photo blanc épais comme l'écran Skylight. Dessinées à 520 × 340, réduites à la carte. */
+.look .mini{width:100%;position:relative;transition:box-shadow .2s}
+.mini .scr{position:relative;aspect-ratio:520/340;overflow:hidden}
+.mini.ipad{background:#1C1C1E;padding:3.2%;border-radius:22px;box-shadow:0 0 0 1px #3A3A3C,0 10px 26px rgba(0,0,0,.18)}
+.mini.ipad .scr{border-radius:12px}
+.mini.frame{background:linear-gradient(180deg,#FFFFFF,#F4F1EC);padding:5.35% 6.5%;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 1px 0 #fff,0 10px 26px rgba(80,60,30,.16)}
+.mini.frame .scr{border-radius:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.look.on .mini.ipad{box-shadow:0 0 0 3px var(--blue),0 10px 26px rgba(0,0,0,.18)}
+.look.on .mini.frame{box-shadow:0 0 0 3px var(--blue),0 10px 26px rgba(80,60,30,.16)}
+.mini .pv{position:absolute;left:0;top:0;width:520px;height:340px;transform-origin:0 0;font-family:-apple-system,"SF Pro Text","SHF Inter",system-ui,sans-serif;color:#000;letter-spacing:-.01em;text-align:left;pointer-events:none;overflow:hidden}
 .pv .s{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:0 0 auto}
-.pv .fa{border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;color:#fff;font-weight:600}
+.pv .fa{border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;color:#fff;font-weight:600;background:var(--c)}
+.pv .fa.e{background:color-mix(in srgb,var(--c) 24%,#fff)}
 .pv .fa img{width:100%;height:100%;object-fit:cover}
-/* Apple */
-.pv.ap{background:linear-gradient(160deg,#EEF1F7,#F6F3F6)}
-.ap .sb{position:absolute;left:10px;top:10px;bottom:10px;width:118px;border-radius:18px;background:rgba(255,255,255,.82);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.06);padding:12px 8px}
-.ap .sb .t{font-size:9.5px;font-weight:700;padding:0 4px}
-.ap .sb .q{height:16px;border-radius:8px;background:rgba(118,118,128,.12);margin:9px 0 6px;font-size:8px;color:rgba(60,60,67,.6);display:flex;align-items:center;gap:4px;padding:0 6px}
-.ap .sb .q .s{width:8px;height:8px}
-.ap .sb .r{display:flex;align-items:center;gap:7px;height:22px;padding:0 6px;border-radius:8px;font-size:9.5px;margin-top:2px}
-.ap .sb .r .s{width:11px;height:11px}
+/* Apple : calendrier d'iPad */
+.pv.ap{background:radial-gradient(120% 90% at 0% 0%,#DCE6FA,transparent 60%),radial-gradient(90% 80% at 100% 100%,#F6DDEA,transparent 60%),#EEF0F5}
+.ap .sb{position:absolute;left:8px;top:8px;bottom:8px;width:112px;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95),0 6px 16px rgba(0,0,0,.07);padding:10px 7px}
+.ap .sb .t{font-size:8.5px;font-weight:700;padding:0 4px}
+.ap .sb .q{height:14px;border-radius:7px;background:rgba(118,118,128,.12);margin:7px 0 4px;font-size:7px;color:rgba(60,60,67,.6);display:flex;align-items:center;gap:3px;padding:0 5px}
+.ap .sb .q .s{width:7px;height:7px}
+.ap .sb .r{display:flex;align-items:center;gap:6px;height:19px;padding:0 6px;border-radius:7px;font-size:8.5px;margin-top:1px}
+.ap .sb .r .s{width:9px;height:9px}
 .ap .sb .r.on{background:#DCE8FB;color:#007AFF;font-weight:600}
-.ap .hd{position:absolute;left:142px;right:12px;top:12px;height:24px;display:flex;align-items:center;gap:8px}
-.ap .hd b{font-size:15px;font-weight:700;letter-spacing:-.02em}.ap .hd span{font-size:14px;color:rgba(60,60,67,.55)}
-.ap .hd>i{margin-left:auto;height:20px;border-radius:10px;background:#007AFF;color:#fff;font-style:normal;font-size:9px;font-weight:600;display:flex;align-items:center;gap:3px;padding:0 9px}
-.ap .hd i .s{width:8px;height:8px}
-.ap .cl{position:absolute;left:142px;right:-30px;top:46px;bottom:10px;display:flex;gap:10px}
-.ap .c{flex:0 0 118px;border-radius:20px;padding:9px 7px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 16%,#fff));box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 6px 16px rgba(0,0,0,.06)}
-.ap .c .h{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.ap .c .h .fa{width:24px;height:24px;font-size:11px;background:color-mix(in srgb,var(--c) 22%,#fff)}
-.ap .c .h .fa.i{background:var(--c)}
-.ap .c .h b{font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--c) 70%,#000);display:block}
-.ap .c .h small{display:inline-block;font-size:7px;background:rgba(255,255,255,.7);border-radius:6px;padding:1px 5px;margin-top:2px;color:rgba(0,0,0,.55)}
-.ap .k{height:25px;border-radius:12px;background:rgba(255,255,255,.88);margin-top:5px;display:flex;align-items:center;padding:0 7px;font-size:8px;font-weight:600;gap:4px}
-.ap .k u{margin-left:auto;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--c) 75%,#000)}
-.ap .k.d{color:rgba(0,0,0,.35);text-decoration:line-through}
-.ap .k.d u{background:color-mix(in srgb,var(--c) 75%,#000);box-shadow:none}
-/* Skylight */
+.ap .wk{position:absolute;left:6px;right:6px;bottom:6px;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06);padding:6px 5px 7px;text-align:center}
+.ap .wk .sg{display:inline-flex;background:rgba(118,118,128,.12);border-radius:7px;padding:1px;font-size:6px;font-weight:600}
+.ap .wk .sg i{font-style:normal;padding:2px 6px;border-radius:6px}.ap .wk .sg i:first-child{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.ap .wk b{display:block;font-size:10px;font-weight:600;margin:4px 0 3px}
+.ap .wk .ar{display:flex;justify-content:space-between;font-size:6.5px;padding:0 2px}
+.ap .wk .ar span:nth-child(1),.ap .wk .ar span:nth-child(7){transform:translateY(-1px);opacity:.5}.ap .wk .ar span:nth-child(2),.ap .wk .ar span:nth-child(6){transform:translateY(-3px)}.ap .wk .ar span:nth-child(3),.ap .wk .ar span:nth-child(5){transform:translateY(-4px)}
+.ap .wk .ar span.on{transform:translateY(-5px);background:#FF3B30;color:#fff;border-radius:50%;width:11px;height:11px;line-height:11px}
+.ap .hd{position:absolute;left:130px;top:9px;display:flex;align-items:baseline;gap:6px}
+.ap .hd b{font-size:13px;font-weight:700;letter-spacing:-.02em}.ap .hd span{font-size:12px;color:rgba(60,60,67,.55)}
+.ap .tb{position:absolute;left:130px;right:8px;top:30px;height:20px;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.ap .tb .sg{margin-right:auto;margin-left:40px;display:flex;background:rgba(255,255,255,.6);border-radius:10px;padding:2px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95),0 2px 6px rgba(0,0,0,.06);font-size:7.5px;font-weight:600}
+.ap .tb .sg i{font-style:normal;padding:3px 9px;border-radius:8px}.ap .tb .sg i.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ap .tb .av{display:flex}.ap .tb .av .fa{width:13px;height:13px;font-size:6.5px;margin-left:-4px;box-shadow:0 0 0 1px #fff}
+.ap .tb .cp{height:18px;border-radius:9px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95);font-size:7.5px;font-weight:600;display:flex;align-items:center;padding:0 8px}
+.ap .tb .pl{width:20px;height:20px;border-radius:50%;background:#007AFF;color:#fff;display:grid;place-items:center}.ap .tb .pl .s{width:8px;height:8px}
+.ap .gd{position:absolute;left:128px;right:8px;top:56px;bottom:8px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.05);overflow:hidden}
+.ap .gd .dh{position:absolute;left:30px;right:0;top:0;height:20px;display:grid;grid-template-columns:repeat(5,1fr);font-size:7px;color:rgba(60,60,67,.7);align-items:center;text-align:center;border-bottom:.5px solid rgba(60,60,67,.15)}
+.ap .gd .dh span.on{color:#FF3B30;font-weight:600}
+.ap .gd .hr{position:absolute;left:0;right:0;border-top:.5px solid rgba(60,60,67,.13);font-size:5.5px;color:rgba(60,60,67,.5)}
+.ap .gd .hr span{position:absolute;left:5px;top:-4px;background:#fff;padding-right:2px}
+.ap .gd .vl{position:absolute;top:20px;bottom:0;border-left:.5px solid rgba(60,60,67,.1)}
+.ap .gd .ev{position:absolute;border-radius:5px;background:color-mix(in srgb,var(--c) 18%,#fff);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--c) 30%,#fff);padding:3px 4px;font-size:6.5px;font-weight:600;color:color-mix(in srgb,var(--c) 70%,#000);line-height:1.25}
+.ap .gd .ev small{display:block;font-weight:500;font-size:5.5px;opacity:.85}
+.ap .gd .now{position:absolute;left:30px;right:0;border-top:1.2px solid #FF3B30}
+.ap .gd .now i{position:absolute;left:-28px;top:-5px;font-style:normal;background:#FF3B30;color:#fff;font-size:5.5px;font-weight:700;border-radius:4px;padding:1px 3px}
+/* Skylight : agenda en colonnes */
 .pv.sk{background:#fff}
-.sk .rl{position:absolute;left:0;top:0;bottom:0;width:46px;background:#F7F7F8;box-shadow:1px 0 0 #ECECEE;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:9px}
-.sk .rl .lg{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,#FFB86B,#FF6FA3 55%,#A78BFA)}
-.sk .rl .r{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:5.5px;color:#444;width:40px;padding:3px 0;border-radius:6px}
-.sk .rl .r .s{width:11px;height:11px}
-.sk .rl .r.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.sk .hd{position:absolute;left:58px;right:10px;top:10px;height:26px;display:flex;align-items:center;gap:7px;font-family:Literata,Georgia,"Times New Roman",serif}
-.sk .hd b{font-size:15px;font-weight:600}.sk .hd span{font-size:14px}
-.sk .hd em{font-style:normal;font-size:11px}
-.sk .hd>i{font-style:normal;font-family:-apple-system,system-ui,sans-serif;font-size:8px;font-weight:600;background:#F1F1F3;border-radius:10px;height:18px;display:flex;align-items:center;padding:0 9px}
-.sk .hd>i:first-of-type{margin-left:auto}
-.sk .cl{position:absolute;left:52px;right:-40px;top:44px;bottom:0;display:flex;gap:8px}
-.sk .c{flex:0 0 142px;border-radius:16px 16px 0 0;padding:8px;background:color-mix(in srgb,var(--c) 22%,#fff)}
-.sk .c .h{display:flex;align-items:center;gap:7px}
-.sk .c .h .fa{width:28px;height:28px;font-size:12px;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--c)}
-.sk .c .h .fa.e{background:var(--c)}
-.sk .c .h b{font-family:Literata,Georgia,serif;font-size:13px;font-weight:500}
-.sk .c .p{display:flex;gap:4px;margin:5px 0 0 35px}
-.sk .c .p>i{font-style:normal;font-size:7px;font-weight:700;border-radius:7px;padding:1.5px 7px;background:color-mix(in srgb,var(--c) 42%,#fff);color:color-mix(in srgb,var(--c) 30%,#000)}
-.sk .c .m{font-family:Literata,Georgia,serif;font-size:11px;margin:9px 0 3px}
-.sk .k{height:26px;border-radius:10px;background:#fff;margin-top:5px;display:flex;align-items:center;font-size:8px;overflow:hidden;gap:6px}
-.sk .k em{font-style:normal;width:24px;align-self:stretch;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);font-size:11px}
-.sk .k u{margin:0 6px 0 auto;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.3px #C7C7CC}
-.sk .k.d{opacity:.5}.sk .k.d u{background:var(--c);box-shadow:none}
-.sk .fab{position:absolute;right:12px;bottom:12px;width:30px;height:30px;border-radius:50%;background:#2F80ED;color:#fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(47,128,237,.35)}
-.sk .fab .s{width:12px;height:12px}
+.sk .rl{position:absolute;left:0;top:0;bottom:0;width:44px;background:#F5F5F7;box-shadow:1px 0 0 #EAEAEC;display:flex;flex-direction:column;align-items:center;padding-top:9px;gap:8px}
+.sk .rl .lg{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#FFB86B,#FF6FA3 55%,#A78BFA)}
+.sk .rl .r{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:5px;color:#444;width:38px;padding:3px 0;border-radius:6px}
+.sk .rl .r .s{width:10px;height:10px}
+.sk .rl .r.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.09)}
+.sk .hd{position:absolute;left:56px;right:8px;top:9px;height:22px;display:flex;align-items:center;gap:6px}
+.sk .hd b{font-family:Literata,Georgia,"Times New Roman",serif;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.sk .hd span{font-family:Literata,Georgia,serif;font-size:14px;margin-right:auto}
+.sk .hd>i{font-style:normal;font-size:7.5px;font-weight:600;background:#F1F1F3;border-radius:9px;height:17px;display:flex;align-items:center;padding:0 8px}
+.sk .hd>i.bl{background:#2F80ED;color:#fff}
+.sk .ps{position:absolute;left:52px;right:8px;top:37px;height:16px;display:flex;gap:6px}
+.sk .ps>span{flex:1;border-radius:8px;background:color-mix(in srgb,var(--c) 45%,#fff);display:flex;align-items:center;justify-content:center;gap:4px;font-size:7px;font-weight:700}
+.sk .ps .fa{width:11px;height:11px;font-size:6px;box-shadow:0 0 0 1px #fff}
+.sk .dy{position:absolute;left:52px;right:0;top:60px;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #EFEFF1}
+.sk .dy>div{border-right:1px solid #EFEFF1;padding:7px 6px}
+.sk .dy .h{font-family:Literata,Georgia,serif;font-size:11px;font-weight:600;text-align:center;padding-bottom:6px;border-bottom:1px solid #EFEFF1;margin-bottom:7px;display:flex;align-items:center;justify-content:center;gap:4px}
+.sk .dy .h u{text-decoration:none;background:#F26B5B;color:#fff;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:10px}
+.sk .dy .ev{border-radius:7px;background:color-mix(in srgb,var(--c) 40%,#fff);padding:5px 6px;margin-bottom:5px;font-size:7px;font-weight:700;display:flex;align-items:center;gap:4px}
+.sk .dy .ev div{flex:1;min-width:0}.sk .dy .ev small{display:block;font-weight:500;font-size:6px;opacity:.75;margin-top:1px}
+.sk .dy .ev .fa{width:12px;height:12px;font-size:6px;box-shadow:0 0 0 1px #fff}
+.sk .dy .no{font-size:6.5px;color:#9A9AA0;text-align:center;margin-top:8px}
 .look .d2{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;max-width:300px;margin-top:-6px}
 @media(max-width:560px){.looks{grid-template-columns:1fr;gap:22px}}
 @media(min-width:700px){.looks{width:min(880px,calc(100vw - 80px));margin-left:50%;transform:translateX(-50%);gap:28px}}
@@ -396,36 +408,47 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Une fois le compte ajouté, ses calendriers apparaissent dans la liste ci-dessus.</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 4) {
-      const who = (st.people.length ? st.people : [{ name: 'Léa', color: '#FF2D55', face: '' }, { name: 'Tom', color: '#007AFF', face: '' }, { name: 'Zoé', color: '#AF52DE', face: '' }]).slice(0, 3);
-      const TK = [['Faire son lit', '🛏️', 1], ['Se brosser les dents', '🪥', 0], ['S’habiller', '👕', 0], ['Préparer son sac', '🎒', 0]];
+      const who = (st.people.length ? st.people : [{ name: 'Léa', color: '#FF2D55', face: '' }, { name: 'Tom', color: '#007AFF', face: '' }, { name: 'Zoé', color: '#AF52DE', face: '' }]).slice(0, 4);
       const s9 = (n) => `<i class="s" style="--m:url(${SF(n)})"></i>`;
       const fa = (p) => {
         const f = p.face || '';
-        if (f.charAt(0) === ':') return `<span class="fa e">${esc(f.slice(1))}</span>`;
+        if (f.charAt(0) === ':') return `<span class="fa e" style="--c:${esc(p.color)}">${esc(f.slice(1))}</span>`;
         if (f) return `<span class="fa"><img src="${esc(f)}" alt=""></span>`;
-        return `<span class="fa i">${esc((String(p.name || '?').trim()[0] || '?').toUpperCase())}</span>`;
+        return `<span class="fa" style="--c:${esc(p.color)}">${esc((String(p.name || '?').trim()[0] || '?').toUpperCase())}</span>`;
       };
-      const today = new Date();
-      const longD = today.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-      const hh = today.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      const shortD = today.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+      const P = (n) => who[n % who.length];
+      const now = new Date();
+      const day = (k) => { const d = new Date(now); d.setDate(d.getDate() + k); return d; };
+      const fmt = (d, o) => d.toLocaleDateString('fr-FR', o);
       const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-      const tasks = (j, cls) => TK.slice(0, 4 - j % 2).map(([t, e, d], k) => `<span class="k${d && k === 0 && j !== 2 ? ' d' : ''}">${cls === 'sk' ? `<em>${e}</em>` : ''}${esc(t)}<u></u></span>`).join('');
+      const hh = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      // Apple : grille de 8 h à 19 h, ligne rouge à 16 h 40 (fixe, pour que l'aperçu soit toujours parlant)
+      const H0 = 8, PX = 21.5, Y = (h) => 20 + (h - H0) * PX;
+      const EV = [[1, 9, 10.5, 0, 'Piscine'], [2, 11, 12.25, 1, 'Dentiste'], [0, 14, 15.5, 2, 'Anniversaire'], [3, 13.5, 15, 0, 'Judo'], [4, 10, 11, 1, 'Marché'], [2, 17, 18.5, 3, 'Cinéma']];
+      const colW = (520 - 128 - 8 - 30) / 5;
       const apple = `<div class="pv ap"><div class="sb"><div class="t">Skylight Hub Family</div><div class="q">${s9('magnifyingglass')}Rechercher</div>
-          ${[['house_fill', 'Accueil'], ['calendar', 'Calendrier'], ['fork_knife', 'Repas'], ['checkmark_circle', 'Tâches', 1], ['gift', 'Récompenses'], ['ellipsis', 'Plus']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}</div>
-        <div class="hd"><b>${esc(cap(longD))}</b><span>${esc(hh)}</span><i>${s9('plus')}Ajouter</i></div>
-        <div class="cl">${who.map((p, j) => `<div class="c" style="--c:${esc(p.color)}"><div class="h">${fa(p)}<div><b>${esc(p.name)}</b><small>✓ ${j % 2 ? 0 : 1}/${4 - j % 2}</small></div></div>${tasks(j, 'ap')}</div>`).join('')}</div></div>`;
+          ${[['house_fill', 'Accueil'], ['calendar', 'Calendrier', 1], ['fork_knife', 'Repas'], ['checkmark_circle', 'Tâches'], ['gift', 'Récompenses'], ['ellipsis', 'Plus']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}
+          <div class="wk"><span class="sg"><i>Semaine</i><i>Mois</i></span><b>${now.getDate()} ${esc(fmt(now, { month: 'long' }))}</b>
+            <div class="ar">${[-3, -2, -1, 0, 1, 2, 3].map((k) => `<span class="${k ? '' : 'on'}">${day(k).getDate()}</span>`).join('')}</div></div></div>
+        <div class="hd"><b>${esc(cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })))}</b><span>${esc(hh)}</span></div>
+        <div class="tb"><span class="sg"><i>Jour</i><i class="on">Semaine</i><i>Mois</i></span><span class="av">${who.map(fa).join('')}</span><span class="cp">Aujourd’hui</span><span class="pl">${s9('plus')}</span></div>
+        <div class="gd"><div class="dh">${[0, 1, 2, 3, 4].map((k) => `<span class="${k ? '' : 'on'}">${esc(fmt(day(k), { weekday: 'short', day: 'numeric' }))}</span>`).join('')}</div>
+          ${[9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((h) => `<div class="hr" style="top:${Y(h)}px"><span>${h}:00</span></div>`).join('')}
+          ${[0, 1, 2, 3, 4].map((k) => `<div class="vl" style="left:${30 + k * colW}px"></div>`).join('')}
+          ${EV.map(([d, a, b, w, t]) => `<div class="ev" style="--c:${esc(P(w).color)};left:${30 + d * colW + 2}px;width:${colW - 4}px;top:${Y(a) + 1}px;height:${(b - a) * PX - 2}px">${esc(t)}<small>${String(Math.floor(a)).padStart(2, '0')}:${a % 1 ? String(Math.round((a % 1) * 60)).padStart(2, '0') : '00'}</small></div>`).join('')}
+          <div class="now" style="top:${Y(16.67)}px"><i>16:40</i></div></div></div>`;
+      const SKE = [[['Piscine', '09:00', 0]], [['Dentiste', '11:00', 1], ['Cinéma', '17:00', 3]], [], [['Judo', '13:30', 0], ['Anniversaire', '14:00', 2]]];
       const sky = `<div class="pv sk"><div class="rl"><span class="lg"></span>
-          ${[['calendar', 'Calendrier'], ['checkmark_circle_fill', 'Tâches', 1], ['star', 'Récompenses'], ['fork_knife', 'Repas'], ['person_2_fill', 'Profils']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}</div>
-        <div class="hd"><b>${esc(cap(shortD))}</b><span>${esc(hh)}</span><em>⛅ 9°</em><i>Affichage</i><i>Aujourd’hui</i></div>
-        <div class="cl">${who.map((p, j) => `<div class="c" style="--c:${esc(p.color)}"><div class="h">${fa(p)}<b>${esc(p.name)}</b></div><div class="p"><i>✓ ${j % 2 ? 0 : 1}/${4 - j % 2}</i><i>★ ${j ? 5 * j : 10}</i></div><div class="m">Matin</div>${tasks(j, 'sk')}</div>`).join('')}</div>
-        <span class="fab">${s9('plus')}</span></div>`;
-      const mini = (cls) => `<div class="mini">${cls === 'apple' ? apple : sky}</div>`;
+          ${[['calendar', 'Calendrier', 1], ['checkmark_circle', 'Tâches'], ['star', 'Récompenses'], ['fork_knife', 'Repas'], ['person_2_fill', 'Profils']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}</div>
+        <div class="hd"><b>${esc((st.family || '').trim() ? 'Famille ' + st.family.trim() : 'Ma famille')}</b><span>${esc(hh)}</span><i>Aujourd’hui</i><i class="bl">+ Ajouter</i></div>
+        <div class="ps">${who.map((p) => `<span style="--c:${esc(p.color)}">${fa(p)}${esc(p.name)}</span>`).join('')}</div>
+        <div class="dy">${[0, 1, 2, 3].map((k) => `<div><div class="h">${esc(cap(fmt(day(k), { weekday: 'short' })))}${k ? ' ' + day(k).getDate() : ` <u>${now.getDate()}</u>`}</div>${SKE[k].length ? SKE[k].map(([t, h, w]) => `<div class="ev" style="--c:${esc(P(w).color)}"><div>${esc(t)}<small>${h}</small></div>${fa(P(w))}</div>`).join('') : '<div class="no">Aucun événement</div>'}</div>`).join('')}</div></div>`;
+      const mini = (cls) => cls === 'apple' ? `<div class="mini ipad"><div class="scr">${apple}</div></div>` : `<div class="mini frame"><div class="scr">${sky}</div></div>`;
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application. Vous pourrez en changer à tout moment dans les Réglages.</p></div>
         <div class="looks" role="radiogroup">
-          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="d2">Verre et transparence, barre latérale avec libellés, comme sur iPhone et iPad.</span><span class="radio"></span></button>
-          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="d2">Tableau familial chaleureux, couleurs pleines et titres à empattements, proche de Skylight Calendar.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="d2">Comme les apps de votre iPhone et iPad : verre, barre latérale, calendrier heure par heure.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="d2">Comme un écran familial accroché au mur : grandes colonnes par jour, couleurs pleines, titres élégants.</span><span class="radio"></span></button>
         </div>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
@@ -474,9 +497,9 @@ export function mountOnboarding(root, ctx) {
     if (n === 4) {
       qa('[data-look]').forEach((b) => { b.onclick = () => { st.look = b.dataset.look; save(); paint(); }; });
       // Les aperçus sont dessinés à 520 px de large : on les réduit à la largeur réelle de la carte (et à chaque redimensionnement).
-      const fit = () => qa('.mini').forEach((m) => { const v = m.querySelector('.pv'); if (v) v.style.transform = `scale(${m.clientWidth / 520})`; });
+      const fit = () => qa('.mini .scr').forEach((m) => { const v = m.querySelector('.pv'); if (v) v.style.transform = `scale(${m.clientWidth / 520})`; });
       fit();
-      if (window.ResizeObserver) { const ro = new ResizeObserver(fit); qa('.mini').forEach((m) => ro.observe(m)); }
+      if (window.ResizeObserver) { const ro = new ResizeObserver(fit); qa('.mini .scr').forEach((m) => ro.observe(m)); }
       q('[data-install]').onclick = install;
     }
     if (n === 5) q('[data-enter]').onclick = () => { clearDraft(); ctx.done(st.look); };
