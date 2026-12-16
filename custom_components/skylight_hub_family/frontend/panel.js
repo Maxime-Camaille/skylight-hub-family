@@ -737,10 +737,20 @@ class FamillePanel extends HTMLElement {
     if (sheet) {
       const cur = sheet.__shfDy || 0;
       const sr = sheet.getBoundingClientRect();
+      /* décalage réellement appliqué à cet instant (il peut être en pleine animation) */
+      const tr = String(win.getComputedStyle(sheet).translate || '').split(/\s+/);
+      const live = tr.length > 1 ? -(parseFloat(tr[1]) || 0) : 0;
+      const top0 = sr.top + dy + live, bottom0 = sr.bottom + dy + live;
       const minTop = vis.top + Math.max(12, safeTop + 8);
-      /* place disponible au-dessus de la fiche (sans notre décalage actuel) */
-      const room = Math.max(0, sr.top + dy + cur - minTop);
-      const want = Math.max(0, Math.min(room, cur + need));
+      /* place disponible au-dessus de la fiche (sans notre décalage) */
+      const room = Math.max(0, top0 - minTop);
+      /* Comme une fiche d'iPhone : elle remonte avec le clavier et vient reposer juste au-dessus,
+         sans changer de taille (16 déc. 2026, l'utilisateur : « quand y a la place de remonter la
+         modale c'est pas censé le faire ? »). Avant, elle ne bougeait que si le champ touché était
+         caché, et le bas de la fiche restait sous le clavier. Pas assez de place : elle monte
+         jusqu'en haut de l'écran, et sa liste défile. */
+      need = fieldBottom + margin - vis.bottom + live;
+      const want = Math.max(0, Math.min(room, Math.max(need, bottom0 - vis.bottom)));
       if (Math.abs(want - cur) > 1) {
         if (!moved.has(sheet)) { sheet.__shfT0 = sheet.style.translate || ''; moved.add(sheet); }
         sheet.__shfDy = want;
@@ -750,8 +760,8 @@ class FamillePanel extends HTMLElement {
           sheet.style.transition = (t0 && !/^all 0s/.test(t0) ? t0 + ',' : '') + 'translate .3s cubic-bezier(.32,.72,0,1)';
         }
         sheet.style.translate = want ? `0 ${-Math.round(want)}px` : (sheet.__shfT0 || '');
-        need -= (want - cur);
       }
+      need -= want;
     }
     if (need <= 1) return;
     /* encore caché : la liste qui contient le champ défile (on lui ajoute de la place en bas si besoin) */
