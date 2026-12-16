@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.39';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.39';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.40';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.40';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.39';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.40';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -937,11 +937,13 @@ class FamillePanel extends HTMLElement {
     return t && t.app ? t : null;
   }
 
-  /* Mode sombre du style Skylight (le style Apple a le sien, dans son cadre). */
+  /* Mode sombre : seulement dans le style Apple (16 déc. 2026). La vraie app Skylight n'en a pas,
+     et le repeint automatique rendait des textes illisibles (tutoriels). On appelle encore apply()
+     avec false pour remettre en clair un écran qui aurait été repeint. */
   async _applyDark() {
     try {
       const m = await import(`/skylight-static/skylight-dark.js?v=${encodeURIComponent(SELF_VERSION || '')}`);
-      m.apply(this.shadowRoot, this, !this._appTheme() && !!(this._app && this._app.onboarding_done));
+      m.apply(this.shadowRoot, this, false);
     } catch (e) { this._trace('dark ' + (e && e.message)); }
   }
 
