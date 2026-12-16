@@ -2230,6 +2230,11 @@ ${HABAR_CSS}
       const r = await this._hass.callWS({ type: 'skylight_hub_family/list', entity: msg.entity_id });
       return { items: (r && r.items) || [] };
     }
+    if (msg && msg.type === 'skylight_hub_family/plan_leftovers') {
+      const r = await this._hass.callWS(msg);
+      await this._refreshData();
+      return r;
+    }
     return this._hass.callWS(msg);
   }
 

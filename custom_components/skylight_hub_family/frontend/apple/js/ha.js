@@ -189,10 +189,16 @@
     Object.entries((data.plan && data.plan.plan) || {}).forEach(([day, cell]) => {
       plan[day] = {};
       Object.entries(cell || {}).forEach(([slot, dishes]) => {
-        plan[day][slot] = (dishes || []).map((x) => ({ id: 'p' + (nd++), t: x.t, em: x.e || '', who: (x.w || []).map(key).filter(Boolean), left: x.l || undefined }));
+        plan[day][slot] = (dishes || []).map((x) => ({ id: 'p' + (nd++), t: x.t, em: x.e || '', who: (x.w || []).map(key).filter(Boolean), left: x.l !== undefined && x.l !== null ? x.l : undefined }));
       });
     });
-    const dishes = (lists[HA.lists.recipes] || []).map((it) => { const m = meta(it); return { id: it.uid, t: it.summary || '', em: m.e || '', n: Number(m.n) || 0 }; });
+    const dishes = (lists[HA.lists.recipes] || []).map((it) => {
+      const m = meta(it); let t = String(it.summary || ''), em = m.e || '';
+      /* anciens plats Skylight « 🍕 Pizza » : l'emoji était dans le titre */
+      const sp = t.indexOf(' '), head = sp > 0 ? t.slice(0, sp) : '';
+      if (head && !/[\p{L}\p{N}]/u.test(head) && [...head].some((c) => c.codePointAt(0) >= 0x2190)) { em = em || head; t = t.slice(sp + 1).trim(); }
+      return { id: it.uid, t, em, n: Number(m.n) || 0 };
+    });
 
     const slog = readLog(cfg);
     return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog, mc, plan, dishes, slog };
@@ -416,7 +422,7 @@
     if (x.em) o.e = x.em;
     const w = (x.who || []).map(pid).filter(Boolean);
     if (w.length) o.w = w;
-    if (x.left) o.l = String(x.left);
+    if (x.left !== undefined && x.left !== null) o.l = String(x.left);
     return o;
   });
   async function syncMeals(S, O) {
