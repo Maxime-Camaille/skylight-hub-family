@@ -124,8 +124,9 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .btn:disabled{opacity:.35;cursor:default}
 .btn:not(:disabled):active{filter:brightness(.88)}
 .link{color:var(--blue);font-size:17px;height:44px;padding:0 10px}
-.note{display:flex;gap:8px;align-items:flex-start;max-width:420px;font-size:13px;line-height:18px;color:var(--ink2);text-align:left}
+.note{display:flex;gap:8px;align-items:flex-start;justify-content:center;max-width:420px;white-space:nowrap;font-size:13px;line-height:18px;color:var(--ink2);text-align:left}
 .note .sym{width:14px;height:16px;margin-top:1px;--m:url(${SF('lock_fill')})}
+@media (max-width:340px){.note{white-space:normal}}
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
 .look{display:flex;flex-direction:column;align-items:center;gap:12px}
 .look b{font-size:15px;font-weight:600}
@@ -406,7 +407,7 @@ export function mountOnboarding(root, ctx) {
           ['fork_knife', '#5856D6', 'Les repas de la semaine', 'Le midi et le soir, prévus à l’avance pour tout le monde.'],
         ])}
         <div class="foot"><button class="btn" data-next>Continuer</button>
-          <div class="note">${sym('lock_fill')}<span>Tout reste chez vous : vos données sont enregistrées dans Home Assistant, jamais sur internet.</span></div></div>`;
+          <div class="note">${sym('lock_fill')}<span>Vos données restent dans votre Home Assistant.</span></div></div>`;
     } else if (n === 1) {
       html = `<div class="ob-hero">${sym('house_fill', 'glyph')}<h1>Votre famille</h1>
         <p class="sub">Ce nom s'affiche en haut de l'application.</p></div>
@@ -453,7 +454,7 @@ export function mountOnboarding(root, ctx) {
       const fam = (st.family || '').trim();
       const emb = (cls) => cls === 'apple'
         ? `<div class="emb ap" aria-hidden="true"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><div class="gp"><svg viewBox="0 0 638 200"><path class="hw" d="${BONJOUR.d}"/><circle class="hd" cx="${BONJOUR.dot[0]}" cy="${BONJOUR.dot[1]}" r="${BONJOUR.dot[2]}"/></svg></div></div>`
-        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b><small>${esc(!fam ? 'Ma famille' : /^famille\b/i.test(fam) ? fam : 'Famille ' + fam)}</small></div>`;
+        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b>${fam ? `<small>${esc(fam)}</small>` : ''}</div>`;
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application.</p></div>
         <div class="looks" role="radiogroup">
@@ -740,7 +741,7 @@ export function mountOnboarding(root, ctx) {
     try {
       const res = await ctx.hass().callWS({
         type: 'skylight_hub_family/onboard',
-        family_name: (st.family || '').trim() || 'Ma famille',
+        family_name: (st.family || '').trim(),
         people: st.people.map((p) => ({
           name: p.name,
           color: p.color,

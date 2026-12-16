@@ -3064,7 +3064,7 @@ html.side-c .sbt{display:grid}
 /* Tâches libres : une phrase dit la règle en haut de la colonne, pour qui découvre l'app */
 .tk-hint{margin:0 4px 10px;font-size:.8125rem;line-height:1.35;color:var(--k);opacity:.72}
 
-/* ===== 0.6.42 =====
+/* ===== 0.6.43 =====
    « Qui l'a fait ? » : des pastilles aérées comme la rangée de personnes d'iOS (pas d'anneau double serré). */
 .tk-who{padding:6px 14px 16px}
 .tk-who>span{margin:2px 2px 12px}
@@ -3268,3 +3268,14 @@ button.sl-r:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 @media(min-width:821px) and (prefers-color-scheme:dark){
  #ov .sh{background:rgba(44,44,48,.72)!important;box-shadow:0 0 0 .5px rgba(255,255,255,.10),0 12px 40px rgba(0,0,0,.5)!important}}
 @media(prefers-reduced-transparency:reduce){:is(.pop,.pkp,.ask,.sp),#ov .sh{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--card)!important}}
+
+/* Nom de la famille en titre : la date passe en second, comme l'heure (16 déc. 2026) */
+.top-f~.top-d:not(.top-f){font-weight:300;letter-spacing:-.01em;color:var(--ink2)}
+.vh.top.nofam .top-f{display:none}
+.vh.top.nofam .top-f~.top-d:not(.top-f){font-weight:700;letter-spacing:-.025em;color:var(--ink)}
+.top-f{max-width:22ch;overflow:hidden;text-overflow:ellipsis}
+.card.st .row.st-name{display:flex;align-items:center;gap:12px;cursor:text}
+.card.st .row.st-name b{flex:none;white-space:nowrap}
+.card.st .row.st-name .fam-in{flex:1 1 auto;min-width:0;min-height:0;margin-left:auto;padding:6px 0;border:0;border-radius:0;background:transparent;text-align:right;font:inherit;font-size:1rem;color:var(--ink2);outline:none;-webkit-appearance:none;appearance:none}
+.card.st .row.st-name .fam-in::placeholder{color:var(--ink3,#AEAEB2)}
+.card.st .row.st-name .fam-in:focus{color:var(--ink)}

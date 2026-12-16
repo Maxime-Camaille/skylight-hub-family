@@ -96,7 +96,7 @@ function slug(s) {
  * Jetons, en-tête et calculs viennent de famille-core.js : cette carte n'en
  * garde plus de copie. `CORE_URL` porte la version — l'incrémenter en même
  * temps que la ressource `famille-core` (ETAT-CHANTIER.md §9.2). */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.42';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.43';
 let CORE = null;
 let localDay;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -280,7 +280,6 @@ button.lrow:active{background:rgba(60,60,67,.08)}
 
 /* ---- mobile : une colonne à la fois ---- */
 @media (max-width:900px){
-  .hdr .wx{display:none}
   .board{padding:6px 12px 12px;gap:10px}
   .col{flex:0 0 min(88%,320px);min-width:0}
   .nm{font-size:22px}
@@ -533,36 +532,9 @@ class SkylightRewardsCard extends HTMLElement {
     this._fit();
   }
 
-  _renderHeader(profs) {
-    const h = this._hass;
-    const t = new Date();
-    const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-    const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
-      'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    const date = `${DAYS[t.getDay()]} ${t.getDate()} ${MONTHS[t.getMonth()]}`;
-
-    const timeEnt = this._cfg.time_entity && h && h.states[this._cfg.time_entity];
-    const time = timeEnt ? timeEnt.state : t.toTimeString().slice(0, 5);
-
-    let wx = '';
-    const wEnt = this._cfg.weather_entity && h && h.states[this._cfg.weather_entity];
-    if (wEnt) {
-      const attrs = wEnt.attributes || {};
-      const EM = {
-        'clear-night': '🌙', cloudy: '☁️', fog: '🌫️', hail: '🌨️', lightning: '🌩️',
-        'lightning-rainy': '⛈️', partlycloudy: '⛅', pouring: '🌧️', rainy: '🌦️',
-        snowy: '❄️', 'snowy-rainy': '🌨️', sunny: '☀️', windy: '🌬️', 'windy-variant': '🌬️',
-      };
-      const em = EM[wEnt.state] || '⛅';
-      const temp = attrs.temperature != null ? `${Math.round(attrs.temperature)}°` : '';
-      /* on ne rend que le CONTENU du bloc météo : le conteneur `.wx` est fourni
-         par l'en-tête du tronc commun */
-      wx = `<span class="wemo">${em}</span>${esc(temp)}`;
-    }
-
-    /* l'en-tête est peint par le tronc commun : date, heure, météo. Chaque
-       écran fournit son propre texte (format de date, emoji météo). */
-    CORE.paintHeader(this._root, { date, time, weather: wx });
+  /* même barre du haut que les autres vues : nom de la famille, date courte, heure, météo (16 déc. 2026) */
+  _renderHeader() {
+    CORE.paintHeaderLive(this._root, this._hass, this._cfg);
   }
 
   _col(p, items) {

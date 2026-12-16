@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.42';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.42';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.43';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.43';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.42';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.43';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -2011,6 +2011,7 @@ ${HABAR_CSS}
       this._trace('app-err ' + (e && e.message));
     }
     this._app = app || {};
+    window.__shfFamily = this._app.family_name || '';
     if (this._app && this._app.onboarding_done) this._obClearDraft();
     this._profiles = (app && app.profiles) || [];
 
@@ -2039,10 +2040,8 @@ ${HABAR_CSS}
       stars_entity: p.stars_entity || '',
     }));
 
-    const familyTitle = (app && app.family_name) || 'Ma famille';
     const cal = {
       type: 'custom:skylight-hub-calendar-card',
-      title: /^famille\b/i.test(familyTitle) ? familyTitle : 'Famille ' + familyTitle,
       profiles: (profiles || []).map((p) => ({
         id: p.id,
         name: p.name,
@@ -2460,6 +2459,7 @@ ${HABAR_CSS}
   async _refreshData() {
     try {
       this._app = await this._hass.callWS({ type: 'skylight_hub_family/config' });
+      window.__shfFamily = this._app.family_name || '';
       this._cfgs = this._buildConfigs(this._app, this._app.profiles || [], null);
       this._proxy = null;
       this._pushApp();

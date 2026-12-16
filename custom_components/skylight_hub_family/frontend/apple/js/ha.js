@@ -107,6 +107,7 @@
     const { cfg, lists } = data;
     const L = cfg.lists || {};
     HA.cfg = cfg;
+    window.__FAMILY = cfg.family_name || '';
     HA.lists = { profiles: L.profiles || 'todo.profils', chores: L.chores || 'todo.taches_famille', rewards: L.rewards || 'todo.recompenses', recipes: L.recipes || 'todo.plats' };
     HA.starsPer = Number(cfg.stars_per_task) || 10;
     HA.items = {};
@@ -751,8 +752,24 @@
       const appHead = `<header class="vh top pl-app"><img class="pl-ic" src="assets/icon/icon.svg" alt="" width="60" height="60"><div class="pl-id"><h1 class="r">Skylight Hub Family</h1><span>Réglages${v ? ' · ' + v : ''}</span></div></header>`;
       return String(mv0()).replace(/<header class="vh top">[\s\S]*?<\/header>\s*<h2 class="pl-t r">Réglages<\/h2>/, appHead).replace(/<a class="row" href="#\/more\/style">[\s\S]*?<\/a>/, '').replace(/<section class="grp" aria-label="Données">[\s\S]*?<\/section>/, haSettings())
         /* le logo et le nom ne s'affichent qu'en haut (15 déc. 2026, « il apparaît 2 fois, une fois en haut, une fois en bas ») */
-        .replace(/<div class="appid">[\s\S]*?<\/div>/, '');
+        .replace(/<div class="appid">[\s\S]*?<\/div>/, '')
+        /* le nom de la famille, modifiable ici (16 déc. 2026) : c'est lui qui s'affiche en haut de chaque écran */
+        .replace(/(<section class="grp" aria-label="Famille"><div class="card lst st">)([\s\S]*?<\/div>)(<\/section>)/, (m, a, b, c) => `${a}<label class="row st-name"><b>Nom</b><input class="fam-in" data-ha="fam" maxlength="40" placeholder="Facultatif" autocomplete="off" enterkeyhint="done" value="${esc((HA.cfg && HA.cfg.family_name && HA.cfg.family_name !== 'Ma famille') ? HA.cfg.family_name : '')}"></label>${b}<p class="gf">Le nom de la famille s’affiche en haut de chaque écran, s’il y a la place.</p>${c}`);
     };
+    /* nom de la famille : enregistré quand on quitte le champ ou qu'on valide */
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-ha="fam"]')) e.target.blur(); });
+    document.addEventListener('change', async (e) => {
+      const t = e.target;
+      if (!t.matches || !t.matches('input[data-ha="fam"]')) return;
+      const v = t.value.trim();
+      if (v === famName()) return;
+      try {
+        await ws({ type: 'settings', family_name: v });
+        HA.cfg.family_name = v; window.__FAMILY = v;
+        if (window.SHF) SHF.refresh();
+        draw(); toast(v ? 'Nom enregistré' : 'Nom retiré');
+      } catch (err) { toast('Impossible : ' + ((err && err.message) || err)); }
+    });
     VIEWS.more = window.moreV;
     document.addEventListener('click', async (e) => {
       const t = e.target.closest && e.target.closest('[data-a^="ha"]');

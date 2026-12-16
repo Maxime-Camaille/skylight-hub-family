@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.42';
+import { SF_ICON } from './skylight-icons.js?v=0.6.43';
 
 /* =========================================================================
  * 1. JETONS
@@ -616,6 +616,7 @@ export function headerHtml(opts = {}) {
   if (variant === 'split') {
     return `<header class="hdr split">
         <div class="hdr-l">
+          <span class="fam" id="fam" hidden></span>
           <h1 class="date" id="${esc(ids.date || 'd')}">${opts.date || ''}</h1>
           <span class="time" id="${esc(ids.time || 't')}"></span>
           <span class="weather" id="${esc(ids.wx || 'w')}"></span>
@@ -626,6 +627,7 @@ export function headerHtml(opts = {}) {
 
   const day = opts.dayNav === false ? '' : dayNavHtml(opts.dayLabels);
   return `<header class="hdr">
+      <div class="fam" id="fam" hidden></div>
       <div class="date" id="${esc(ids.date || 'd')}"></div>
       <div class="time" id="${esc(ids.time || 't')}"></div>
       <div class="wx" id="${esc(ids.wx || 'w')}"></div>
@@ -658,6 +660,33 @@ export function paintHeader(root, v = {}) {
   if (tEl && v.time != null && tEl.textContent !== v.time) tEl.textContent = v.time;
   const wEl = root.getElementById('w');
   if (wEl && v.weather != null && wEl.innerHTML !== v.weather) wEl.innerHTML = v.weather;
+  paintFamily(root);
+}
+
+/* Le nom de la famille, en titre de la barre du haut de chaque vue (16 déc. 2026).
+   Vide, ou l'ancien « Ma famille » par défaut : pas de nom, la date reste le titre. */
+export function familyName() {
+  const f = String(window.__shfFamily || '').trim();
+  return f === 'Ma famille' ? '' : f;
+}
+
+/* Pas la place pour le nom (téléphone, vue chargée) : il s'efface, la date redevient le titre.
+   Même règle que le style Apple. */
+export function paintFamily(root) {
+  const el = root && root.getElementById && root.getElementById('fam');
+  if (!el) return;
+  const F = familyName();
+  if (el.textContent !== F) el.textContent = F;
+  el.hidden = !F;
+  const hdr = el.closest('.hdr');
+  if (!hdr) return;
+  hdr.classList.remove('nofam');
+  if (!F || !hdr.offsetWidth) return;
+  const date = root.getElementById('d');
+  const box = el.parentElement;
+  const over = hdr.scrollWidth > hdr.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1
+    || (date && date.scrollWidth > date.clientWidth + 1);
+  if (over) hdr.classList.add('nofam');
 }
 
 /* ---------- l'en-tête : date, heure, météo ----------
@@ -736,7 +765,8 @@ export function paintHeaderLive(root, hass, cfg = {}) {
   const timeEnt = states[cfg.time_entity] || states['sensor.heure_actuelle'];
   paintHeader(root, {
     date: headerDate(new Date(), { long: !!cfg.header_long_date }),
-    time: today && timeEnt ? timeEnt.state : '',
+    /* sans entité d'heure, l'horloge de l'appareil : l'heure s'affiche sur toutes les vues */
+    time: today ? (timeEnt ? timeEnt.state : new Date().toTimeString().slice(0, 5)) : '',
     weather: today ? headerWeather(hass, cfg) : '',
   });
 }
@@ -752,6 +782,10 @@ export const HEADER_CSS = `
 .wemo{display:inline;line-height:1.1;font-size:1em;margin-right:4px}
 .wtemp{line-height:1.1;display:inline}
 .sp{flex:1}
+.fam{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:26px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;margin:0}
+.fam[hidden],.nofam .fam{display:none}
+.fam:not([hidden])~.date{font-weight:500}
+.nofam .fam~.date{font-weight:700}
 .chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 17px;border-radius:999px;border:0;background:#F2F3F5;font:inherit;font-size:15px;font-weight:600;color:#2B2F38;cursor:pointer}
 .chip svg{width:18px;height:18px;fill:currentColor}
 .nav{display:flex;align-items:center;gap:5px;flex:0 0 auto}
@@ -776,7 +810,7 @@ export const HEADER_CSS = `
      date serif 18 px / 700, heure et météo 16 px / 500 — mêmes valeurs dans
      les Repas (skylight-meals-v2) et le Calendrier (uix.style) */
   .hdr{height:60px;padding:0 12px;gap:0!important}
-  .date{font-size:18px;line-height:1.1;margin:0 8px 0 0!important}
+  .date,.fam{font-size:18px;line-height:1.1;margin:0 8px 0 0!important}
   .time{font-size:16px;font-weight:500;line-height:1.1;margin:0 8px 0 0!important;transform:translateY(1px)}
   .wx,.weather{display:inline-block;font-size:16px;font-weight:500;line-height:1.1;margin:0 8px 0 0!important;transform:translateY(1px)}
   .nav{margin-left:auto}.chip{width:36px;height:36px;padding:0;justify-content:center}
@@ -794,7 +828,7 @@ export const HEADER_CSS = `
   /* mêmes valeurs que le point de rupture 900 px : un second palier ne doit pas
      rapetisser l'en-tête, sinon Tâches et Repas divergent sur un téléphone */
   .hdr{gap:8px;padding:0 12px}
-  .date{font-size:18px;line-height:1.1;margin:0 8px 0 0!important}
+  .date,.fam{font-size:18px;line-height:1.1;margin:0 8px 0 0!important}
   .time{font-size:16px}
   .nav .ar{display:none}
 }
@@ -1570,7 +1604,7 @@ const API = {
   NAV, NAV_SVG, NAV_CSS, BAR_SLOTS, navSplit, navHtml, go, bindNav,
   openNavSheet, closeNavSheet, currentPath, isActive, activePath,
   viewportHeight, paintStatusBar, lockPageScroll,
-  headerHtml, dayNavHtml, paintHeader, paintHeaderLive, headerDate, headerWeather, WEATHER_EMOJI, HEADER_CSS,
+  headerHtml, dayNavHtml, paintHeader, paintFamily, familyName, paintHeaderLive, headerDate, headerWeather, WEATHER_EMOJI, HEADER_CSS,
   openEventSheet, closeEventSheet, EVENT_CSS, installPullToRefresh,
   avatarHtml, initialOf, emptyHtml, buttonHtml,
   sheetHtml, openSheet, closeSheet, SHEET_CSS,

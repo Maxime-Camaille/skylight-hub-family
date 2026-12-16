@@ -300,7 +300,7 @@ export class SkylightVeille {
       try { localStorage.setItem(HELLO_KEY, d); } catch (e) { /* ignore */ }
     }
     try {
-      const fr = await import('/skylight-static/firstrun.js?v=0.6.42');
+      const fr = await import('/skylight-static/firstrun.js?v=0.6.43');
       fr.showHello(document.body, { style: 'skylight', family: this.ctx.family(), colors: this.ctx.profiles().map((p) => p.color).filter(Boolean) });
     } catch (e) { /* le réveil n'en dépend pas */ }
   }

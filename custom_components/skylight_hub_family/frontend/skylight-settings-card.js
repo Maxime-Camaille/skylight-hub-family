@@ -11,7 +11,7 @@
  * Le rendu reste celui de Skylight : titres à empattements, cartes blanches arrondies, pastilles douces.
  */
 
-const VER = '0.6.42';
+const VER = '0.6.43';
 const CORE_URL = `/skylight-static/famille-core.js?v=${VER}`;
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -84,6 +84,7 @@ button.row,label.row{cursor:pointer}
 .seg button{border:0;background:none;border-radius:9px;padding:7px 11px;font-size:13.5px;font-weight:600;color:#5A6074;cursor:pointer;white-space:nowrap}
 .seg button.on{background:#fff;color:#1F2328;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .row.stack{flex-wrap:wrap}.row.stack .seg{margin-left:46px}
+.fam-in{flex:1 1 auto;min-width:0;max-width:16rem;margin-left:auto;text-align:right;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);color:inherit}
 input[type=time]{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--soft);color:inherit}
 .walls{display:flex;gap:12px;flex-wrap:wrap}
 .walls button{width:46px;height:46px;border-radius:12px;border:0;cursor:pointer;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
@@ -186,6 +187,7 @@ class SkylightSettingsCard extends HTMLElement {
     this._built = true;
     this.shadowRoot.addEventListener('click', (e) => this._click(e));
     this.shadowRoot.addEventListener('change', (e) => this._change(e));
+    this.shadowRoot.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'fam') e.target.blur(); });
     veil().then(() => this._paint()).catch(() => {});
     this._paint();
     /* « Choisir un rendez-vous » depuis l'Accueil (widget Bientôt vide) : ouvre la page Compte à rebours */
@@ -237,10 +239,13 @@ class SkylightSettingsCard extends HTMLElement {
       style: 'Skylight',
     };
     const row = (id) => { const [n, i, bg, fg] = PAGES[id]; return `<button class="row" type="button" data-go="${id}">${ic(i, bg, fg)}<span class="rl"><b>${esc(n)}</b></span><span class="val">${esc(val[id] || '')}</span><span class="chev">›</span></button>`; };
+    const famRaw = String(window.__shfFamily || '').trim();
+    const fam = famRaw === 'Ma famille' ? '' : famRaw;
     return `
       <div class="grp"><div class="card">
+        <label class="row">${ic('house_fill', '#F1EFEA', '#6B6458')}<span class="rl"><b>Nom</b></span><input class="fam-in" data-in="fam" maxlength="40" placeholder="Facultatif" autocomplete="off" enterkeyhint="done" value="${esc(fam)}"></label>
         <button class="row" type="button" data-act="profils">${profs.length ? `<span class="avs">${profs.slice(0, 4).map((x) => `<span class="av" style="background:${esc(x.color || '#B9C2CF')}">${avatarHtml(x)}</span>`).join('')}</span>` : ic('person_2_fill', '#F1EFEA', '#6B6458')}<span class="rl"><b>Profils</b><span>${esc(profs.map((x) => x.name).join(', ') || 'Aucune personne')}</span></span><span class="chev">›</span></button>
-      </div></div>
+      </div><p class="gf">Le nom de la famille s’affiche en haut de chaque écran, s’il y a la place.</p></div>
       <div class="grp"><div class="gt">Écran</div><div class="card">${['veille', 'meteo', 'rebours', 'alertes', 'calendriers'].map(row).join('')}</div></div>
       <div class="grp"><div class="gt">Application</div><div class="card">
         ${row('style')}
@@ -442,7 +447,24 @@ class SkylightSettingsCard extends HTMLElement {
     const s = this._dev();
     if ((k === 'a' || k === 'b') && t.value) this._set({ sleep: Object.assign({}, s.sleep, { [k]: t.value }) });
     else if (k === 'ph' && t.files && t.files.length) { const m = await veil(); await m.photoAdd(t.files); t.value = ''; this._loadPhotos(); }
+    else if (k === 'fam') {
+      const v = t.value.trim();
+      const h = this._hass;
+      if (!h) return;
+      try {
+        await h.callWS({ type: 'skylight_hub_family/settings', family_name: v });
+        window.__shfFamily = v;
+        this._note(v ? 'Nom enregistré' : 'Nom retiré');
+      } catch (err) { this._note('Impossible : ' + ((err && err.message) || err)); }
+    }
     else if (k === 'utype') { const d = this.shadowRoot.querySelector('[data-act="u-delete"]'); if (d) d.disabled = t.value.trim().toUpperCase() !== 'SUPPRIMER'; }
+  }
+
+  /* petit message de confirmation, avec le toast commun et ses styles */
+  _note(msg) {
+    if (!CORE || !CORE.toast) return;
+    if (!this.shadowRoot.getElementById('toastcss')) { const st = document.createElement('style'); st.id = 'toastcss'; st.textContent = CORE.TOAST_CSS || ''; this.shadowRoot.appendChild(st); }
+    CORE.toast(this.shadowRoot, msg, { tone: 'ok' });
   }
 
   _testAlert() {
