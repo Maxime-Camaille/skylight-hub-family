@@ -153,13 +153,13 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   display:grid;place-items:center}
 .emb.ap svg{width:82%;overflow:visible;filter:drop-shadow(0 .4cqw 1.6cqw rgba(0,0,0,.14))}
 .emb.ap .hw{fill:none;stroke:#fff;stroke-width:14.6;stroke-linecap:round;stroke-linejoin:round}.emb.ap .hd{fill:#fff}
-.emb.sk{background:linear-gradient(180deg,#FBF9F5,#F4EFE7);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.4cqw;
+.emb.sk{background:linear-gradient(180deg,#FBF9F5,#F4EFE7);display:flex;flex-direction:column;align-items:center;justify-content:center;
   box-shadow:inset 0 0 0 1px rgba(60,40,20,.07),0 0 0 .5px var(--sep),0 10px 26px rgba(0,0,0,.1)}
 .look.on .emb.sk{box-shadow:inset 0 0 0 1px rgba(60,40,20,.07),0 0 0 3px var(--blue),0 10px 26px rgba(0,0,0,.12)}
-.emb.sk .dots{display:flex;gap:2.6cqw}
+.emb.sk .dots{display:flex;gap:2.6cqw;margin-bottom:4.4cqw}
 .emb.sk .dots i{width:5.2cqw;height:5.2cqw;border-radius:50%;background:var(--c)}
 .emb.sk b{font-family:Literata,"Iowan Old Style",Georgia,"Times New Roman",serif;font-weight:600;font-size:17cqw;line-height:1;letter-spacing:-.02em;color:#1F2328}
-.emb.sk small{font-family:Figtree,system-ui,-apple-system,sans-serif;font-size:4.8cqw;color:#8A8F9C;margin-top:-1.4cqw}
+.emb.sk small{font-family:Figtree,system-ui,-apple-system,sans-serif;font-size:4.8cqw;color:#8A8F9C;margin-top:3cqw}
 @media(prefers-reduced-motion:reduce){.emb.ap .bl{animation:none}}
 @media(prefers-reduced-transparency:reduce){.emb.ap .gp{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.35)}}
 .reassure{display:flex;gap:10px;align-items:flex-start;margin:26px auto 0;max-width:520px;padding:12px 14px;border-radius:14px;background:var(--card);font-size:14px;line-height:19px;color:var(--ink2);text-align:left}
@@ -202,8 +202,21 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .know .row.tall{align-items:flex-start;padding-top:11px;padding-bottom:11px}.know .txt b{white-space:normal}.know .txt span{white-space:normal;line-height:18px;margin-top:2px}
 .kic{margin-top:2px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:0 0 auto;margin-right:12px}.kic .sym{width:23px;height:23px}
 .look .d2{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;max-width:300px;margin-top:-6px}
-@media(max-width:560px){.looks{grid-template-columns:1fr;gap:22px}}
+@media(max-width:560px){.looks{gap:12px}.looks .emb{border-radius:18px}.look .d2{font-size:12px;line-height:16px}}
 @media(min-width:700px){.looks{width:min(880px,calc(100vw - 80px));margin-left:50%;transform:translateX(-50%);gap:28px}}
+/* Tablette à l'horizontale (16 déc. 2026, « l'écran est coupé et slidable vers le bas ») : les cartes prennent la
+   hauteur qui reste une fois le titre, les textes et le bouton placés, pour que l'étape tienne sans défiler. */
+.ob{container-type:size}
+@media(min-width:700px) and (max-height:1000px){
+  .ob-hero .glyph{width:48px;height:48px}.ob-hero{padding-top:4px}.foot{padding-top:22px}.ob-hero .sub{max-width:600px}
+  .looks{margin-top:22px}.looks .emb{max-width:max(200px,calc((100cqh - 530px) * 4 / 3))}
+  .looks~.reassure{margin-top:18px}.looks~.foot{padding-top:22px}
+}
+@media(min-width:700px) and (max-height:700px){
+  .ob-hero .glyph{display:none}
+  .feats{display:grid;grid-template-columns:1fr 1fr;max-width:760px;gap:18px 28px;margin-top:24px}
+  .looks .emb{max-width:max(160px,calc((100cqh - 465px) * 4 / 3))}
+}
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
 .done-mark .sym{width:42px;height:42px;--m:url(${SF('checkmark')})}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
@@ -440,7 +453,7 @@ export function mountOnboarding(root, ctx) {
       const fam = (st.family || '').trim();
       const emb = (cls) => cls === 'apple'
         ? `<div class="emb ap" aria-hidden="true"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><div class="gp"><svg viewBox="0 0 638 200"><path class="hw" d="${BONJOUR.d}"/><circle class="hd" cx="${BONJOUR.dot[0]}" cy="${BONJOUR.dot[1]}" r="${BONJOUR.dot[2]}"/></svg></div></div>`
-        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b><small>${esc(fam ? 'Famille ' + fam : 'Ma famille')}</small></div>`;
+        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b><small>${esc(!fam ? 'Ma famille' : /^famille\b/i.test(fam) ? fam : 'Famille ' + fam)}</small></div>`;
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application.</p></div>
         <div class="looks" role="radiogroup">

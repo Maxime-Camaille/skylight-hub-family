@@ -94,7 +94,7 @@ def _set_cell(data: dict[str, Any], day: str, slot: str, dishes: list[Any]) -> N
 
 # ------------------------------------------------------------- migration
 def _split_emoji_titles(data: dict[str, Any]) -> bool:
-    """Avant la 0.6.40, un plat écrit par Skylight gardait son emoji dans le
+    """Avant la 0.6.39, un plat écrit par Skylight gardait son emoji dans le
     titre (« 🍕 Pizza »). On le range à sa place, comme le fait le thème Apple."""
     changed = False
     for cell in (data.get("plan") or {}).values():
