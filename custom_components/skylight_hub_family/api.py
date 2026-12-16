@@ -674,8 +674,11 @@ async def ws_settings(hass, connection, msg):
     for key in ("kiosk", "theme", "stars_per_task", "evening_from", "family_name", "order"):
         if key in msg:
             data[key] = msg[key]
-    if msg.get("family_name"):
-        data["initial"] = msg["family_name"][:1].upper()
+    if "family_name" in msg:
+        # vide = pas de nom : l'app affiche alors la date en titre
+        data["family_name"] = str(msg["family_name"]).strip()
+        if data["family_name"]:
+            data["initial"] = data["family_name"][:1].upper()
     await _save(hass)
     connection.send_result(msg["id"], payload(hass))
 
@@ -706,7 +709,7 @@ PERSON = vol.Schema(
 @websocket_api.async_response
 async def ws_onboard(hass, connection, msg):
     data = _data(hass)
-    family = str(msg["family_name"]).strip() or "Ma famille"
+    family = str(msg["family_name"]).strip()
     data["family_name"] = family
     data["initial"] = (family[:1] or "M").upper()
 

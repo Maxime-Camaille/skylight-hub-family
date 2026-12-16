@@ -267,6 +267,9 @@ const STYLE = `
 /* sous 430 px, le bouton Vider ne garde que son icone : la date du jour doit
    rester entiere, c'est l'information principale de l'en-tete */
 @media (max-width:430px){.clear{font-size:0;padding:7px 9px;gap:0}.clear svg{width:16px;height:16px}.date{font-size:16px}}
+/* téléphone : la date, l'heure et la météo sur une ligne, les boutons dessous.
+   Sur une seule ligne, « Cette semaine / Prochaine » écrasait la date et Vider passait sur la météo (16 déc. 2026). */
+@media (max-width:640px){.hdr.split{flex-wrap:wrap;height:auto!important;row-gap:8px;padding:10px 0 2px!important}.hdr.split .hdr-l{flex:1 1 100%;min-height:28px;align-items:baseline}.hdr.split .hdr-r{flex:1 1 100%;justify-content:space-between}}
 .rep{max-width:40vw;padding:7px 11px;font-size:12px}
 .grid{display:none!important}
 .mlist{display:flex;flex-direction:column;gap:16px;flex:1 1 auto;min-height:0;overflow-y:auto;

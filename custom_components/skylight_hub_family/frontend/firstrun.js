@@ -454,7 +454,7 @@ export function mountOnboarding(root, ctx) {
       const fam = (st.family || '').trim();
       const emb = (cls) => cls === 'apple'
         ? `<div class="emb ap" aria-hidden="true"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><div class="gp"><svg viewBox="0 0 638 200"><path class="hw" d="${BONJOUR.d}"/><circle class="hd" cx="${BONJOUR.dot[0]}" cy="${BONJOUR.dot[1]}" r="${BONJOUR.dot[2]}"/></svg></div></div>`
-        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b><small>${esc(!fam ? 'Ma famille' : /^famille\b/i.test(fam) ? fam : 'Famille ' + fam)}</small></div>`;
+        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b>${fam ? `<small>${esc(fam)}</small>` : ''}</div>`;
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
         <p class="sub">Choisissez le style de l'application.</p></div>
         <div class="looks" role="radiogroup">
@@ -741,7 +741,7 @@ export function mountOnboarding(root, ctx) {
     try {
       const res = await ctx.hass().callWS({
         type: 'skylight_hub_family/onboard',
-        family_name: (st.family || '').trim() || 'Ma famille',
+        family_name: (st.family || '').trim(),
         people: st.people.map((p) => ({
           name: p.name,
           color: p.color,
