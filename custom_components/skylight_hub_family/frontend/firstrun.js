@@ -817,6 +817,7 @@ const TOURS = {
   ]],
   repas: ['Repas', 'La semaine, midi et soir', [
     ['fork_knife', '#5856D6', 'Prévoir les repas', 'Touchez une case pour choisir un plat, ou en écrire un nouveau.'],
+    ['hand_point_up_left_fill', '#34C759', 'Déplacer un repas', 'Gardez le doigt sur un plat, puis faites-le glisser vers un autre jour.'],
     ['book_fill', '#A2845E', 'Mes plats', 'Les plats que vous préparez souvent sont gardés pour aller plus vite.'],
     ['calendar_badge_plus', '#007AFF', 'Deux semaines', 'Passez à la semaine suivante pour vous organiser à l’avance.'],
   ]],
