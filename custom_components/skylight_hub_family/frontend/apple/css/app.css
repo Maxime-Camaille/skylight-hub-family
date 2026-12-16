@@ -1252,8 +1252,10 @@ button.wa-d:active .wa-n,button.wa-d.prs .wa-n{transform:scale(.88)}
    sur tablette, À faire et Bientôt restent à leur place, vides, avec de quoi les remplir ; Aujourd'hui ne prend plus tout l'écran.
    Sur téléphone et en 2 colonnes, ils n'apparaissent pas (rien à montrer, et on défilerait pour rien). */
 @container (max-width:759px){.h2-emp{display:none!important}}
-.h2-emp .h2-mt0{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px}
-.h2-emp .h2-mt0 p{margin:0}.h2-emp .h2-add{margin-top:0}
+.h2-emp .h2-mt0{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.h2-emp .h2-mt0 p{margin:0}
+/* carte Aujourd'hui vide : le message se place au milieu, comme dans les autres cartes vides */
+.h2-day .h2-tl:has(>.h2-mt0:only-child){flex:1;justify-content:center}.h2-emp .h2-add{margin-top:0}
 @container (min-width:760px){.h2g{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:var(--a4)}}
 /* tablette et ordinateur : tout tient sur un écran, sans défiler. Sous la rangée du haut, deux piles prennent la hauteur restante ;
    chaque widget garde sa taille naturelle (rien n'est étiré), h2Fit() (accueil.js) retire ce qui ne tient pas */
@@ -1433,7 +1435,8 @@ a.h2w,button.h2w{transition:transform .2s cubic-bezier(.3,0,.2,1)}a.h2w:active{t
 .h2-rp i{display:block;height:100%;border-radius:inherit;background:var(--c)}
 .h2-r.p-x .h2-rp{background:var(--fill)}
 .h2-r.h2-on{padding-top:6px;padding-bottom:6px}
-.h2-mt0{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:8px 4px}.h2-mt0 p{margin:0;color:var(--ink2)}
+/* message vide centré, comme les écrans vides d'Apple (16 déc. 2026) */
+.h2-mt0{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 4px}.h2-mt0 p{margin:0;color:var(--ink2)}
 @media(prefers-contrast:more){.h2-st{color:var(--ink)}.h2-rp{background:var(--line)}}
 /* Accueil : UNE recette pour tous les widgets (9 déc. 2026, l'utilisateur : « il faut que les mélanges de couleurs, les widgets gardent une cohérence visuelle »).
    Une couleur fixe par widget (--wc), jamais tirée d'un emoji ; même dégradé, même intensité, même liseré ; même en-tête : pastille ronde

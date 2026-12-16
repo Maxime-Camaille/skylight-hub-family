@@ -77,7 +77,7 @@ button{font:inherit;color:inherit}
 .grid .ad{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:999px;background:var(--p,#fff);font-size:13px;font-weight:600;max-width:100%}
 .grid .ad .av{width:22px;height:22px;font-size:10px;border-width:0}
 .grid .ad span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grid .empty{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;color:#5A6074;font-size:14px}
+.grid .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;color:#5A6074;font-size:14px}
 .grid .empty b{font-family:${SERIF};font-size:20px;color:#1F2328;font-weight:600}
 
 /* À suivre */
