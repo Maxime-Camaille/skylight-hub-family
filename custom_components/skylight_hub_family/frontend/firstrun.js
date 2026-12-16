@@ -461,7 +461,7 @@ export function mountOnboarding(root, ctx) {
           <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${emb('apple')}<b>Apple</b><span class="d2">La matière d’iOS 26 : du verre translucide, du flou et des reflets.</span><span class="radio"></span></button>
           <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${emb('sky')}<b>Skylight</b><span class="d2">Des couleurs pleines et douces, des titres à empattements, un esprit papier.</span><span class="radio"></span></button>
         </div>
-        <div class="reassure">${sym('arrow_counterclockwise')}<span>Modifiable à tout moment dans Réglages, sans rien perdre.</span></div>
+        <div class="reassure">${sym('arrow_counterclockwise')}<span>Changeable dans Réglages : vos tâches, repas et rendez-vous restent les mêmes.</span></div>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 5) {
       /* Écran de veille : une étape à part (l'utilisateur : « si on rajoute aussi l'écran de veille, ça va commencer à
