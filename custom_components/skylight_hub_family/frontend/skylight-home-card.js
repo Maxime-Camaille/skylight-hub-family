@@ -228,6 +228,8 @@ class SkylightHomeCard extends HTMLElement {
     this._loading = true;
     this._loaded = Date.now();
     try {
+      /* les comptes à rebours et rappels ont besoin de l'outil commun : on l'attend avant d'afficher */
+      await veilReady;
       const profs = this._profiles();
       const [app, chores, ...routines] = await Promise.all([
         h.callWS({ type: 'skylight_hub_family/config' }).catch(() => ({})),
