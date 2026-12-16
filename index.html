@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F2F2F7">
+<title>Skylight Hub Family — démo</title>
+<link rel="icon" href="app/icon.png">
+<link rel="apple-touch-icon" href="app/icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #F2F2F7; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; color: #1C1C1E; -webkit-text-size-adjust: 100%; }
+  #choose { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+  .card { width: 100%; max-width: 460px; }
+  .head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .head img { width: 56px; height: 56px; border-radius: 13px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; }
+  p.sub { color: #6C6C70; font-size: 15px; line-height: 21px; margin: 6px 0 22px; }
+  .grp { background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 18px; }
+  .grp button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; cursor: pointer; }
+  .grp button + button { border-top: .5px solid #D1D1D6; }
+  .grp button:active { background: #E5E5EA; }
+  .ic { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .t { font-size: 17px; font-weight: 500; }
+  .d { font-size: 13px; color: #6C6C70; margin-top: 2px; line-height: 17px; }
+  .chev { margin-left: auto; color: #C7C7CC; font-size: 20px; }
+  .lbl { font-size: 13px; color: #6C6C70; text-transform: uppercase; letter-spacing: .02em; margin: 0 16px 6px; }
+  .note { font-size: 13px; color: #8E8E93; line-height: 18px; margin: 0 16px; }
+</style>
+</head>
+<body>
+<div id="choose" hidden>
+  <div class="card">
+    <div class="head"><img src="app/icon.png" alt=""><div><h1>Skylight Hub Family</h1></div></div>
+    <p class="sub">Démo pour tester l'app sur n'importe quel écran, sans Home Assistant. Tout ce que vous ajoutez reste sur cet appareil.</p>
+    <div class="lbl">Famille d'exemple</div>
+    <div class="grp">
+      <button data-go="family" data-theme="apple"><span class="ic" style="background:#E5F0FF">✨</span><span><div class="t">Style Apple</div><div class="d">Verre, couleurs vives, comme sur iPad</div></span><span class="chev">›</span></button>
+      <button data-go="family" data-theme="skylight"><span class="ic" style="background:#FFF1E0">🖼️</span><span><div class="t">Style Skylight</div><div class="d">Le cadre familial, épuré et chaleureux</div></span><span class="chev">›</span></button>
+    </div>
+    <div class="lbl">Première installation</div>
+    <div class="grp">
+      <button data-go="fresh"><span class="ic" style="background:#E8F8EC">👋</span><span><div class="t">Accueil guidé</div><div class="d">Comme le jour où l'app est installée</div></span><span class="chev">›</span></button>
+    </div>
+    <p class="note">Pour revenir à cet écran, ajoutez <b>?menu</b> à la fin de l'adresse.</p>
+  </div>
+</div>
+<script type="module">
+  import { createHass, resetDemo, hasDemo } from './mock-hass.js';
+  const q = new URLSearchParams(location.search);
+  const start = async () => {
+    document.getElementById('choose').hidden = true;
+    await import('./app/panel.js');
+    await customElements.whenDefined('skylight-hub-panel');
+    const el = document.createElement('skylight-hub-panel');
+    const narrow = () => innerWidth < 870;
+    el.panel = { title: 'Skylight Hub Family', url_path: 'skylight', config: {} };
+    el.route = { prefix: '/skylight', path: '' };
+    el.narrow = narrow();
+    document.body.appendChild(el);
+    el.hass = createHass();
+    addEventListener('resize', () => { el.narrow = narrow(); });
+  };
+  if (q.has('menu') || !hasDemo()) {
+    const box = document.getElementById('choose');
+    box.hidden = false;
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-go]'); if (!b) return;
+      resetDemo(b.dataset.go, b.dataset.theme);
+      history.replaceState(null, '', location.pathname);
+      start();
+    });
+  } else start();
+</script>
+</body>
+</html>
