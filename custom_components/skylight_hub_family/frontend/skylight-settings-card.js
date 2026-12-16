@@ -11,7 +11,7 @@
  * Le rendu reste celui de Skylight : titres à empattements, cartes blanches arrondies, pastilles douces.
  */
 
-const VER = '0.6.42';
+const VER = '0.6.43';
 const CORE_URL = `/skylight-static/famille-core.js?v=${VER}`;
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
