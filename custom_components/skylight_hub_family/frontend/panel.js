@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.38';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.38';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.39';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.39';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.38';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.39';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -464,7 +464,7 @@ class FamillePanel extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._built = false;
-    this._view = 'calendrier';
+    this._view = 'accueil';
     this._mounted = {};
     this._profiles = [];
     this._cfgs = {};
@@ -757,7 +757,35 @@ class FamillePanel extends HTMLElement {
     if (this._onLoc) window.removeEventListener('location-changed', this._onLoc);
     if (this._onNav) window.removeEventListener('skylight-navigate', this._onNav);
     if (this._onProfiles) window.removeEventListener('skylight-profiles-changed', this._onProfiles);
+    if (this._onLook) window.removeEventListener('skylight-look-changed', this._onLook);
     if (this._onTheme) window.removeEventListener('skylight-theme-changed', this._onTheme);
+    if (this._onVeilleNow) window.removeEventListener('skylight-veille-now', this._onVeilleNow);
+    if (this._veille) { this._veille.stop(); this._veille = null; }
+  }
+
+  /* Écran de veille du style Skylight : mêmes réglages que celui du style Apple (le style Apple a le sien, dans son cadre). */
+  async _syncVeille() {
+    const want = !!(this._app && this._app.onboarding_done) && !this._appTheme() && this.isConnected;
+    if (!want) { if (this._veille) { this._veille.stop(); this._veille = null; } return; }
+    if (this._veille) return;
+    try {
+      const m = await import(`/skylight-static/skylight-veille.js?v=${encodeURIComponent(SELF_VERSION || '')}`);
+      if (this._veille || this._appTheme()) return;
+      this._veille = new m.SkylightVeille({
+        hass: () => this._hass,
+        /* même accès que les cartes : listes de tâches et repas servis par l'application */
+        vhass: () => (this._hass ? this._appHass() : null),
+        profiles: () => (this._app && this._app.profiles) || [],
+        family: () => (this._app && this._app.family_name) || '',
+        cfg: () => this._app || {},
+        busy: () => !(this._app && this._app.onboarding_done),
+      });
+      this._veille.start();
+      if (!this._onVeilleNow) {
+        this._onVeilleNow = () => { if (this._veille) this._veille.open('now'); };
+        window.addEventListener('skylight-veille-now', this._onVeilleNow);
+      }
+    } catch (e) { this._trace('veille ' + (e && e.message)); }
   }
 
   _reloadProfiles() {
@@ -789,7 +817,7 @@ class FamillePanel extends HTMLElement {
       const m = String(location.pathname).match(/^\/famille-home(?:\/([^/?#]+))?/);
       if (!m) return;
       try { history.replaceState(null, '', '/skylight'); } catch (e) { /* ignore */ }
-      this._show(m[1] || 'calendrier');
+      this._show(m[1] || 'accueil');
     };
     window.addEventListener('location-changed', this._onLoc);
     this._onNav = (e) => {
@@ -803,6 +831,8 @@ class FamillePanel extends HTMLElement {
     window.addEventListener('skylight-tours-reset', this._onToursReset);
     this._onProfiles = () => this._reloadProfiles();
     window.addEventListener('skylight-profiles-changed', this._onProfiles);
+    this._onLook = () => this._applyDark();
+    window.addEventListener('skylight-look-changed', this._onLook);
     this._onTheme = async (e) => {
       const id = e && e.detail && e.detail.theme;
       if (!id || !THEMES) return;
@@ -820,7 +850,8 @@ class FamillePanel extends HTMLElement {
       if (!this._app || !this._app.onboarding_done) return;
       try { this._cfgs = this._buildConfigs(this._app, this._app.profiles || [], null); } catch (err) { /* garde l'ancienne */ }
       if (this._appTheme()) { this._paintApp(); return; }
-      if (wasApp) { this._frame = null; this._mounted = {}; this._paint(); this._show(this._view || 'calendrier'); }
+      if (wasApp) { this._frame = null; this._mounted = {}; this._paint(); this._show(this._view || 'accueil'); }
+      this._syncVeille();
     };
     window.addEventListener('skylight-theme-changed', this._onTheme);
     await this._load();
@@ -841,6 +872,7 @@ class FamillePanel extends HTMLElement {
     }
     if (this._appTheme()) this._paintApp();
     else await this._show(this._view);
+    this._syncVeille();
 
     /* Surveillance de version : si une mise à jour a été installée alors que
        l'onglet était ouvert, on recharge de soi-même. Jamais pendant une
@@ -878,7 +910,7 @@ class FamillePanel extends HTMLElement {
 
   _btn(n) {
     const ic = CORE.NAV_ICON[n.icon] || CORE.NAV_ICON.check;
-    const on = n.view === this._view;
+    const on = n.view === (this._view === 'profils' ? 'reglages' : this._view);
     return `<button class="ri${on ? ' on' : ''}" type="button" data-view="${esc(n.view)}" aria-current="${on ? 'page' : 'false'}">${ic.o}${ic.f}<span class="tx">${esc(n.label)}</span></button>`;
   }
 
@@ -905,7 +937,16 @@ class FamillePanel extends HTMLElement {
     return t && t.app ? t : null;
   }
 
+  /* Mode sombre du style Skylight (le style Apple a le sien, dans son cadre). */
+  async _applyDark() {
+    try {
+      const m = await import(`/skylight-static/skylight-dark.js?v=${encodeURIComponent(SELF_VERSION || '')}`);
+      m.apply(this.shadowRoot, this, !this._appTheme() && !!(this._app && this._app.onboarding_done));
+    } catch (e) { this._trace('dark ' + (e && e.message)); }
+  }
+
   _paintApp() {
+    this._applyDark();
     const t = this._appTheme();
     if (!t) return;
     const src = `${t.app}?v=${encodeURIComponent(SELF_VERSION || '')}`;
@@ -967,25 +1008,80 @@ ${HABAR_CSS}
       ${habarHtml(this._barTitle())}<div class="app">
         <nav class="rail" aria-label="Navigation">
           <div class="logo"><img src="/skylight-static/icon.png" alt="Skylight Hub Family"></div>
+          <button class="rsrch" type="button" data-search aria-label="Rechercher" title="Rechercher">${(CORE.NAV_ICON.search || CORE.NAV_ICON.check).o}</button>
           ${main.map((n) => this._btn(n)).join('')}
           ${bottom.length ? `<div class="sp"></div><div class="rule"></div>${bottom.map((n) => this._btn(n)).join('')}` : ''}
         </nav>
         <div class="main">
           <div class="body" id="body"><div class="loading">Chargement…</div></div>
         </div>
-        <nav class="tabbar" aria-label="Navigation">${items.map((n) => this._btn(n)).join('')}</nav>
+        <nav class="tabbar" aria-label="Navigation">${this._barItems().shown.map((n) => this._btn(n)).join('')}${this._barItems().rest.length ? `<button class="ri" type="button" data-more aria-haspopup="dialog">${(CORE.NAV_ICON.dots || CORE.NAV_ICON.check).o}${(CORE.NAV_ICON.dots || CORE.NAV_ICON.check).f}<span class="tx">Plus</span></button>` : ''}</nav>
       </div>`;
     this.shadowRoot.querySelectorAll('button[data-view]').forEach((b) => {
       b.addEventListener('click', () => this._show(b.dataset.view));
     });
+    const more = this.shadowRoot.querySelector('.tabbar [data-more]');
+    if (more) more.addEventListener('click', () => this._moreSheet());
+    this.shadowRoot.querySelectorAll('[data-search]').forEach((b) => b.addEventListener('click', () => this._search()));
     this._wireBar();
+    this._applyDark();
   }
 
   _active() {
     this.shadowRoot.querySelectorAll('button[data-view]').forEach((b) => {
-      const on = b.dataset.view === this._view;
+      /* Profils s'ouvre depuis Réglages : c'est Réglages qui reste allumé. */
+      const cur = this._view === 'profils' ? 'reglages' : this._view;
+      const on = b.dataset.view === cur;
       b.classList.toggle('on', on);
       b.setAttribute('aria-current', on ? 'page' : 'false');
+    });
+    /* téléphone : « Plus » s'allume quand la vue affichée est rangée dedans (Profils, Réglages…) */
+    const more = this.shadowRoot.querySelector('.tabbar [data-more]');
+    if (more) more.classList.toggle('on', this._view === 'profils' || this._barItems().rest.some((n) => n.view === this._view));
+  }
+
+  /* Barre du bas (téléphone) : les vues principales, puis « Plus » pour le reste, comme dans le style Apple. */
+  _barItems() {
+    const items = this._items();
+    const barable = items.filter((n) => n.bar && !n.last);
+    const shown = barable.slice(0, CORE.BAR_SLOTS - 1);
+    return { shown, rest: items.filter((n) => shown.indexOf(n) === -1) };
+  }
+
+  _moreSheet() {
+    const root = this.shadowRoot;
+    const old = root.querySelectorAll('.f-navscrim,.f-navsheet');
+    if (old.length) { old.forEach((n) => n.remove()); this._active(); return; }
+    const { rest } = this._barItems();
+    const scrim = document.createElement('div');
+    scrim.className = 'f-navscrim';
+    const sheet = document.createElement('div');
+    sheet.className = 'f-navsheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-label', 'Plus');
+    sheet.innerHTML = `<button class="f-navfind" type="button" data-find>${(CORE.NAV_ICON.search || CORE.NAV_ICON.check).o}<span>Rechercher</span></button>` + rest.map((n) => `<button class="f-navrow" type="button" data-go="${esc(n.view)}">${(CORE.NAV_ICON[n.icon] || CORE.NAV_ICON.check).o}<span>${esc(n.label)}</span></button>`).join('');
+    root.appendChild(scrim);
+    root.appendChild(sheet);
+    requestAnimationFrame(() => scrim.classList.add('on'));
+    const close = () => { scrim.remove(); sheet.remove(); this._active(); };
+    scrim.addEventListener('click', close);
+    sheet.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { close(); this._show(b.dataset.go); }));
+    sheet.querySelector('[data-find]').addEventListener('click', () => { close(); this._search(); });
+  }
+
+  /* Recherche (style Skylight) : rendez-vous, tâches, repas, récompenses — comme le style Apple. */
+  async _search() {
+    const m = await import(`/skylight-static/skylight-search.js?v=${encodeURIComponent(SELF_VERSION || '')}`);
+    m.openSearch(this.shadowRoot, {
+      app: this._app || {},
+      hass: this._hass,
+      vhass: this._appHass(),
+      pastel: (c) => (CORE && CORE.pastelOf ? CORE.pastelOf(c) : c),
+      go: async (view, extra) => {
+        await this._show(view);
+        const mt = this._mounted[view];
+        if (extra && extra.day && mt && mt.el && mt.el._setMode) mt.el._setMode('day', extra.day);
+      },
     });
   }
 
@@ -1619,7 +1715,7 @@ ${HABAR_CSS}
     this._mounted = {};
     if (this._appTheme()) { this._paintApp(); return; }
     this._paint();
-    this._show(this._view || 'calendrier');
+    this._show(this._view || 'accueil');
   }
 
   async _saveCalendars() {
@@ -1767,7 +1863,8 @@ ${HABAR_CSS}
       this._syncKiosk();
       if (THEMES) { try { THEMES.applyTheme(this, theme || (this._app && this._app.theme)); } catch (e) { /* thème de base */ } }
       if (this._appTheme()) this._paintApp();
-      else { this._paint(); await this._show(this._view || 'calendrier'); }
+      else { this._paint(); await this._show(this._view || 'accueil'); }
+      this._syncVeille();
     } finally {
       if (hello) setTimeout(() => hello.end(false), Math.max(0, hello.dur - (Date.now() - t0)));
     }
@@ -1867,6 +1964,18 @@ ${HABAR_CSS}
     const days2 = dayList(7);
 
     return {
+      accueil: {
+        type: 'custom:skylight-home-card',
+        chores_entity: lists.chores || 'todo.taches_famille',
+        time_entity: time,
+        weather_entity: weather,
+        evening_from: evening,
+        profiles: (profiles || []).map((p) => ({
+          id: p.id, name: p.name, color: p.color, accent: p.accent || p.color, photo: p.photo, face: p.face, glyph: p.glyph,
+          routine_entity: p.routine_entity || p.routine || '',
+          calendars: Array.isArray(p.calendars) ? p.calendars : (p.calendar ? [p.calendar] : []),
+        })),
+      },
       calendrier: cal,
       taches: {
         type: 'custom:skylight-tasks-card',
@@ -1916,6 +2025,10 @@ ${HABAR_CSS}
         version: (app && app.version) || '',
         theme: (app && app.theme) || 'skylight',
         has_backup: !!(app && app.has_backup),
+        weather_entity: weather,
+        profiles: (profiles || []).map((p) => ({ id: p.id, name: p.name, color: p.color, photo: p.photo, face: p.face, glyph: p.glyph, calendars: Array.isArray(p.calendars) ? p.calendars : (p.calendar ? [p.calendar] : []) })),
+        cal_countdowns: (app && app.cal_countdowns) || {},
+        cal_alerts: (app && app.cal_alerts) || {},
         themes: (THEMES && THEMES.themeList) ? THEMES.themeList() : [{ id: 'skylight', name: 'Skylight Calendar', status: 'ready' }],
       },
     };
@@ -2116,6 +2229,11 @@ ${HABAR_CSS}
     if (msg && msg.type === 'todo/item/list') {
       const r = await this._hass.callWS({ type: 'skylight_hub_family/list', entity: msg.entity_id });
       return { items: (r && r.items) || [] };
+    }
+    if (msg && msg.type === 'skylight_hub_family/plan_leftovers') {
+      const r = await this._hass.callWS(msg);
+      await this._refreshData();
+      return r;
     }
     return this._hass.callWS(msg);
   }

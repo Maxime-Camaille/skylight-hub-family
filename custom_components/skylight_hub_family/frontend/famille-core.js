@@ -22,7 +22,7 @@
 export const CORE_VERSION = 'v69';
 
 /* Les icônes vivent dans leur propre module, GÉNÉRÉ depuis les .svg SF Symbols. */
-import { SF_ICON } from './skylight-icons.js?v=0.6.38';
+import { SF_ICON } from './skylight-icons.js?v=0.6.39';
 
 /* =========================================================================
  * 1. JETONS
@@ -205,11 +205,12 @@ export function profileTones(p) {
  * fonctionnalité ne casse donc plus la mise en page. Sur tablette, la barre
  * latérale garde TOUTES les entrées : la place verticale ne coûte rien. */
 export const NAV = [
+  { icon: 'home', label: 'Accueil', path: '/famille-home/accueil', bar: true },
   { icon: 'cal', label: 'Calendrier', path: '/famille-home/calendrier', bar: true },
   { icon: 'check', label: 'Tâches', path: '/famille-home/taches', bar: true },
   { icon: 'star', label: 'Récompenses', path: '/famille-home/recompenses', bar: true },
   { icon: 'meals', label: 'Repas', path: '/famille-home/repas-test', bar: true },
-  { icon: 'people', label: 'Profils', path: '/famille-home/profils' },
+  /* Profils n'est plus dans le menu : on y entre par Réglages › Profils, comme dans le style Apple. */
   /* `last: true` = détachée en bas, derrière un filet : ce n'est pas une vue de
      contenu, c'est la maison. Une seule entrée de ce type, par convention. */
   { icon: 'gear', label: 'Réglages', path: '/famille-home/reglages', last: true },
@@ -278,7 +279,7 @@ let navSheetOpen = false;
 
 /* Combien de destinations la barre du bas accepte, « Plus » compris. Quatre
    destinations + le bouton = cinq cases, la limite d'une barre d'onglets. */
-export const BAR_SLOTS = 5;
+export const BAR_SLOTS = 6;
 
 /* Répartit la liste entre la barre et le « Plus ». Une entrée sans `bar: true`
    (Profils, Réglages…) va directement dans le Plus ; au-delà de quatre
@@ -579,6 +580,14 @@ export const NAV_CSS = `
   border-radius:24px;text-align:left;cursor:pointer}
 .f-navrow:active{background:rgba(20,24,40,.07)}
 .f-navrow svg{width:24px;height:24px;flex:0 0 24px;fill:#2A2F38}
+/* Rechercher, en tête de la feuille : un champ, pas une vue (comme Apple) */
+.f-navfind{display:flex;align-items:center;gap:10px;width:100%;height:46px;margin:0 0 6px;padding:0 16px;border:0;border-radius:23px;
+  background:rgba(118,118,128,.14);font:inherit;font-size:16px;font-weight:500;color:#6C717C;text-align:left;cursor:pointer}
+.f-navfind svg{width:18px;height:18px;flex:0 0 18px;fill:#6C717C}
+/* Rechercher, dans le rail : un rond sous le logo, sans libellé, pour ne pas passer pour une vue */
+.rsrch{width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:var(--f-rail-ink,#4A5464);display:grid;place-items:center;cursor:pointer;margin:-4px 0 12px;box-shadow:0 1px 2px rgba(31,35,40,.08)}
+.rsrch svg{width:19px;height:19px}
+.rsrch:active{transform:scale(.94)}
 `;
 
 /* =========================================================================
@@ -702,7 +711,10 @@ export function autoWeatherEntity(hass) {
 
 /* La météo, en une seule formule pour tous les écrans. */
 export function headerWeather(hass, cfg = {}) {
-  const eid = (cfg && cfg.weather_entity) || autoWeatherEntity(hass);
+  /* la météo choisie dans Réglages › Météo (réglage de l'appareil, commun aux deux styles) passe en premier */
+  let dev = '';
+  try { dev = ((JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}).set || {}).haWx || ''; } catch (e) { dev = ''; }
+  const eid = (dev && hass && hass.states && hass.states[dev] ? dev : '') || (cfg && cfg.weather_entity) || autoWeatherEntity(hass);
   const st = hass && hass.states && hass.states[eid];
   if (!st || !st.state) return '';
   const em = WEATHER_EMOJI[st.state] || '';

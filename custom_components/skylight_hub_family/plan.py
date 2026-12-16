@@ -75,8 +75,8 @@ def _clean_dish(d: Any) -> dict[str, Any] | None:
         out["e"] = str(d["e"])[:16]
     if isinstance(d.get("w"), list) and d["w"]:
         out["w"] = [str(x) for x in d["w"]][:20]
-    if d.get("l"):
-        out["l"] = str(d["l"])[:120]
+    if d.get("l") is not None and d.get("l") is not False:
+        out["l"] = str(d["l"])[:120]  # "" = restes dont l'origine est inconnue
     return out
 
 
@@ -93,10 +93,26 @@ def _set_cell(data: dict[str, Any], day: str, slot: str, dishes: list[Any]) -> N
 
 
 # ------------------------------------------------------------- migration
+def _split_emoji_titles(data: dict[str, Any]) -> bool:
+    """Avant la 0.6.39, un plat écrit par Skylight gardait son emoji dans le
+    titre (« 🍕 Pizza »). On le range à sa place, comme le fait le thème Apple."""
+    changed = False
+    for cell in (data.get("plan") or {}).values():
+        for dishes in cell.values():
+            for d in dishes:
+                if d.get("e"):
+                    continue
+                head, _, rest = str(d.get("t") or "").partition(" ")
+                if rest.strip() and _is_emoji_token(head):
+                    d["t"], d["e"] = rest.strip(), head
+                    changed = True
+    return changed
+
+
 def migrate(data: dict[str, Any]) -> bool:
     """Convertit les repas par jour de la semaine en repas datés (une fois)."""
     if isinstance(data.get("plan"), dict):
-        return False
+        return _split_emoji_titles(data)
     data["plan"] = {}
     meals = data.get("meals") or {}
     rows_raw = str(meals.get("input_text.repas_lignes") or "").strip()
@@ -129,9 +145,42 @@ def migrate(data: dict[str, Any]) -> bool:
 
 
 # ------------------------------------------- vue « texte » pour Skylight
+LEFT_EMOJI = "🥡"
+
+
+def _is_emoji_token(tok: str) -> bool:
+    return bool(tok) and not any(ch.isalnum() for ch in tok) and any(ord(ch) >= 0x2190 for ch in tok)
+
+
+def dish_text(d: dict[str, Any]) -> str:
+    """Un plat vu par Skylight : « 🍕 Pizza », et « 🥡 Restes » pour des restes."""
+    left = "l" in d
+    title = (f"Restes de {d['l']}" if d.get("l") else "Restes") if left else d["t"]
+    emoji = d.get("e") or (LEFT_EMOJI if left else "")
+    return f"{emoji} {title}" if emoji else title
+
+
+def parse_dish(text: str) -> dict[str, Any]:
+    text = text.strip()
+    head, _, rest = text.partition(" ")
+    out: dict[str, Any]
+    if rest and _is_emoji_token(head):
+        out = {"t": rest.strip(), "e": head}
+    else:
+        out = {"t": text}
+    low = out["t"].lower()
+    if low == "restes" or low.startswith("restes de "):
+        out = {"t": "Restes", "e": out.get("e") or LEFT_EMOJI, "l": out["t"][10:].strip() if low != "restes" else ""}
+    return out
+
+
+def cell_text(dishes: list[dict[str, Any]]) -> str:
+    return SEP.join(dish_text(d) for d in dishes)
+
+
 def day_text(data: dict[str, Any], day: str) -> str:
     cell = (data.get("plan") or {}).get(day) or {}
-    return "|".join(SEP.join(d["t"] for d in cell.get(s["id"], [])) for s in slots(data))
+    return "|".join(cell_text(cell.get(s["id"], [])) for s in slots(data))
 
 
 def rows_text(data: dict[str, Any]) -> str:
@@ -151,10 +200,53 @@ def set_day_text(data: dict[str, Any], day: str, value: str) -> None:
     for idx, slot in enumerate(slots(data)):
         text = segs[idx].strip() if idx < len(segs) else ""
         current = cell.get(slot["id"], [])
-        if SEP.join(d["t"] for d in current) == text:
+        if cell_text(current) == text:
             continue
-        olds = {d["t"]: d for d in current}
-        _set_cell(data, day, slot["id"], [olds.get(t.strip(), {"t": t.strip()}) for t in text.split(SEP)] if text else [])
+        olds = {dish_text(d): d for d in current}
+        _set_cell(data, day, slot["id"], [olds.get(t.strip(), parse_dish(t)) for t in text.split(SEP) if t.strip()] if text else [])
+
+
+def leftovers(data: dict[str, Any], day: str, slot_id: str) -> int:
+    """« Restes » dans un repas principal, comme le thème Apple : la case reçoit
+    les restes du repas principal précédent, et ce qui était prévu se décale
+    d'un cran (midi → soir → lendemain midi…) jusqu'à une case libre.
+    Rien n'est perdu. Renvoie le nombre de repas décalés."""
+    mains = [s["id"] for s in slots(data) if s.get("on", True) and s.get("main")]
+    if slot_id not in mains:
+        return -1
+    plan = data.setdefault("plan", {})
+
+    def get(d: date, sid: str) -> list[dict[str, Any]]:
+        return list(((plan.get(d.isoformat()) or {}).get(sid)) or [])
+
+    def step(d: date, sid: str, direction: int) -> tuple[date, str]:
+        i = mains.index(sid) + direction
+        if i >= len(mains):
+            return d + timedelta(days=1), mains[0]
+        if i < 0:
+            return d - timedelta(days=1), mains[-1]
+        return d, mains[i]
+
+    start = date.fromisoformat(day)
+    src = ""
+    d, sid = start, slot_id
+    for _ in range(4):
+        d, sid = step(d, sid, -1)
+        prev = get(d, sid)
+        if prev:
+            left = next((x for x in prev if "l" in x), None)
+            src = (left.get("l") or "") if left else " et ".join(x["t"] for x in prev)
+            break
+    carry = get(start, slot_id)
+    _set_cell(data, day, slot_id, [{"t": "Restes", "e": LEFT_EMOJI, "l": src}])
+    d, sid, moved = start, slot_id, 0
+    while carry and moved < 500:
+        d, sid = step(d, sid, 1)
+        nxt = get(d, sid)
+        _set_cell(data, d.isoformat(), sid, carry)
+        moved += 1
+        carry = nxt
+    return moved
 
 
 def set_rows_text(data: dict[str, Any], value: str) -> None:
@@ -228,6 +320,29 @@ async def ws_plan_set(hass, connection, msg):
     connection.send_result(msg["id"], {"ok": True})
 
 
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/plan_leftovers", vol.Required("date"): cv.string, vol.Required("slot"): cv.string}
+)
+@websocket_api.async_response
+async def ws_plan_leftovers(hass, connection, msg):
+    try:
+        date.fromisoformat(msg["date"])
+    except ValueError:
+        connection.send_error(msg["id"], "invalid_date", msg["date"])
+        return
+    data = _api()._data(hass)
+    sid = msg["slot"]
+    if sid.isdigit():  # Skylight désigne le créneau par sa ligne dans la grille
+        sl = slots(data)
+        sid = sl[int(sid)]["id"] if int(sid) < len(sl) else ""
+    moved = leftovers(data, msg["date"], sid)
+    if moved < 0:
+        connection.send_error(msg["id"], "not_main", "Les restes se placent dans un repas principal.")
+        return
+    await _api()._save(hass)
+    connection.send_result(msg["id"], {"moved": moved})
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/slots_set", vol.Required("slots"): list})
 @websocket_api.async_response
 async def ws_slots_set(hass, connection, msg):
@@ -266,4 +381,4 @@ async def ws_slots_text(hass, connection, msg):
     connection.send_result(msg["id"], {"ok": True, "value": rows_text(data)})
 
 
-COMMANDS = (ws_plan_get, ws_plan_set, ws_slots_set, ws_plan_text, ws_slots_text)
+COMMANDS = (ws_plan_get, ws_plan_set, ws_plan_leftovers, ws_slots_set, ws_plan_text, ws_slots_text)

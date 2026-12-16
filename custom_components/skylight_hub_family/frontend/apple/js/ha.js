@@ -189,10 +189,16 @@
     Object.entries((data.plan && data.plan.plan) || {}).forEach(([day, cell]) => {
       plan[day] = {};
       Object.entries(cell || {}).forEach(([slot, dishes]) => {
-        plan[day][slot] = (dishes || []).map((x) => ({ id: 'p' + (nd++), t: x.t, em: x.e || '', who: (x.w || []).map(key).filter(Boolean), left: x.l || undefined }));
+        plan[day][slot] = (dishes || []).map((x) => ({ id: 'p' + (nd++), t: x.t, em: x.e || '', who: (x.w || []).map(key).filter(Boolean), left: x.l !== undefined && x.l !== null ? x.l : undefined }));
       });
     });
-    const dishes = (lists[HA.lists.recipes] || []).map((it) => { const m = meta(it); return { id: it.uid, t: it.summary || '', em: m.e || '', n: Number(m.n) || 0 }; });
+    const dishes = (lists[HA.lists.recipes] || []).map((it) => {
+      const m = meta(it); let t = String(it.summary || ''), em = m.e || '';
+      /* anciens plats Skylight « 🍕 Pizza » : l'emoji était dans le titre */
+      const sp = t.indexOf(' '), head = sp > 0 ? t.slice(0, sp) : '';
+      if (head && !/[\p{L}\p{N}]/u.test(head) && [...head].some((c) => c.codePointAt(0) >= 0x2190)) { em = em || head; t = t.slice(sp + 1).trim(); }
+      return { id: it.uid, t, em, n: Number(m.n) || 0 };
+    });
 
     const slog = readLog(cfg);
     return { P, IMG, prof, stars, tasks, rts, rt, rewards, rwlog, mc, plan, dishes, slog };
@@ -416,7 +422,7 @@
     if (x.em) o.e = x.em;
     const w = (x.who || []).map(pid).filter(Boolean);
     if (w.length) o.w = w;
-    if (x.left) o.l = String(x.left);
+    if (x.left !== undefined && x.left !== null) o.l = String(x.left);
     return o;
   });
   async function syncMeals(S, O) {
@@ -585,8 +591,8 @@
       <button class="row" role="switch" aria-checked="${!!cfg.kiosk}" data-a="hakiosk">${sq('i-slider', '#30B0C7')}<b>Plein écran</b><i class="tsw" aria-hidden="true"></i></button>
       <button class="row" data-a="hatour">${sq('i-sparkles', '#FF9500')}<b>Revoir les tutoriels</b>${ic('i-r', 13)}</button>
     </div><p class="gf">Le plein écran masque la barre et le menu de Home Assistant, pour une tablette au mur.</p></section>
-    <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button></div>
-    <p class="gf">Efface les profils, tâches, étoiles, récompenses et repas, puis rouvre l’accueil guidé et les tutoriels. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.</p></section>`;
+    <section class="grp" aria-label="Données"><div class="card lst st"><button class="row" data-a="hacopy"><b style="color:var(--blue,#007AFF)">Enregistrer une copie</b></button><button class="row" data-a="hafresh"><b style="color:var(--red,#FF3B30)">Repartir de zéro</b></button><button class="row" data-a="hauninst"><b style="color:var(--red,#FF3B30)">Désinstaller Skylight Hub Family</b></button></div>
+    <p class="gf">Vos calendriers iCloud et Google ne sont jamais touchés.</p></section>`;
   }
 
   /* D'où vient chaque calendrier (14 déc. 2026, « on a juste une liste d'icônes rouges, on n'a aucune idée
@@ -752,7 +758,7 @@
       const t = e.target.closest && e.target.closest('[data-a^="ha"]');
       if (!t) return;
       const a = t.dataset.a;
-      if (!/^ha(theme|kiosk|tour|cal|wx|menu|fresh)$/.test(a)) return;
+      if (!/^ha(theme|kiosk|tour|cal|wx|menu|fresh|copy|uninst)$/.test(a)) return;
       e.stopPropagation(); e.preventDefault();
       try {
         if (a === 'hawx') { A.S.set.haWx = t.dataset.v; save(); WX = null; await haWxLoad(true); draw(); }
@@ -762,9 +768,23 @@
         else if (a === 'hatour') { await ws({ type: 'tour', reset: true }); HA.cfg.tours = {}; toast('Les tutoriels s’afficheront à nouveau'); maybeTour(); }
         else if (a === 'hafresh') {
           const m = await firstrun();
-          const ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application. Cette action est définitive. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
+          const ok = await m.confirmAlert(document.body, { title: 'Repartir de zéro ?', text: 'Les profils, tâches, étoiles, récompenses et repas seront effacés, ainsi que les calendriers créés par l’application, puis l’accueil guidé recommencera. Vos calendriers iCloud et Google ne sont pas touchés. Cette action est définitive.', ok: 'Tout effacer', danger: true });
           if (!ok) return;
           await ws({ type: 'fresh_start' });
+          try { window.top.location.reload(); } catch (x) { location.reload(); }
+        } else if (a === 'hacopy') {
+          const cfg = await ws({ type: 'config' });
+          const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+          const l = document.createElement('a'); const d = new Date(); const p2 = (n) => String(n).padStart(2, '0');
+          l.href = URL.createObjectURL(blob); l.download = 'skylight-' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '.json';
+          document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 2000);
+          toast('Copie enregistrée');
+        } else if (a === 'hauninst') {
+          const m = await firstrun();
+          const ok = await m.confirmAlert(document.body, { title: 'Désinstaller ?', text: 'La famille, les profils, les tâches, les étoiles, les récompenses, les repas, les réglages et les calendriers créés par l’application seront effacés. C’est définitif : pensez à « Enregistrer une copie » avant. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont pas touchés.', ok: 'Tout effacer', danger: true });
+          if (!ok) return;
+          await ws({ type: 'wipe' });
+          await m.confirmAlert(document.body, { title: 'Il reste deux gestes', text: '1. Dans Home Assistant : Paramètres › Appareils et services › Skylight Hub Family › Supprimer, puis retirez-la de la Marketplace. 2. Redémarrez Home Assistant : le raccourci disparaît.', ok: 'J’ai compris', cancel: null });
           try { window.top.location.reload(); } catch (x) { location.reload(); }
         } else if (a === 'hacal') {
           const p = (HA.cfg.profiles || []).find((x) => x.id === t.dataset.p);

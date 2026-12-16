@@ -132,81 +132,75 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .radio{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3);display:grid;place-items:center}
 .look.on .radio{background:var(--blue);box-shadow:none}
 .look.on .radio::after{content:"";width:12px;height:12px;background:#fff;-webkit-mask:url(${SF('checkmark')}) center/contain no-repeat;mask:url(${SF('checkmark')}) center/contain no-repeat}
-/* Aperçus de l'étape Apparence (15 déc. 2026). 1re version : la vue Tâches des deux styles, jugée identique (« je vois aucune
-   différence »). Maintenant : la vue Calendrier, où les styles diffèrent le plus (grille horaire et ligne rouge de l'heure façon
-   Calendrier d'iPad ; colonnes de jours à grands titres à empattements façon Skylight), chacune dans son « appareil » : un iPad à
-   bord noir fin sur fond de verre, un cadre photo blanc épais comme l'écran Skylight. Dessinées à 520 × 340, réduites à la carte. */
-.look .mini{width:100%;position:relative;transition:box-shadow .2s}
-.mini .scr{position:relative;aspect-ratio:520/340;overflow:hidden}
-.mini.ipad{background:#1C1C1E;padding:3.2%;border-radius:22px;box-shadow:0 0 0 1px #3A3A3C,0 10px 26px rgba(0,0,0,.18)}
-.mini.ipad .scr{border-radius:12px}
-.mini.frame{background:linear-gradient(180deg,#FFFFFF,#F4F1EC);padding:5.35% 6.5%;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 1px 0 #fff,0 10px 26px rgba(80,60,30,.16)}
-.mini.frame .scr{border-radius:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
-.look.on .mini.ipad{box-shadow:0 0 0 3px var(--blue),0 10px 26px rgba(0,0,0,.18)}
-.look.on .mini.frame{box-shadow:0 0 0 3px var(--blue),0 10px 26px rgba(80,60,30,.16)}
-.mini .pv{position:absolute;left:0;top:0;width:520px;height:340px;transform-origin:0 0;font-family:-apple-system,"SF Pro Text","SHF Inter",system-ui,sans-serif;color:#000;letter-spacing:-.01em;text-align:left;pointer-events:none;overflow:hidden}
-.pv .s{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:0 0 auto}
-.pv .fa{border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;color:#fff;font-weight:600;background:var(--c)}
-.pv .fa.e{background:color-mix(in srgb,var(--c) 24%,#fff)}
-.pv .fa img{width:100%;height:100%;object-fit:cover}
-/* Apple : calendrier d'iPad */
-.pv.ap{background:radial-gradient(55% 70% at 8% 12%,#7FB2FF,transparent 70%),radial-gradient(50% 60% at 62% 0%,#C9A7FF,transparent 70%),radial-gradient(60% 70% at 100% 70%,#FF9FC4,transparent 70%),radial-gradient(55% 60% at 30% 100%,#FFC98A,transparent 70%),#E9ECF6}
-.ap .gl{background:rgba(255,255,255,.42)!important;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .6px rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.35),0 8px 20px rgba(40,50,90,.16)!important}
-.ap .sb{position:absolute;left:8px;top:8px;bottom:8px;width:112px;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95),0 6px 16px rgba(0,0,0,.07);padding:10px 7px}
-.ap .sb .t{font-size:8.5px;font-weight:700;padding:0 4px}
-.ap .sb .q{height:14px;border-radius:7px;background:rgba(118,118,128,.12);margin:7px 0 4px;font-size:7px;color:rgba(60,60,67,.6);display:flex;align-items:center;gap:3px;padding:0 5px}
-.ap .sb .q .s{width:7px;height:7px}
-.ap .sb .r{display:flex;align-items:center;gap:6px;height:19px;padding:0 6px;border-radius:7px;font-size:8.5px;margin-top:1px}
-.ap .sb .r .s{width:9px;height:9px}
-.ap .sb .r.on{background:#DCE8FB;color:#007AFF;font-weight:600}
-.ap .wk{position:absolute;left:6px;right:6px;bottom:6px;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06);padding:6px 5px 7px;text-align:center}
-.ap .wk .sg{display:inline-flex;background:rgba(118,118,128,.12);border-radius:7px;padding:1px;font-size:6px;font-weight:600}
-.ap .wk .sg i{font-style:normal;padding:2px 6px;border-radius:6px}.ap .wk .sg i:first-child{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1)}
-.ap .wk b{display:block;font-size:10px;font-weight:600;margin:4px 0 3px}
-.ap .wk .ar{display:flex;justify-content:space-between;font-size:6.5px;padding:0 2px}
-.ap .wk .ar span:nth-child(1),.ap .wk .ar span:nth-child(7){transform:translateY(-1px);opacity:.5}.ap .wk .ar span:nth-child(2),.ap .wk .ar span:nth-child(6){transform:translateY(-3px)}.ap .wk .ar span:nth-child(3),.ap .wk .ar span:nth-child(5){transform:translateY(-4px)}
-.ap .wk .ar span.on{transform:translateY(-5px);background:#FF3B30;color:#fff;border-radius:50%;width:11px;height:11px;line-height:11px}
-.ap .hd{position:absolute;left:130px;top:9px;display:flex;align-items:baseline;gap:6px}
-.ap .hd b{font-size:13px;font-weight:700;letter-spacing:-.02em}.ap .hd span{font-size:12px;color:rgba(60,60,67,.55)}
-.ap .tb{position:absolute;left:130px;right:8px;top:30px;height:20px;display:flex;align-items:center;gap:6px;justify-content:flex-end}
-.ap .tb .sg{margin-right:auto;margin-left:40px;display:flex;background:rgba(255,255,255,.6);border-radius:10px;padding:2px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95),0 2px 6px rgba(0,0,0,.06);font-size:7.5px;font-weight:600}
-.ap .tb .sg i{font-style:normal;padding:3px 9px;border-radius:8px}.ap .tb .sg i.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.ap .tb .av{display:flex}.ap .tb .av .fa{width:13px;height:13px;font-size:6.5px;margin-left:-4px;box-shadow:0 0 0 1px #fff}
-.ap .tb .cp{height:18px;border-radius:9px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.95);font-size:7.5px;font-weight:600;display:flex;align-items:center;padding:0 8px}
-.ap .tb .pl{width:20px;height:20px;border-radius:50%;background:#007AFF;color:#fff;display:grid;place-items:center}.ap .tb .pl .s{width:8px;height:8px}
-.ap .gd{position:absolute;left:128px;right:8px;top:56px;bottom:8px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.05);overflow:hidden}
-.ap .gd .dh{position:absolute;left:30px;right:0;top:0;height:20px;display:grid;grid-template-columns:repeat(5,1fr);font-size:7px;color:rgba(60,60,67,.7);align-items:center;text-align:center;border-bottom:.5px solid rgba(60,60,67,.15)}
-.ap .gd .dh span.on{color:#FF3B30;font-weight:600}
-.ap .gd .hr{position:absolute;left:0;right:0;border-top:.5px solid rgba(60,60,67,.13);font-size:5.5px;color:rgba(60,60,67,.5)}
-.ap .gd .hr span{position:absolute;left:5px;top:-4px;padding-right:2px}
-.ap .gd .vl{position:absolute;top:20px;bottom:0;border-left:.5px solid rgba(60,60,67,.1)}
-.ap .gd .ev{position:absolute;border-radius:5px;background:color-mix(in srgb,var(--c) 18%,#fff);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--c) 30%,#fff);padding:3px 4px;font-size:6.5px;font-weight:600;color:color-mix(in srgb,var(--c) 70%,#000);line-height:1.25}
-.ap .gd .ev small{display:block;font-weight:500;font-size:5.5px;opacity:.85}
-.ap .gd .now{position:absolute;left:30px;right:0;border-top:1.2px solid #FF3B30}
-.ap .gd .now i{position:absolute;left:-28px;top:-5px;font-style:normal;background:#FF3B30;color:#fff;font-size:5.5px;font-weight:700;border-radius:4px;padding:1px 3px}
-/* Skylight : agenda en colonnes */
-.pv.sk{background:#fff}
-.sk .rl{position:absolute;left:0;top:0;bottom:0;width:44px;background:#F5F5F7;box-shadow:1px 0 0 #EAEAEC;display:flex;flex-direction:column;align-items:center;padding-top:9px;gap:8px}
-.sk .rl .lg{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#FFB86B,#FF6FA3 55%,#A78BFA)}
-.sk .rl .r{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:5px;color:#444;width:38px;padding:3px 0;border-radius:6px}
-.sk .rl .r .s{width:10px;height:10px}
-.sk .rl .r.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.09)}
-.sk .hd{position:absolute;left:56px;right:8px;top:9px;height:22px;display:flex;align-items:center;gap:6px}
-.sk .hd b{font-family:Literata,Georgia,"Times New Roman",serif;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
-.sk .hd span{font-family:Literata,Georgia,serif;font-size:14px;margin-right:auto}
-.sk .hd>i{font-style:normal;font-size:7.5px;font-weight:600;background:#F1F1F3;border-radius:9px;height:17px;display:flex;align-items:center;padding:0 8px}
-.sk .hd>i.bl{background:#2F80ED;color:#fff}
-.sk .ps{position:absolute;left:52px;right:8px;top:37px;height:16px;display:flex;gap:6px}
-.sk .ps>span{flex:1;border-radius:8px;background:color-mix(in srgb,var(--c) 45%,#fff);display:flex;align-items:center;justify-content:center;gap:4px;font-size:7px;font-weight:700}
-.sk .ps .fa{width:11px;height:11px;font-size:6px;box-shadow:0 0 0 1px #fff}
-.sk .dy{position:absolute;left:52px;right:0;top:60px;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #EFEFF1}
-.sk .dy>div{border-right:1px solid #EFEFF1;padding:7px 6px}
-.sk .dy .h{font-family:Literata,Georgia,serif;font-size:11px;font-weight:600;text-align:center;padding-bottom:6px;border-bottom:1px solid #EFEFF1;margin-bottom:7px;display:flex;align-items:center;justify-content:center;gap:4px}
-.sk .dy .h u{text-decoration:none;background:#F26B5B;color:#fff;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:10px}
-.sk .dy .ev{border-radius:7px;background:color-mix(in srgb,var(--c) 40%,#fff);padding:5px 6px;margin-bottom:5px;font-size:7px;font-weight:700;display:flex;align-items:center;gap:4px}
-.sk .dy .ev div{flex:1;min-width:0}.sk .dy .ev small{display:block;font-weight:500;font-size:6px;opacity:.75;margin-top:1px}
-.sk .dy .ev .fa{width:12px;height:12px;font-size:6px;box-shadow:0 0 0 1px #fff}
-.sk .dy .no{font-size:6.5px;color:#9A9AA0;text-align:center;margin-top:8px}
+/* Étape Apparence (15 déc. 2026, 3e version). L'utilisateur : « c'est pas représentatif du style Apple ou du style Skylight […]
+   pas juste une capture d'écran d'une vue ». Chaque carte est donc l'emblème de son style, son « bonjour » :
+   - Apple : le « bonjour » écrit à la main sur les couleurs vives et floues de l'accueil d'iOS, derrière une plaque de verre
+     (flou, reflets sur les bords) : la matière d'Apple, rien d'autre ;
+   - Skylight : fond papier crème, pastilles de couleur pleines, « Bonjour » en grandes lettres à empattements.
+   Pas de logo de marque : ils ne peuvent pas figurer dans une application publiée par un tiers. */
+.emb{width:100%;aspect-ratio:4/3;border-radius:22px;position:relative;overflow:hidden;container-type:inline-size;isolation:isolate;
+  box-shadow:0 0 0 .5px var(--sep),0 10px 26px rgba(0,0,0,.12);transition:box-shadow .2s}
+.look.on .emb{box-shadow:0 0 0 3px var(--blue),0 10px 26px rgba(0,0,0,.14)}
+.emb.ap{background:#F7D6E4}
+.emb.ap .bl{position:absolute;border-radius:50%;filter:blur(9cqw)}
+.emb.ap .b1{width:92%;height:62%;left:4%;top:18%;background:#E0367E;animation:eb1 7s ease-in-out infinite alternate}
+.emb.ap .b2{width:52%;height:62%;right:-14%;top:-16%;background:#8A5CFF;opacity:.85;animation:eb2 8s ease-in-out infinite alternate}
+.emb.ap .b3{width:46%;height:58%;left:-10%;bottom:-18%;background:#FF9FC8;opacity:.8;animation:eb3 9s ease-in-out infinite alternate}
+@keyframes eb1{to{transform:translate(4%,-5%) scale(1.06) rotate(10deg)}}@keyframes eb2{to{transform:translate(-8%,8%) scale(.92)}}@keyframes eb3{to{transform:translate(8%,-6%) scale(1.08)}}
+.emb.ap .gp{position:absolute;left:10%;right:10%;top:23%;bottom:23%;border-radius:8cqw;background:rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(2.4cqw) saturate(180%);backdrop-filter:blur(2.4cqw) saturate(180%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.3),inset 0 0 6cqw rgba(255,255,255,.16),0 4cqw 9cqw rgba(110,20,70,.22);
+  display:grid;place-items:center}
+.emb.ap svg{width:82%;overflow:visible;filter:drop-shadow(0 .4cqw 1.6cqw rgba(0,0,0,.14))}
+.emb.ap .hw{fill:none;stroke:#fff;stroke-width:14.6;stroke-linecap:round;stroke-linejoin:round}.emb.ap .hd{fill:#fff}
+.emb.sk{background:linear-gradient(180deg,#FBF9F5,#F4EFE7);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.4cqw;
+  box-shadow:inset 0 0 0 1px rgba(60,40,20,.07),0 0 0 .5px var(--sep),0 10px 26px rgba(0,0,0,.1)}
+.look.on .emb.sk{box-shadow:inset 0 0 0 1px rgba(60,40,20,.07),0 0 0 3px var(--blue),0 10px 26px rgba(0,0,0,.12)}
+.emb.sk .dots{display:flex;gap:2.6cqw}
+.emb.sk .dots i{width:5.2cqw;height:5.2cqw;border-radius:50%;background:var(--c)}
+.emb.sk b{font-family:Literata,"Iowan Old Style",Georgia,"Times New Roman",serif;font-weight:600;font-size:17cqw;line-height:1;letter-spacing:-.02em;color:#1F2328}
+.emb.sk small{font-family:Figtree,system-ui,-apple-system,sans-serif;font-size:4.8cqw;color:#8A8F9C;margin-top:-1.4cqw}
+@media(prefers-reduced-motion:reduce){.emb.ap .bl{animation:none}}
+@media(prefers-reduced-transparency:reduce){.emb.ap .gp{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.35)}}
+.reassure{display:flex;gap:10px;align-items:flex-start;margin:26px auto 0;max-width:520px;padding:12px 14px;border-radius:14px;background:var(--card);font-size:14px;line-height:19px;color:var(--ink2);text-align:left}
+.reassure .sym{width:24px;height:24px;color:var(--blue);margin-top:-1px}
+.reassure b{color:var(--ink);font-weight:600}
+.know{text-align:left}
+.veil{padding:14px 16px 12px;text-align:left}.vtx{margin:0;font-size:15px;line-height:20px;color:var(--ink)}
+.walls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
+.ob-hero.vh{padding-top:28px}
+.vprev{margin:22px auto 26px!important;max-width:100%}
+@media(min-width:601px){.vprev.vprev{width:min(100%,420px);padding:18px}}
+@media(min-width:601px) and (max-height:900px){.vprev.vprev{width:min(100%,360px);margin:16px auto 20px!important}.ob-hero.vh{padding-top:6px}}
+.wall{all:unset;cursor:pointer;display:grid;justify-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.ws{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);transition:box-shadow .2s}
+.ws .sym{width:22px;height:22px;color:var(--ck,#fff);opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.5,.5,1)}
+.wall.on .ws{box-shadow:0 0 0 2.5px var(--card),0 0 0 5px var(--blue)}.wall.on .ws .sym{opacity:1;transform:none}
+.wall:focus-visible .ws{outline:3px solid var(--blue);outline-offset:4px}
+.wn{font-size:13px;color:var(--ink2)}.wall.on .wn{color:var(--ink);font-weight:600}
+.vnote{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--ink2)}
+.vprev{position:relative;display:flex;align-items:center;gap:16px;aspect-ratio:16/10;margin:4px 0 22px;padding:22px;border-radius:22px;color:#fff;overflow:hidden;box-shadow:0 0 0 6px #1C1C1E,0 18px 40px rgba(0,0,0,.22);transition:background .35s ease}
+.vprev{container-type:inline-size;width:100%;box-sizing:border-box}
+.vl{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.vc{font-size:clamp(32px,15cqi,72px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.vprev.sk .vc{font-family:var(--skylight-serif,Literata,Georgia,serif);font-weight:600;letter-spacing:-.01em}
+.vd{font-size:14px;font-weight:600;opacity:.85;text-transform:capitalize}
+.vdots{display:flex;gap:5px;margin-top:6px}.vdots i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+.vr{flex:0 0 38%;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.vprev.sk{color:var(--ink);box-shadow:0 0 0 6px #FFFDF8,0 0 0 7px rgba(0,0,0,.08),0 18px 40px rgba(60,40,20,.16)}
+.vprev.sk .vd{opacity:1;color:var(--ink2)}
+.vt{flex:0 0 46%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vprev.sk .vr,.vs{background:#FFFDF8;color:#1F2328;border-radius:12px;padding:8px 9px;box-shadow:0 4px 12px rgba(60,40,20,.10);-webkit-backdrop-filter:none;backdrop-filter:none}
+.vprev.sk .vr{grid-column:span 2;gap:5px}
+.vs{display:flex;flex-direction:column;gap:4px}.vs small,.vprev.sk .vr small{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#8A8F9C;opacity:1}
+.vs b{font-size:18px;line-height:1}
+.vpies{display:flex;gap:3px}.vpies i{width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p) * 1%),#EFE9DF 0)}
+.vprev.sk .vev i{height:16px}
+.vr small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+.vev{display:flex;align-items:center;gap:7px}.vev i{width:4px;height:22px;border-radius:2px;background:var(--c)}.vev em{display:block;height:9px;border-radius:5px;background:currentColor;opacity:.35}
+@media (prefers-reduced-motion:reduce){.vprev{transition:none}}
+.know .row.tall{align-items:flex-start;padding-top:11px;padding-bottom:11px}.know .txt b{white-space:normal}.know .txt span{white-space:normal;line-height:18px;margin-top:2px}
+.kic{margin-top:2px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:0 0 auto;margin-right:12px}.kic .sym{width:23px;height:23px}
 .look .d2{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;max-width:300px;margin-top:-6px}
 @media(max-width:560px){.looks{grid-template-columns:1fr;gap:22px}}
 @media(min-width:700px){.looks{width:min(880px,calc(100vw - 80px));margin-left:50%;transform:translateX(-50%);gap:28px}}
@@ -285,6 +279,38 @@ function avatar(name, color, size, face) {
   const ini = (String(name || '?').trim()[0] || '?').toUpperCase();
   return `<span class="av" style="${box};font-size:${Math.round(size * 0.42)}px">${esc(ini)}</span>`;
 }
+/* Fin de l'accueil guidé : seulement ce qu'il est utile de savoir tout de suite (l'utilisateur : « les réglages, c'est le
+   truc pas fun par excellence […] un compromis sur les fonctionnalités utiles »). Le reste se découvre dans Réglages. */
+const KNOW = [
+  ['paintbrush_fill', '#AF52DE', 'Style de l’application', 'Skylight ou Apple : changez quand vous voulez, rien n’est perdu.'],
+  ['display', '#007AFF', 'Plein écran', 'Activé : la barre de Home Assistant est masquée, comme sur une tablette au mur.'],
+  ['person_2_fill', '#8E8E93', 'Profils', 'Dans l’onglet Profils : prénom, avatar, couleur et calendrier de chacun.'],
+  ['sparkles', '#34C759', 'Revoir les tutoriels', 'Les fiches d’aide de chaque écran réapparaissent.'],
+];
+/* Couleurs de l'écran de veille : les mêmes que dans l'app (HVW de la veille Apple, palette claire h du « bonjour »).
+   bg = fond du bonjour Skylight, tout en douceur. */
+export const WALLS = {
+  fuchsia: { n: 'Fuchsia', g: ['#3A1462', '#962266'], s: '#C9559C', h: ['#F7D6E4', '#E0367E', '#8A5CFF', '#FF9FC8'], bg: '#FBEFF4' },
+  indigo: { n: 'Indigo', g: ['#0F1247', '#2F36A8'], s: '#5E66E0', h: ['#DCE0FF', '#4B52E0', '#2FA4FF', '#B58CFF'], bg: '#F0F1FC' },
+  lagon: { n: 'Lagon', g: ['#032F2D', '#0F625D'], s: '#2E9C8E', h: ['#D5F3EE', '#12968A', '#3FB7E8', '#F2D46B'], bg: '#ECF7F4' },
+  orange: { n: 'Orange', g: ['#5E1C01', '#A44606'], s: '#D46E16', h: ['#F8E3CB', '#FF3B1F', '#FFB000', '#FF2D7A'], bg: '#FDF2E7' },
+};
+/* Fonds de la veille du style Skylight : mêmes clés, mais des aplats pastel « papier » (repris de skylight-veille.js) */
+const SKY_WALLS = {
+  fuchsia: { n: 'Rose', bg: ['#FDF0F1', '#F5D3DA'], ink: '#3D1F29', ink2: '#8A5A68', blob: '#F2B3C2' },
+  indigo: { n: 'Nuit', bg: ['#2A3654', '#18213A'], ink: '#FBF7F0', ink2: '#B9C1D6', blob: '#3E4D74' },
+  lagon: { n: 'Sauge', bg: ['#F1F6F0', '#D3E4D7'], ink: '#1F3A2C', ink2: '#5E7A69', blob: '#B7D5C0' },
+  orange: { n: 'Abricot', bg: ['#FFF4E8', '#FAD9BC'], ink: '#4A2A12', ink2: '#946A4A', blob: '#F6C49A' },
+};
+const skyBg = (w) => `radial-gradient(circle at 78% 18%,${w.blob} 0,transparent 55%),linear-gradient(160deg,${w.bg[0]},${w.bg[1]})`;
+const wallBg = (w) => `radial-gradient(circle at 75% 22%,${w.s} 0,transparent 58%),linear-gradient(135deg,${w.g[1]},${w.g[0]})`;
+const DEV_KEY = 'shf-apple-device';
+function deviceWall() {
+  try { const w = (JSON.parse(localStorage.getItem(DEV_KEY) || '{}').set || {}).wall; return WALLS[w] ? w : 'fuchsia'; } catch (e) { return 'fuchsia'; }
+}
+function setDeviceWall(w) {
+  try { const d = JSON.parse(localStorage.getItem(DEV_KEY) || '{}'); d.set = d.set || {}; d.set.wall = w; localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) { /* plein */ }
+}
 function feats(list) {
   return `<div class="feats">${list.map(([icon, color, title, text]) => `<div class="feat"><span class="ic" style="background:${color}">${sym(icon)}</span><div><b>${esc(title)}</b><span>${esc(text)}</span></div></div>`).join('')}</div>`;
 }
@@ -296,6 +322,7 @@ function feats(list) {
 export function mountOnboarding(root, ctx) {
   ensureFont();
   const st = loadDraft() || { step: 0, family: '', people: [], look: 'apple' };
+  if (!WALLS[st.wall]) st.wall = deviceWall();
   st.err = null;
   st.busy = false;
   st.sheet = null;
@@ -347,10 +374,10 @@ export function mountOnboarding(root, ctx) {
   };
   const srcOf = (id) => { const p = ((calMeta && calMeta[id]) || {}).p || ''; return p.indexOf('google') !== -1 ? 'google' : p === 'caldav' ? 'apple' : 'ha'; };
   const tile = (k) => `<span class="src ${k}">${LOGO[k] || ''}</span>`;
-  const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, at: Date.now() })); } catch (e) { /* ignore */ } };
+  const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, wall: st.wall, at: Date.now() })); } catch (e) { /* ignore */ } };
   const go = (n) => { dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); paint(); ob.scrollTop = 0; };
-  const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 5 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
-    ${n > 0 && n < 5 ? `<div class="ob-steps" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 6 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
+    ${n > 0 && n < 6 ? `<div class="ob-steps" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 
   function paint() {
     const n = st.step;
@@ -409,48 +436,42 @@ export function mountOnboarding(root, ctx) {
         <p class="grp-f">Une fois le compte ajouté, ses calendriers apparaissent dans la liste ci-dessus.</p>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 4) {
-      const who = (st.people.length ? st.people : [{ name: 'Léa', color: '#FF2D55', face: '' }, { name: 'Tom', color: '#007AFF', face: '' }, { name: 'Zoé', color: '#AF52DE', face: '' }]).slice(0, 4);
-      const s9 = (n) => `<i class="s" style="--m:url(${SF(n)})"></i>`;
-      const fa = (p) => {
-        const f = p.face || '';
-        if (f.charAt(0) === ':') return `<span class="fa e" style="--c:${esc(p.color)}">${esc(f.slice(1))}</span>`;
-        if (f) return `<span class="fa"><img src="${esc(f)}" alt=""></span>`;
-        return `<span class="fa" style="--c:${esc(p.color)}">${esc((String(p.name || '?').trim()[0] || '?').toUpperCase())}</span>`;
-      };
-      const P = (n) => who[n % who.length];
-      const now = new Date();
-      const day = (k) => { const d = new Date(now); d.setDate(d.getDate() + k); return d; };
-      const fmt = (d, o) => d.toLocaleDateString('fr-FR', o);
-      const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-      const hh = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      // Apple : grille de 8 h à 19 h, ligne rouge à 16 h 40 (fixe, pour que l'aperçu soit toujours parlant)
-      const H0 = 8, PX = 21.5, Y = (h) => 20 + (h - H0) * PX;
-      const EV = [[1, 9, 10.5, 0, 'Piscine'], [2, 11, 12.25, 1, 'Dentiste'], [0, 14, 15.5, 2, 'Anniversaire'], [3, 13.5, 15, 0, 'Judo'], [4, 10, 11, 1, 'Marché'], [2, 17, 18.5, 3, 'Cinéma']];
-      const colW = (520 - 128 - 8 - 30) / 5;
-      const apple = `<div class="pv ap"><div class="sb gl"><div class="t">Skylight Hub Family</div><div class="q">${s9('magnifyingglass')}Rechercher</div>
-          ${[['house_fill', 'Accueil'], ['calendar', 'Calendrier', 1], ['fork_knife', 'Repas'], ['checkmark_circle', 'Tâches'], ['gift', 'Récompenses'], ['ellipsis', 'Plus']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}
-          <div class="wk gl"><span class="sg"><i>Semaine</i><i>Mois</i></span><b>${now.getDate()} ${esc(fmt(now, { month: 'long' }))}</b>
-            <div class="ar">${[-3, -2, -1, 0, 1, 2, 3].map((k) => `<span class="${k ? '' : 'on'}">${day(k).getDate()}</span>`).join('')}</div></div></div>
-        <div class="hd"><b>${esc(cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })))}</b><span>${esc(hh)}</span></div>
-        <div class="tb"><span class="sg gl"><i>Jour</i><i class="on">Semaine</i><i>Mois</i></span><span class="av">${who.map(fa).join('')}</span><span class="cp gl">Aujourd’hui</span><span class="pl">${s9('plus')}</span></div>
-        <div class="gd gl"><div class="dh">${[0, 1, 2, 3, 4].map((k) => `<span class="${k ? '' : 'on'}">${esc(fmt(day(k), { weekday: 'short', day: 'numeric' }))}</span>`).join('')}</div>
-          ${[9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((h) => `<div class="hr" style="top:${Y(h)}px"><span>${h}:00</span></div>`).join('')}
-          ${[0, 1, 2, 3, 4].map((k) => `<div class="vl" style="left:${30 + k * colW}px"></div>`).join('')}
-          ${EV.map(([d, a, b, w, t]) => `<div class="ev" style="--c:${esc(P(w).color)};left:${30 + d * colW + 2}px;width:${colW - 4}px;top:${Y(a) + 1}px;height:${(b - a) * PX - 2}px">${esc(t)}<small>${String(Math.floor(a)).padStart(2, '0')}:${a % 1 ? String(Math.round((a % 1) * 60)).padStart(2, '0') : '00'}</small></div>`).join('')}
-          <div class="now" style="top:${Y(16.67)}px"><i>16:40</i></div></div></div>`;
-      const SKE = [[['Piscine', '09:00', 0]], [['Dentiste', '11:00', 1], ['Cinéma', '17:00', 3]], [], [['Judo', '13:30', 0], ['Anniversaire', '14:00', 2]]];
-      const sky = `<div class="pv sk"><div class="rl"><span class="lg"></span>
-          ${[['calendar', 'Calendrier', 1], ['checkmark_circle', 'Tâches'], ['star', 'Récompenses'], ['fork_knife', 'Repas'], ['person_2_fill', 'Profils']].map(([i, l, on]) => `<div class="r${on ? ' on' : ''}">${s9(i)}${l}</div>`).join('')}</div>
-        <div class="hd"><b>${esc((st.family || '').trim() ? 'Famille ' + st.family.trim() : 'Ma famille')}</b><span>${esc(hh)}</span><i>Aujourd’hui</i><i class="bl">+ Ajouter</i></div>
-        <div class="ps">${who.map((p) => `<span style="--c:${esc(p.color)}">${fa(p)}${esc(p.name)}</span>`).join('')}</div>
-        <div class="dy">${[0, 1, 2, 3].map((k) => `<div><div class="h">${esc(cap(fmt(day(k), { weekday: 'short' })))}${k ? ' ' + day(k).getDate() : ` <u>${now.getDate()}</u>`}</div>${SKE[k].length ? SKE[k].map(([t, h, w]) => `<div class="ev" style="--c:${esc(P(w).color)}"><div>${esc(t)}<small>${h}</small></div>${fa(P(w))}</div>`).join('') : '<div class="no">Aucun événement</div>'}</div>`).join('')}</div></div>`;
-      const mini = (cls) => cls === 'apple' ? `<div class="mini ipad"><div class="scr">${apple}</div></div>` : `<div class="mini frame"><div class="scr">${sky}</div></div>`;
+      const dots = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#F5B93E', '#4CAF7A', '#4677A8']).slice(0, 6);
+      const fam = (st.family || '').trim();
+      const emb = (cls) => cls === 'apple'
+        ? `<div class="emb ap" aria-hidden="true"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><div class="gp"><svg viewBox="0 0 638 200"><path class="hw" d="${BONJOUR.d}"/><circle class="hd" cx="${BONJOUR.dot[0]}" cy="${BONJOUR.dot[1]}" r="${BONJOUR.dot[2]}"/></svg></div></div>`
+        : `<div class="emb sk" aria-hidden="true"><span class="dots">${dots.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span><b>Bonjour</b><small>${esc(fam ? 'Famille ' + fam : 'Ma famille')}</small></div>`;
       html = `<div class="ob-hero">${sym('paintbrush_fill', 'glyph')}<h1>Apparence</h1>
-        <p class="sub">Choisissez le style de l'application. Vous pourrez en changer à tout moment dans les Réglages.</p></div>
+        <p class="sub">Choisissez le style de l'application.</p></div>
         <div class="looks" role="radiogroup">
-          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${mini('apple')}<b>Apple</b><span class="d2">Le verre d’iOS 26 : panneaux translucides, flou et reflets, typographie d’Apple.</span><span class="radio"></span></button>
-          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${mini('sky')}<b>Skylight</b><span class="d2">Des aplats de couleurs pastel, opaques et doux, des titres à empattements et un rail d’icônes.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'apple' ? 'on' : ''}" data-look="apple" role="radio" aria-checked="${st.look === 'apple'}">${emb('apple')}<b>Apple</b><span class="d2">La matière d’iOS 26 : du verre translucide, du flou et des reflets.</span><span class="radio"></span></button>
+          <button class="look ${st.look === 'skylight' ? 'on' : ''}" data-look="skylight" role="radio" aria-checked="${st.look === 'skylight'}">${emb('sky')}<b>Skylight</b><span class="d2">Des couleurs pleines et douces, des titres à empattements, un esprit papier.</span><span class="radio"></span></button>
         </div>
+        <div class="reassure">${sym('arrow_counterclockwise')}<span>Modifiable à tout moment dans Réglages, sans rien perdre.</span></div>
+        <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
+    } else if (n === 5) {
+      /* Écran de veille : une étape à part (l'utilisateur : « si on rajoute aussi l'écran de veille, ça va commencer à
+         être beaucoup pour une seule étape »). L'aperçu suit le style choisi juste avant. */
+      const sky = st.look === 'skylight', TW = sky ? SKY_WALLS : WALLS, bgOf = sky ? skyBg : wallBg;
+      const w = TW[st.wall] || TW.fuchsia;
+      const now = new Date();
+      const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const cols = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#4677A8']).slice(0, 5);
+      html = `<div class="ob-hero vh"><h1>Écran de veille</h1>
+        <p class="sub">La nuit, ou quand l’écran est au repos : l’heure, la météo et le programme du jour.</p></div>
+        ${sky ? `<div class="vprev sk" style="background:${skyBg(w)};--ink:${w.ink};--ink2:${w.ink2}" aria-hidden="true">
+          <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span><span class="vdots">${cols.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span></div>
+          <div class="vt"><span class="vr"><small>À venir</small>${cols.slice(0, 2).map((c, i) => `<span class="vev" style="--c:${esc(c)}"><i></i><em style="width:${i ? 52 : 70}%"></em></span>`).join('')}</span>
+            <span class="vs"><small>Tâches</small><span class="vpies">${cols.slice(0, 3).map((c, i) => `<i style="--c:${esc(c)};--p:${[100, 60, 30][i]}"></i>`).join('')}</span></span>
+            <span class="vs"><small>Repas</small><b>🍝</b></span></div>
+        </div>` : `<div class="vprev ap" style="background:${wallBg(w)}" aria-hidden="true">
+          <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span></div>
+          <div class="vr"><small>À venir</small>${cols.slice(0, 2).map((c, i) => `<span class="vev" style="--c:${esc(c)}"><i></i><em style="width:${i ? 52 : 70}%"></em></span>`).join('')}</div>
+        </div>`}
+        <div class="grp-h">Couleur</div>
+        <div class="grp veil"><div class="walls" role="radiogroup" aria-label="Couleur de l’écran de veille">${Object.entries(TW).map(([k, x]) => `<button class="wall ${st.wall === k ? 'on' : ''}" role="radio" aria-checked="${st.wall === k}" data-wall="${k}"><span class="ws" style="background:${bgOf(x)};--ck:${sky ? x.ink : '#fff'}">${sym('checkmark')}</span><span class="wn">${esc(x.n)}</span></button>`).join('')}</div></div>
+        <p class="grp-f">Cette couleur ne s’applique qu’à la veille. Horaires et photos : Réglages › Veille.</p>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
     } else {
@@ -460,12 +481,8 @@ export function mountOnboarding(root, ctx) {
         <h1>Tout est prêt</h1>
         <p class="sub">La première fois que vous ouvrirez un écran, il vous montrera l'essentiel.</p>
         <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52, p.face)).join('')}</div></div>
-        <div class="grp">
-          <div class="row static"><span class="lab">Famille</span><span class="val">${esc(fam)}</span></div>
-          <div class="row static"><span class="lab">Personnes</span><span class="val">${st.people.length}</span></div>
-          <div class="row static"><span class="lab">Calendriers</span><span class="val">${ncal}</span></div>
-          <div class="row static"><span class="lab">Apparence</span><span class="val">${st.look === 'apple' ? 'Apple' : 'Skylight'}</span></div>
-        </div>
+        <div class="grp-h">Bon à savoir · dans Réglages</div>
+        <div class="grp know">${KNOW.map(([i, c, t, x]) => `<div class="row tall static"><span class="kic" style="background:${c}">${sym(i)}</span><span class="txt"><b>${esc(t)}</b><span>${esc(x)}</span></span></div>`).join('')}</div>
         <div class="foot"><button class="btn" data-enter>Commencer</button></div>`;
     }
     ob.innerHTML = top(n) + `<div class="ob-page ${dir === 'back' ? 'back' : ''}">${html}</div>`;
@@ -497,13 +514,18 @@ export function mountOnboarding(root, ctx) {
     }
     if (n === 4) {
       qa('[data-look]').forEach((b) => { b.onclick = () => { st.look = b.dataset.look; save(); paint(); }; });
-      // Les aperçus sont dessinés à 520 px de large : on les réduit à la largeur réelle de la carte (et à chaque redimensionnement).
-      const fit = () => qa('.mini .scr').forEach((m) => { const v = m.querySelector('.pv'); if (v) v.style.transform = `scale(${m.clientWidth / 520})`; });
-      fit();
-      if (window.ResizeObserver) { const ro = new ResizeObserver(fit); qa('.mini .scr').forEach((m) => ro.observe(m)); }
+    }
+    if (n === 5) {
+      ob.querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => {
+        st.wall = b.dataset.wall; save();
+        ob.querySelectorAll('[data-wall]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+        const pv = q('.vprev'); if (pv) { if (st.look === 'skylight') { const x = SKY_WALLS[st.wall]; pv.style.background = skyBg(x); pv.style.setProperty('--ink', x.ink); pv.style.setProperty('--ink2', x.ink2); } else pv.style.background = wallBg(WALLS[st.wall]); }
+      }; });
       q('[data-install]').onclick = install;
     }
-    if (n === 5) q('[data-enter]').onclick = () => { clearDraft(); ctx.done(st.look, { family: (st.family || '').trim(), colors: st.people.map((p) => p.color) }); };
+    if (n === 6) {
+      q('[data-enter]').onclick = () => { setDeviceWall(st.wall); clearDraft(); ctx.done(st.look, { family: (st.family || '').trim(), colors: st.people.map((p) => p.color), wall: st.wall }); };
+    }
   }
 
   /* --- fiche personne --- */
@@ -719,7 +741,7 @@ export function mountOnboarding(root, ctx) {
       // L'app reste en plein écran après l'accueil guidé (réglable ensuite).
       await ctx.hass().callWS({ type: 'skylight_hub_family/settings', theme: st.look, kiosk: true });
       st.busy = false;
-      go(5);
+      go(6);
     } catch (e) {
       st.busy = false;
       st.err = 'Création impossible : ' + ((e && e.message) || e);
@@ -735,7 +757,7 @@ function loadDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(OB_KEY) || 'null');
     if (!d || typeof d.step !== 'number' || (d.at && Date.now() - d.at > 7 * 86400000)) return null;
-    d.step = Math.max(0, Math.min(4, d.step));
+    d.step = Math.max(0, Math.min(5, d.step));
     d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '', face: typeof p.face === 'string' ? p.face : '' })) : [];
     d.family = typeof d.family === 'string' ? d.family : '';
     d.look = d.look === 'skylight' ? 'skylight' : 'apple';
@@ -862,10 +884,11 @@ export function confirmAlert(host, { title, text, ok = 'OK', cancel = 'Annuler',
 .al .b button+button{border-left:.5px solid var(--sep);font-weight:600}
 .al .b button.d{color:var(--red)}
 </style><div class="fr${light ? ' light' : ''}"><div class="al" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-mask"></div>
-<div class="box"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="b"><button data-c>${esc(cancel)}</button><button data-o class="${danger ? 'd' : ''}">${esc(ok)}</button></div></div></div></div>`;
+<div class="box"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="b"${cancel == null ? ' style="grid-template-columns:1fr"' : ''}>${cancel == null ? '' : `<button data-c>${esc(cancel)}</button>`}<button data-o class="${danger ? 'd' : ''}">${esc(ok)}</button></div></div></div></div>`;
     (host || document.body).appendChild(el);
     const end = (v) => { el.remove(); resolve(v); };
-    sr.querySelector('[data-c]').onclick = () => end(false);
+    const c = sr.querySelector('[data-c]');
+    if (c) c.onclick = () => end(false);
     sr.querySelector('[data-o]').onclick = () => end(true);
   });
 }
@@ -890,6 +913,8 @@ export const BONJOUR = { d: 'M11.3 121.2 C12.3 121.1 15.4 120.7 17.1 120.3 C18.8
 export function showHello(host, opts = {}) {
   const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const sky = opts.style === 'skylight';
+  const W = WALLS[opts.wall] || WALLS[deviceWall()];
+  const SW = SKY_WALLS[opts.wall] || SKY_WALLS[deviceWall()];
   const el = document.createElement('div');
   const sr = el.attachShadow({ mode: 'open' });
   const base = `.hello{position:fixed;inset:0;z-index:2147483002;overflow:hidden;display:grid;place-items:center;opacity:0;transition:opacity .35s ease;cursor:default}
@@ -898,13 +923,13 @@ export function showHello(host, opts = {}) {
     const cols = (opts.colors && opts.colors.length ? opts.colors : ['#F66951', '#F5B93E', '#4CAF7A', '#4677A8']).slice(0, 8);
     const fam = String(opts.family || '').trim();
     sr.innerHTML = `<style>${base}
-.hello{background:#FAF9F7;color:#1F2328;font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+.hello{background:linear-gradient(160deg,${SW.bg[0]},${SW.bg[1]});color:${SW.ink};font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
 .w{display:grid;justify-items:center;gap:18px;text-align:center;padding:24px}
 .dots{display:flex;gap:12px}
 .dots i{width:22px;height:22px;border-radius:50%;background:var(--c);transform:scale(0);box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .hello.in .dots i{animation:pop .45s cubic-bezier(.3,1.5,.5,1) calc(.25s + var(--k) * .08s) forwards}
 h1{margin:0;font-family:Literata,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:clamp(48px,11vmin,96px);letter-spacing:-.02em;line-height:1;opacity:0;transform:translateY(14px)}
-p{margin:0;font-size:clamp(17px,3.2vmin,24px);color:#8A8F9C;opacity:0;transform:translateY(10px)}
+p{margin:0;font-size:clamp(17px,3.2vmin,24px);color:${SW.ink2};opacity:0;transform:translateY(10px)}
 .hello.in h1{animation:rise .7s cubic-bezier(.2,.8,.2,1) .7s forwards}
 .hello.in p{animation:rise .7s cubic-bezier(.2,.8,.2,1) .95s forwards}
 @keyframes pop{to{transform:scale(1)}}@keyframes rise{to{opacity:1;transform:none}}
@@ -912,11 +937,11 @@ p{margin:0;font-size:clamp(17px,3.2vmin,24px);color:#8A8F9C;opacity:0;transform:
 </style><div class="hello" role="img" aria-label="Bonjour${fam ? ' ' + esc(fam) : ''}"><div class="w"><div class="dots">${cols.map((c, k) => `<i style="--c:${esc(c)};--k:${k}"></i>`).join('')}</div><h1>Bonjour</h1>${fam ? `<p>${esc(fam)}</p>` : ''}</div></div>`;
   } else {
     sr.innerHTML = `<style>${base}
-.hello{background:#F7D6E4}
+.hello{background:${W.h[0]}}
 .hello i{position:absolute;border-radius:50%;filter:blur(clamp(40px,7vmin,90px))}
-.hb1{width:min(88vw,96vmin);height:58vmin;left:calc(50% - min(44vw,48vmin));top:calc(50% - 30vmin);background:#E0367E;animation:hb1 7s ease-in-out infinite alternate}
-.hb2{width:46vmin;height:46vmin;right:-8vmin;top:-10vmin;background:#8A5CFF;opacity:.85;animation:hb2 8s ease-in-out infinite alternate}
-.hb3{width:40vmin;height:44vmin;left:-6vmin;bottom:-8vmin;background:#FF9FC8;opacity:.75;animation:hb3 9s ease-in-out infinite alternate}
+.hb1{width:min(88vw,96vmin);height:58vmin;left:calc(50% - min(44vw,48vmin));top:calc(50% - 30vmin);background:${W.h[1]};animation:hb1 7s ease-in-out infinite alternate}
+.hb2{width:46vmin;height:46vmin;right:-8vmin;top:-10vmin;background:${W.h[2]};opacity:.85;animation:hb2 8s ease-in-out infinite alternate}
+.hb3{width:40vmin;height:44vmin;left:-6vmin;bottom:-8vmin;background:${W.h[3]};opacity:.75;animation:hb3 9s ease-in-out infinite alternate}
 @keyframes hb1{to{transform:translate(4vmin,-3vmin) scale(1.08) rotate(12deg)}}@keyframes hb2{to{transform:translate(-6vmin,5vmin) scale(.92)}}@keyframes hb3{to{transform:translate(5vmin,-4vmin) scale(1.1)}}
 svg{position:relative;width:min(70vw,80vmin);overflow:visible;filter:drop-shadow(0 2px 10px rgba(0,0,0,.12))}.hello .hw{fill:none;stroke:#fff;stroke-width:14.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:var(--hl,1);opacity:0}.hello .hd{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.2)}.hello.in .hw{animation:hdraw 2.5s cubic-bezier(.42,.08,.38,1) .15s forwards,hfade .25s ease .15s forwards}.hello.in .hd{animation:hdot .4s cubic-bezier(.3,1.45,.5,1) 1.3s forwards}@keyframes hdraw{to{stroke-dashoffset:0}}@keyframes hfade{to{opacity:1}}@keyframes hdot{to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.hello i{animation:none}.hello .hw{stroke-dashoffset:0}.hello .hd{transform:none}.hello.in .hw,.hello.in .hd{animation:hfade .4s ease forwards}}
 </style><div class="hello" role="img" aria-label="bonjour"><i class="hb1"></i><i class="hb2"></i><i class="hb3"></i><svg viewBox="0 0 638 200" aria-hidden="true"><defs><filter id="hbt" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="b"/><feDiffuseLighting in="b" surfaceScale="3" diffuseConstant="1.2" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="60"/></feDiffuseLighting><feSpecularLighting in="b" surfaceScale="3" specularConstant=".7" specularExponent="22" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="60"/></feSpecularLighting><feFlood flood-color="#FFF7F9" result="c"/><feBlend in="c" in2="d" mode="multiply" result="m"/><feComposite in="m" in2="s" operator="arithmetic" k2="1" k3=".6" result="t"/><feComposite in="t" in2="SourceAlpha" operator="in"/></filter></defs><g filter="url(#hbt)"><path class="hw" pathLength="1" d="${BONJOUR.d}"/><circle class="hd" cx="${BONJOUR.dot[0]}" cy="${BONJOUR.dot[1]}" r="${BONJOUR.dot[2]}"/></g></svg></div>`;

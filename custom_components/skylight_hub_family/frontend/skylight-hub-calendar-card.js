@@ -19,6 +19,8 @@ const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); retur
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const dateKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const FR_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const FR_DAYS_LONG = FR_DAYS;
+const FR_MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const FR_MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const WEATHER = {
   sunny: '☀️', 'clear-night': '🌙', partlycloudy: '⛅', cloudy: '☁️', rainy: '🌦️',
@@ -29,6 +31,11 @@ const dayShort = (d) => {
   const s = FR_DAYS[d.getDay()];
   return s.charAt(0).toUpperCase() + s.slice(1, 3) + '.';
 };
+/* Jour / Semaine / Mois, comme le style Apple. Le choix est gardé sur l'appareil. */
+const CAL_MODES = [['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']];
+const calMode = () => { try { const m = localStorage.getItem('skylight-cal-mode'); return CAL_MODES.some(([v]) => v === m) ? m : 'week'; } catch (e) { return 'week'; } };
+const mondayOf = (d) => { const x = startOfDay(d); return addDays(x, -((x.getDay() + 6) % 7)); };
+const monthsBetween = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
 const timeShort = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const parseWhen = (v) => {
   if (v == null) return null;
@@ -44,6 +51,41 @@ const whenRaw = (v) => (v && typeof v === 'object') ? (v.dateTime || v.date) : v
 const isAllDayRaw = (v) => (v && typeof v === 'object' ? !!v.date : isAllDay(v));
 
 /* Rappels : mêmes clés que le thème Apple (gardés par l'intégration). */
+/* La bannière vit au-dessus de toute l'app (n'importe quel écran, et l'écran de veille), pas seulement dans le calendrier,
+   avec le petit carillon du style Apple, sauf si « Son des alertes » est coupé dans Réglages › Alertes. */
+let ACX = null;
+if (typeof window !== 'undefined') {
+  const unlock = () => { try { if (!ACX) ACX = new (window.AudioContext || window.webkitAudioContext)(); if (ACX.state === 'suspended') ACX.resume(); } catch (e) { /* sans son */ } };
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+}
+const soundOn = () => { try { return ((JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}).set || {}).als !== false; } catch (e) { return true; } };
+export function chime() {
+  if (!ACX || !soundOn()) return;
+  try {
+    const t = ACX.currentTime;
+    [[880, 0], [1318.5, 0.16]].forEach(([f, o]) => {
+      const g = ACX.createGain(), os = ACX.createOscillator();
+      os.type = 'sine'; os.frequency.value = f;
+      g.gain.setValueAtTime(0, t + o); g.gain.linearRampToValueAtTime(0.22, t + o + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + o + 0.9);
+      os.connect(g).connect(ACX.destination); os.start(t + o); os.stop(t + o + 1);
+    });
+  } catch (e) { /* sans son */ }
+}
+export function alertBar() {
+  let host = document.getElementById('shf-alerts');
+  if (!host) {
+    host = document.createElement('div'); host.id = 'shf-alerts';
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = `<style>
+.alertbar{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483001;display:flex;flex-direction:column;gap:8px;width:min(420px,92vw);font-family:var(--skylight-sans,Figtree,system-ui,sans-serif)}
+.alertbar button{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:16px;padding:12px 14px;background:#fff;box-shadow:0 12px 34px rgba(15,23,42,.22);font:inherit;cursor:pointer;border-left:5px solid var(--ac,#0A7CFF);animation:in .35s cubic-bezier(.2,.9,.3,1.2)}
+.alertbar b{display:block;font-size:14px;color:#1F2328}.alertbar small{display:block;font-size:12px;color:#5C6370}
+@keyframes in{from{opacity:0;transform:translateY(-12px)}}
+</style><div class="alertbar" role="region" aria-label="Rappels"></div>`;
+    document.body.appendChild(host);
+  }
+  return host.shadowRoot.querySelector('.alertbar');
+}
 /* Répétition : mêmes choix que le thème Apple (règle iCalendar). */
 const REP = [['', 'Jamais'], ['FREQ=DAILY', 'Chaque jour'], ['FREQ=WEEKLY', 'Chaque semaine'], ['FREQ=WEEKLY;INTERVAL=2', 'Toutes les 2 semaines'], ['FREQ=MONTHLY', 'Chaque mois'], ['FREQ=YEARLY', 'Chaque année']];
 const repOf = (rr) => { const r = String(rr || '').replace(/^RRULE:/, ''); const hit = REP.find(([v]) => v && v === r); return hit ? hit[0] : (r ? r : ''); };
@@ -153,7 +195,29 @@ button{font:inherit;color:inherit}
 .sbtns button{height:42px;border-radius:12px;padding:0 16px;font-size:13.5px;font-weight:650;cursor:pointer}
 .sbtns .cancel{border:1px solid #DDE3EC;background:#fff}
 .sbtns .go{border:0;background:#0A7CFF;color:#fff}
-.sbtns .go:disabled{opacity:.45;cursor:default}.sbtns .del{border:0;background:#FDECEA;color:#B3261E}.dmeta{font-size:13.5px;line-height:1.5;color:#4A505E;margin:0 0 12px}.allrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4A505E;margin:2px 0 10px;cursor:pointer}.allrow{justify-content:space-between;font-size:15px;font-weight:600;color:#1F2430;min-height:44px;margin:2px 0 8px}.allrow input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:#E3E6EC;transition:background .2s ease;cursor:pointer;outline:none}.allrow input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.04);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}.allrow input:checked{background:#34C759}.allrow input:checked::after{transform:translateX(20px)}.allrow input:focus-visible{box-shadow:0 0 0 3px rgba(10,124,255,.35)}
+.sbtns .go:disabled{opacity:.45;cursor:default}.sbtns .del{border:0;background:#FDECEA;color:#B3261E}.dmeta{font-size:13.5px;line-height:1.5;color:#4A505E;margin:0 0 12px}.allrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#4A505E;margin:2px 0 10px;cursor:pointer}.allrow{justify-content:space-between;font-size:15px;font-weight:600;color:#1F2430;min-height:44px;margin:2px 0 8px}.allrow input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:#E3E6EC;transition:background .2s ease;cursor:pointer;outline:none}.allrow input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.04);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}.allrow input:checked{background:#34C759}.allrow span small{display:block;font-size:12.5px;font-weight:400;color:#8A8F9C;margin-top:2px;line-height:1.35}.cdrow{margin-top:4px}.allrow input:checked::after{transform:translateX(20px)}.allrow input:focus-visible{box-shadow:0 0 0 3px rgba(10,124,255,.35)}
+
+/* Jour / Semaine / Mois */
+.grid.week .ev{padding-right:34px}.grid.week .evo{width:22px;height:22px;right:6px;bottom:6px}.grid.week .ev.multi{padding-right:12px;padding-bottom:30px}
+.seg{display:inline-flex;background:#F2F4F7;border-radius:999px;padding:3px;gap:2px;height:36px}
+.seg button{border:0;background:none;border-radius:999px;padding:0 13px;font-size:13px;font-weight:600;color:#5B6472;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;color:#1F2328;box-shadow:0 1px 3px rgba(31,35,40,.12)}
+.todaybtn.here{color:#9AA0AC}
+.grid.dayv .ph{font-family:inherit;font-size:15px;font-weight:700;gap:9px;justify-content:flex-start;border-bottom:0;margin:12px 12px 2px;padding:7px 14px 7px 7px;border-radius:999px;background:var(--pb)}
+.grid.dayv .ph .pa{width:30px;height:30px;flex-basis:30px;font-size:12px}
+.grid.month{display:flex;flex-direction:column;gap:0;background:#fff}
+.mhead{flex:0 0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.mh{padding:8px 10px;font-size:12px;font-weight:650;color:#8B8F98;text-transform:uppercase;letter-spacing:.04em}
+.mbody{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:1px;background:var(--line)}
+.mcell{border:0;background:#fff;text-align:left;padding:6px 6px 4px;display:flex;flex-direction:column;gap:3px;min-height:0;min-width:0;overflow:hidden;cursor:pointer}
+.mcell:hover{background:#FAFBFC}
+.mcell.out{background:#FBFAF8}.mcell.out .md{color:#B8BCC4}
+.md{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:16px;font-weight:600;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;flex:0 0 auto;font-variant-numeric:lining-nums}
+.mcell.today .md{background:#F66951;color:#fff}
+.mcs{display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden}
+.mc{display:block;font-size:11px;font-weight:600;line-height:1.25;color:#1F2328;background:var(--ev);border-radius:6px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc i{display:none}.mc b{font-weight:500;color:#4A505E}
+.mm{font-size:10.5px;font-weight:600;color:#8B8F98;padding:0 6px}
 @media (max-width:899px){
   .hdr{padding:8px 12px 2px;gap:6px;flex-wrap:wrap}
   .hl{flex:1 1 100%;gap:8px;min-width:0}
@@ -177,6 +241,25 @@ button{font:inherit;color:inherit}
   .evm{font-size:10.5px}
   .evo{width:21px;height:21px;right:6px;bottom:6px;font-size:9px}
   .note{margin:0 12px 8px;font-size:12px}
+  .hc{flex-wrap:wrap;row-gap:6px}
+  .seg{order:-1;flex:1 1 100%;height:32px}
+  .seg button{flex:1 1 0;font-size:12.5px;padding:0 6px}
+  .grid.week,.grid.dayv{grid-template-columns:1fr;grid-auto-rows:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(96px + var(--shf-sab,env(safe-area-inset-bottom,0px)));background:#fff;gap:0}
+  .grid.week,.grid.dayv{display:block}
+  .grid.week .day,.grid.dayv .day{display:block;border-bottom:1px solid var(--line)}
+  .grid.week .dh{justify-content:flex-start;margin:0 12px;padding:10px 2px 6px;border-bottom:0}
+  .grid.week .de,.grid.dayv .de{overflow:visible;padding:2px 12px 12px}
+  .grid.week .empty,.grid.dayv .empty{padding:2px 2px 4px;text-align:left}
+  .grid.dayv .ph{margin:10px 12px 6px;font-size:13.5px}
+  .grid.month{padding-bottom:calc(92px + var(--shf-sab,env(safe-area-inset-bottom,0px)))}
+  .mh{padding:6px 0;text-align:center;font-size:10.5px}
+  .mcell{align-items:center;padding:4px 2px;gap:4px}
+  .md{font-size:14px;width:26px;height:26px}
+  .mcs{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:3px}
+  .mc{width:7px;height:7px;padding:0;border-radius:50%;font-size:0;background:var(--ac)}
+  .mc b{display:none}
+  .mm{display:none}
+
   .srow{grid-template-columns:1fr 1fr}
   .srow .slab:first-child{grid-column:1/-1}
 }
@@ -187,6 +270,8 @@ class SkylightCalendarCard extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._offset = 0;
+    this._moff = 0;
+    this._mode = calMode();
     this._events = {};
     this._loading = false;
     this._loaded = false;
@@ -217,6 +302,7 @@ class SkylightCalendarCard extends HTMLElement {
   setConfig(cfg) {
     this._cfg = cfg || {};
     this._offset = 0;
+    this._moff = 0;
     this._key = '';
     this._events = {};
     this._loaded = false;
@@ -265,10 +351,42 @@ class SkylightCalendarCard extends HTMLElement {
     return st && st.attributes ? Number(st.attributes.supported_features || 0) : 0;
   }
   _creatable() { return this._withCal().filter((p) => (this._features(p) & 1) !== 0); }
-  _dayCount() { return Math.max(1, Math.min(7, Number(this._cfg && this._cfg.days) || 4)); }
-  _start() { return addDays(startOfDay(new Date()), Number(this._offset) || 0); }
-  _days() { const n = this._dayCount(); return Array.from({ length: n }, (_, i) => addDays(this._start(), i)); }
-  _keyFor() { return this._allCals().join(',') + '|' + dateKey(this._start()) + '|' + this._dayCount(); }
+  /* Jour : un jour (une colonne par personne sur tablette). Semaine : lundi → dimanche.
+     Mois : la grille du mois, semaines complètes. _offset compte en jours, _moff en mois. */
+  _anchor() { return addDays(startOfDay(new Date()), Number(this._offset) || 0); }
+  _month1() { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + (Number(this._moff) || 0), 1); }
+  _start() {
+    if (this._mode === 'month') return mondayOf(this._month1());
+    if (this._mode === 'day') return this._anchor();
+    return mondayOf(this._anchor());
+  }
+  _dayCount() {
+    if (this._mode === 'day') return 1;
+    if (this._mode === 'week') return 7;
+    const m1 = this._month1(), last = new Date(m1.getFullYear(), m1.getMonth() + 1, 0);
+    return Math.round((mondayOf(last) - this._start()) / 864e5) + 7;
+  }
+  _days() { const n = this._dayCount(), a = this._start(); return Array.from({ length: n }, (_, i) => addDays(a, i)); }
+  /* le jour « en cours » de la vue : aujourd'hui s'il y est, sinon le premier jour (le 1er du mois en vue Mois) */
+  _focusDay() {
+    const t = startOfDay(new Date());
+    if (this._mode === 'month') { const m1 = this._month1(); return (t.getMonth() === m1.getMonth() && t.getFullYear() === m1.getFullYear()) ? t : m1; }
+    const d = this._days(); return d.some((x) => sameDay(x, t)) ? t : d[0];
+  }
+  _step(dir) { if (this._mode === 'month') { this._moff = (Number(this._moff) || 0) + dir; this._key = ''; this._slide = dir > 0 ? 'next' : 'prev'; this._refresh(false); return; } this._shift(dir * (this._mode === 'day' ? 1 : 7)); }
+  _setMode(m, day) {
+    if (m === this._mode && !day) return;
+    const t = startOfDay(new Date());
+    const f = day || this._focusDay();
+    this._mode = m;
+    try { localStorage.setItem('skylight-cal-mode', m); } catch (e) { /* ignore */ }
+    if (m === 'month') this._moff = monthsBetween(t, f);
+    else this._offset = Math.round((startOfDay(f) - t) / 864e5);
+    this._key = '';
+    this._refresh(false);
+  }
+  _isHome() { return this._mode === 'month' ? !(Number(this._moff) || 0) : this._days().some((x) => sameDay(x, startOfDay(new Date()))); }
+  _keyFor() { return this._allCals().join(',') + '|' + this._mode + '|' + dateKey(this._start()) + '|' + this._dayCount(); }
 
   _time() {
     const st = this._hass && this._hass.states && this._hass.states[(this._cfg && this._cfg.time_entity) || 'sensor.heure_actuelle'];
@@ -300,7 +418,7 @@ class SkylightCalendarCard extends HTMLElement {
     const key = this._keyFor();
     if (!force && key === this._key) return;
     this._key = key;
-    this._dayKey = dateKey(this._start());
+    this._dayKey = dateKey(startOfDay(new Date()));
     this._lastFetch = Date.now();
     this._calSig = this._allCals().map((id) => {
       const st = this._hass.states && this._hass.states[id];
@@ -352,7 +470,7 @@ class SkylightCalendarCard extends HTMLElement {
       if (failures < ents.length) this._win = { sig, from: start, to: end, at: Date.now() };
       /* rappels gardés par l'intégration (communs avec le thème Apple) */
       const c = await cfgP;
-      if (c) this._alerts = c.cal_alerts || {};
+      if (c) { this._alerts = c.cal_alerts || {}; this._cds = c.cal_countdowns || {}; }
       if (failures === ents.length) this._err = 'Impossible de charger les calendriers reliés.';
     } catch (e) {
       this._err = (e && e.message) || 'Impossible de charger les calendriers.';
@@ -383,7 +501,7 @@ class SkylightCalendarCard extends HTMLElement {
 
   _openDialog() {
     if (!this._creatable().length) return;
-    const day = this._start();
+    const day = this._focusDay();
     const now = new Date();
     const same = sameDay(day, now);
     const start = new Date(day);
@@ -430,6 +548,7 @@ class SkylightCalendarCard extends HTMLElement {
       title: v('evt-title'), date: v('evt-date'), start: v('evt-start'), end: v('evt-end'),
       allday: !!(root.getElementById('evt-allday') || {}).checked,
       alert: v('evt-alert'),
+      cd: !!(root.getElementById('evt-cd') || {}).checked,
       loc: v('evt-loc').trim(),
       rep: v('evt-rep'),
       who: (d.who || []).slice(), profile: d.profile, err: '',
@@ -463,8 +582,15 @@ class SkylightCalendarCard extends HTMLElement {
     await this._hass.callWS({ type: 'calendar/event/create', entity_id: this._cals(prof)[0], event });
   }
 
-  async _setAlert(key, minutes) {
-    await this._hass.callWS({ type: 'skylight_hub_family/cal_alert', key, minutes: minutes === '' || minutes == null ? null : Number(minutes) });
+  /* cd : compte à rebours (undefined = inchangé). Même clé et même stockage que le style Apple. */
+  async _setAlert(key, minutes, cd) {
+    const msg = { type: 'skylight_hub_family/cal_alert', key, minutes: minutes === '' || minutes == null ? null : Number(minutes) };
+    if (cd !== undefined) {
+      msg.countdown = !!cd;
+      this._cds = this._cds || {};
+      if (cd) this._cds[key] = true; else delete this._cds[key];
+    }
+    await this._hass.callWS(msg);
     this._alerts = this._alerts || {};
     if (minutes === '' || minutes == null) delete this._alerts[key]; else this._alerts[key] = Number(minutes);
   }
@@ -482,7 +608,7 @@ class SkylightCalendarCard extends HTMLElement {
     const title = f.title.trim();
     try {
       for (const p of profs) await this._createOn(p, title, slot, f.allday, f);
-      if (f.alert !== '') await this._setAlert(alertKey(title, slot.s, f.allday, f.rep || ''), f.alert);
+      if (f.alert !== '' || f.cd) await this._setAlert(alertKey(title, slot.s, f.allday, f.rep || ''), f.alert, f.cd ? true : undefined);
       this._dialog = false;
       this._draft = null;
       this._key = '';
@@ -538,8 +664,10 @@ class SkylightCalendarCard extends HTMLElement {
       }
       const old = this._alertOf(item);
       const key = alertKey(title, slot.s, f.allday, one ? '' : (item.ev.rrule || ''));
+      const oldCd = this._cdOf(item);
       if (old && old.key !== key) await this._setAlert(old.key, null);
-      if ((old ? String(old.m) : '') !== f.alert || (old && old.key !== key)) await this._setAlert(key, f.alert);
+      if (oldCd && oldCd !== key) await this._setAlert(oldCd, null, false);
+      if ((old ? String(old.m) : '') !== f.alert || (old && old.key !== key) || !!oldCd !== f.cd || (oldCd && oldCd !== key)) await this._setAlert(key, f.alert, f.cd);
       this._dialog = false;
       this._draft = null;
       this._edit = null;
@@ -582,6 +710,13 @@ class SkylightCalendarCard extends HTMLElement {
     return out;
   }
 
+  _cdOf(item) {
+    const c = this._cds || {};
+    const k1 = alertKey(item.ev.summary, item.s, item.allDay, item.ev.rrule || '');
+    const k2 = alertKey(item.ev.summary, item.s, item.allDay, '');
+    return c[k1] ? k1 : (c[k2] ? k2 : '');
+  }
+
   _alertOf(item) {
     const a = this._alerts || {};
     const k1 = alertKey(item.ev.summary, item.s, item.allDay, item.ev.rrule || '');
@@ -616,10 +751,13 @@ class SkylightCalendarCard extends HTMLElement {
     const days = this._days();
     const today = startOfDay(new Date());
     const withCal = this._withCal();
+    const mode = this._mode;
     const range = (() => {
+      if (mode === 'month') { const m1 = this._month1(); const t = FR_MONTHS_LONG[m1.getMonth()]; return t.charAt(0).toUpperCase() + t.slice(1) + ' ' + m1.getFullYear(); }
+      if (mode === 'day') { const d = days[0]; return `${FR_DAYS_LONG[d.getDay()]} ${d.getDate()} ${FR_MONTHS_LONG[d.getMonth()]}`; }
       const a = days[0];
       const b = days[days.length - 1];
-      return `${a.getDate()} ${FR_MONTHS[a.getMonth()]} – ${b.getDate()} ${FR_MONTHS[b.getMonth()]}`;
+      return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${FR_MONTHS[b.getMonth()]}` : `${a.getDate()} ${FR_MONTHS[a.getMonth()]} – ${b.getDate()} ${FR_MONTHS[b.getMonth()]}`;
     })();
     const pills = this._profiles().map((p) => {
       const style = `--pb:${esc(p.pastel || '#F1F3F6')};--pc:${esc(p.pastel || '#E3E7EE')};--ac:${esc(p.accent || p.color || '#7A8596')}`;
@@ -635,15 +773,41 @@ class SkylightCalendarCard extends HTMLElement {
       ? `<div class="note err">${esc(this._err)}</div>`
       : (withCal.length ? '' : `<div class="note">Aucun calendrier relié à un profil.<button data-profiles type="button">Ouvrir Profils</button></div>`);
     this._evIndex = [];
-    const dayHtml = days.map((d) => {
+    const evList = (items, empty) => (this._loading ? '<div class="loading">Chargement…</div>' : (items.length ? items.map((it) => { const idx = this._evIndex.push(it) - 1; return this._eventHtml(it, idx); }).join('') : `<div class="empty">${empty}</div>`));
+    let gridHtml = '';
+    if (mode === 'month') {
+      const m = this._month1().getMonth();
+      const head = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => `<div class="mh">${x}</div>`).join('');
+      const cells = days.map((d) => {
+        const items = this._loading ? [] : this._dayEvents(d);
+        const chips = items.slice(0, 3).map((it) => `<span class="mc" style="--ev:${esc(it.prof.pastel || '#EAF1FC')};--ac:${esc(it.prof.accent || it.prof.color || '#7A8596')}"><i></i><b>${esc(it.allDay ? '' : timeShort(it.s) + ' ')}</b>${esc(it.ev.summary || 'Sans titre')}</span>`).join('');
+        const more = items.length > 3 ? `<span class="mm">+ ${items.length - 3} autre${items.length - 3 > 1 ? 's' : ''}</span>` : '';
+        const label = `${FR_DAYS_LONG[d.getDay()]} ${d.getDate()} ${FR_MONTHS_LONG[d.getMonth()]}, ${items.length ? items.length + ' rendez-vous' : 'aucun rendez-vous'}`;
+        return `<button type="button" class="mcell${d.getMonth() !== m ? ' out' : ''}${sameDay(d, today) ? ' today' : ''}" data-mday="${dateKey(d)}" aria-label="${esc(label)}"><span class="md">${d.getDate()}</span><span class="mcs">${chips}${more}</span></button>`;
+      }).join('');
+      gridHtml = `<div class="grid month" style="--rows:${days.length / 7}"><div class="mhead">${head}</div><div class="mbody">${cells}</div></div>`;
+    } else if (mode === 'day') {
+      const d = days[0];
       const items = this._dayEvents(d);
-      const isToday = sameDay(d, today);
-      return `<section class="day${isToday ? ' today' : ''}">
+      const cols = withCal.length > 1 ? withCal : null;
+      const colHtml = cols
+        ? cols.map((p) => `<section class="day pcol" style="--pb:${esc(p.pastel || '#F1F3F6')};--ac:${esc(p.accent || p.color || '#7A8596')}">
+            <div class="dh ph"><span class="pa">${this._face(p, 26)}</span><span class="pn">${esc(p.name || '')}</span></div>
+            <div class="de">${evList(items.filter((it) => it.profs.includes(p)), 'Rien de prévu')}</div></section>`).join('')
+        : `<section class="day${sameDay(d, today) ? ' today' : ''}"><div class="dh"><span class="dn">${dayShort(d)}</span><span class="dd">${d.getDate()}</span></div><div class="de">${evList(items, 'Aucun événement')}</div></section>`;
+      gridHtml = `<div class="grid dayv" style="--cols:${cols ? cols.length : 1}">${colHtml}</div>`;
+    } else {
+      gridHtml = `<div class="grid week" style="--cols:${days.length}">${days.map((d) => `<section class="day${sameDay(d, today) ? ' today' : ''}" data-dkey="${dateKey(d)}">
         <div class="dh"><span class="dn">${dayShort(d)}</span><span class="dd">${d.getDate()}</span></div>
-        <div class="de">${this._loading ? '<div class="loading">Chargement…</div>' : (items.length ? items.map((it) => { const idx = this._evIndex.push(it) - 1; return this._eventHtml(it, idx); }).join('') : '<div class="empty">Aucun événement</div>')}</div>
-      </section>`;
-    }).join('');
+        <div class="de">${evList(this._dayEvents(d), 'Aucun événement')}</div>
+      </section>`).join('')}</div>`;
+    }
+    const seg = `<div class="seg" role="tablist" aria-label="Affichage">${CAL_MODES.map(([v, l]) => `<button type="button" role="tab" data-mode="${v}" aria-selected="${v === mode}"${v === mode ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
 
+    /* chaque rafraîchissement redessine la page : on garde la position de défilement de la même vue */
+    const og = root.querySelector('.grid');
+    const keepTop = og && this._gridKey === this._keyFor() ? og.scrollTop : null;
+    this._gridKey = this._keyFor();
     const sheet = this._dialog ? this._dialogHtml(this._creatable()) : (this._detail ? this._detailHtml() : '');
     const cfgSheet = this._calCfg ? this._calCfgHtml() : '';
     root.innerHTML = `<style>${CSS}</style>
@@ -651,19 +815,22 @@ class SkylightCalendarCard extends HTMLElement {
         <div class="hdr">
           <div class="hl"><h1 class="title">${esc(title)}</h1><span class="time" data-clock>${esc(this._time())}</span><span class="weather" data-weather>${esc(this._weather())}</span></div>
           <div class="hc">
-            <button class="nav" data-prev type="button" aria-label="Jours précédents"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+            ${seg}
+            <button class="nav" data-prev type="button" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
             <span class="range">${esc(range)}</span>
-            <button class="nav" data-next type="button" aria-label="Jours suivants"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
-            <button class="todaybtn" data-today type="button">Aujourd’hui</button>
+            <button class="nav" data-next type="button" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+            <button class="todaybtn${this._isHome() ? ' here' : ''}" data-today type="button">Aujourd’hui</button>
             ${this._creatable().length ? `<button class="add" data-add type="button"><span style="font-size:16px;line-height:1">+</span><span class="lbl">Ajouter</span></button>` : ''}
           </div>
         </div>
         ${pills ? `<div class="pills">${pills}</div>` : ''}
         ${note}
-        <div class="grid" style="--cols:${days.length}">${dayHtml}</div>
+        ${gridHtml}
       </div>
       ${sheet}${cfgSheet}`;
     this._bind();
+    const ng = root.querySelector('.grid');
+    if (ng && keepTop) ng.scrollTop = keepTop;
   }
 
   _openConfig(profileId) {
@@ -752,6 +919,7 @@ class SkylightCalendarCard extends HTMLElement {
           <label class="slab">Répétition<select id="evt-rep"${edit && this._edit.item.ev.rrule && (this._edit.scope || 'one') === 'one' ? ' disabled' : ''}>${(REP.some(([v]) => v === (d.rep || '')) ? REP : REP.concat([[d.rep, 'Personnalisée']])).map(([v, l]) => `<option value="${esc(v)}"${(d.rep || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           <label class="slab">Rappel<select id="evt-alert">${opts}</select></label>
         </div>
+        <label class="allrow cdrow"><span>Compter les jours<small>Jusqu’au jour J, à l’Accueil et en veille.</small></span><input type="checkbox" role="switch" id="evt-cd"${d.cd ? ' checked' : ''}></label>
         ${d.err ? `<div class="serr">${esc(d.err)}</div>` : ''}
         <p class="sfine">${edit ? 'La modification est écrite dans le calendrier de chaque participant.' : 'Avec plusieurs personnes, l’événement est ajouté dans le calendrier de chacune.'}</p>
         <div class="sbtns"><button class="cancel" type="button" data-close>Annuler</button><button class="go" type="button" data-create>${edit ? 'Enregistrer' : 'Créer'}</button></div>
@@ -785,6 +953,7 @@ class SkylightCalendarCard extends HTMLElement {
       profile: prof.id,
       who: (d.item.profs && d.item.profs.length ? d.item.profs : [prof]).map((p) => p.id),
       alert: (() => { const a = this._alertOf(d.item); return a ? String(a.m) : ''; })(),
+      cd: !!this._cdOf(d.item),
       loc: ev.location || '',
       rep: repOf(ev.rrule),
       allday: allDay,
@@ -860,8 +1029,8 @@ class SkylightCalendarCard extends HTMLElement {
     Object.keys(seen).forEach((k) => { if (seen[k] < now - 4 * 864e5) delete seen[k]; });
     try { localStorage.setItem('shf-alx', JSON.stringify(seen)); } catch (e) { /* ignore */ }
     if (!fresh.length) return;
-    let bar = this.shadowRoot.querySelector('.alertbar');
-    if (!bar) { bar = document.createElement('div'); bar.className = 'alertbar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Rappels'); this.shadowRoot.appendChild(bar); }
+    const bar = alertBar();
+    chime();
     fresh.forEach((it) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -875,13 +1044,31 @@ class SkylightCalendarCard extends HTMLElement {
     });
   }
 
+  /* Semaine sur téléphone : les jours sont les uns sous les autres, on amène aujourd'hui en haut. */
+  _scrollToday(force) {
+    const root = this.shadowRoot;
+    const g = root && root.querySelector('.grid.week');
+    if (!g || g.scrollHeight <= g.clientHeight + 2) return;
+    const k = this._keyFor();
+    if (!force && this._scrolled === k) return;
+    this._scrolled = k;
+    const t = g.querySelector('.day.today');
+    if (t) g.scrollTop = t.offsetTop - g.offsetTop;
+  }
+
   _bind() {
     const root = this.shadowRoot;
     if (!root) return;
     const on = (sel, ev, fn) => root.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, fn));
-    on('[data-prev]', 'click', () => this._shift(-this._dayCount()));
-    on('[data-next]', 'click', () => this._shift(this._dayCount()));
-    on('[data-today]', 'click', () => { const o = Number(this._offset) || 0; if (!o) return; this._offset = 0; this._key = ''; this._slide = o > 0 ? 'prev' : 'next'; this._refresh(false); });
+    on('[data-prev]', 'click', () => this._step(-1));
+    on('[data-next]', 'click', () => this._step(1));
+    on('[data-today]', 'click', () => {
+      if (this._mode === 'month') { const o = Number(this._moff) || 0; if (!o) return; this._moff = 0; this._slide = o > 0 ? 'prev' : 'next'; }
+      else { const o = Number(this._offset) || 0; if (this._isHome() && (this._mode !== 'day' || !o)) { this._scrollToday(true); return; } this._offset = 0; this._slide = o > 0 ? 'prev' : 'next'; }
+      this._key = ''; this._refresh(false);
+    });
+    on('[data-mode]', 'click', (e) => this._setMode(e.currentTarget.getAttribute('data-mode')));
+    on('[data-mday]', 'click', (e) => { const [y, mo, da] = e.currentTarget.getAttribute('data-mday').split('-').map(Number); this._setMode('day', new Date(y, mo - 1, da)); });
     /* glisser le doigt sur le calendrier : semaine (ou jours) suivante / précédente */
     const grid = root.querySelector('.grid');
     if (grid && !grid._sw) {
@@ -892,11 +1079,12 @@ class SkylightCalendarCard extends HTMLElement {
         if (!on2) return; on2 = false;
         const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
         if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4 || Date.now() - t0 > 800) return;
-        this._shift(dx < 0 ? this._dayCount() : -this._dayCount());
+        this._step(dx < 0 ? 1 : -1);
       }, { passive: true });
       grid.addEventListener('touchcancel', () => { on2 = false; }, { passive: true });
       if (this._slide) { grid.classList.add('sl-' + this._slide); this._slide = ''; }
     }
+    if (!this._loading) this._scrollToday(false);
     on('[data-add]', 'click', () => this._openDialog());
     on('[data-close]', 'click', () => this._closeDialog());
     on('[data-create]', 'click', () => this._create());

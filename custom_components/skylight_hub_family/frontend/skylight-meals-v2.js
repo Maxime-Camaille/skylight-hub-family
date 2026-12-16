@@ -92,7 +92,7 @@ const EMOJI_PICKER = [
 /* ---------- tronc commun ----------
  * En-tête, jetons et calculs dans famille-core.js. `CORE_URL` porte la version :
  * l'incrémenter en même temps que la ressource `famille-core`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.38';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.39';
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
   .then((m) => { CORE = m; return m; });
@@ -167,6 +167,8 @@ const STYLE = `
 .adder button{border:0;border-radius:12px;background:var(--f-blue,#007AFF);color:#fff;font:inherit;font-size:14px;font-weight:700;padding:0 16px;cursor:pointer}
 .rem{display:flex;align-items:center;gap:8px;font-size:13px;color:#4A5060;cursor:pointer;user-select:none}
 .rem input{width:16px;height:16px;accent-color:var(--f-blue,#007AFF)}
+.srow .ico.dish{font-size:20px;line-height:1;background:none}
+.srow .cnt{margin-left:auto;font-size:13px;color:var(--ink2,#6B6B6B);white-space:nowrap}
 .emos{display:flex;flex-wrap:wrap;gap:5px}
 .emo{border:0;border-radius:9px;background:#F4F5F7;font-size:17px;line-height:1;padding:6px 7px;cursor:pointer}
 .emo.on{box-shadow:0 0 0 2px var(--pill,#D3E9E9)}
@@ -542,23 +544,71 @@ class SkylightMealsV2Card extends HTMLElement {
 
   /* ---------- bibliothèque ---------- */
   _loadLibrary() {
-    if (!this._config.library || !this._hass || !this._hass.callWS) return;
-    this._hass.callWS({ type: "todo/item/list", entity_id: this._config.library })
+    if (!this._config.library || !this._hass || !this._hass.callWS) return Promise.resolve();
+    return this._hass.callWS({ type: "todo/item/list", entity_id: this._config.library })
       .then((r) => {
-        this._lib = ((r && r.items) || []).map((it) => String(it.summary || "")).filter(Boolean);
+        this._lib = ((r && r.items) || []).map((it) => this._libItem(it)).filter((d) => d.label);
         this._libLoaded = true;
         this._renderLibrary();
+        if (this._page === "plats") this._renderSettings();
       })
       .catch(() => { this._libLoaded = true; });
   }
 
+  /* « Mes plats » (16 déc. 2026) : la même liste que le thème Apple. Le titre est le nom du plat,
+     l'emoji et le nombre de fois où il a été choisi sont rangés dans la description
+     ({"e":"🍕","n":3}). Les anciens plats écrits « 🍕 Pizza » sont lus aussi. */
+  _libItem(it) {
+    let m = {};
+    try { m = JSON.parse(it.description || "{}") || {}; } catch (e) { m = {}; }
+    const d = this._parseDish(String(it.summary || ""));
+    return { uid: it.uid, raw: String(it.summary || ""), label: d.label, emoji: m.e || (this._leadingEmoji(String(it.summary || "")) ? d.emoji : "") || this._autoEmoji(d.label), n: Number(m.n) || 0 };
+  }
+
+  _libFind(label) {
+    const k = String(label || "").trim().toLowerCase();
+    return this._lib.find((d) => d.label.toLowerCase() === k);
+  }
+
+  _libSorted() {
+    return this._lib.slice().sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, "fr"));
+  }
+
+  /* La liste doit être lue avant d'ajouter ou de compter, sinon un plat déjà enregistré
+     serait ajouté une seconde fois. */
+  _withLibrary(fn) {
+    if (this._libLoaded) { fn(); return; }
+    this._libQueue = (this._libQueue || Promise.resolve()).then(() => this._libLoaded ? null : this._loadLibrary()).then(fn, fn);
+  }
+
   _remember(dish) {
+    if (!this._libLoaded) { this._withLibrary(() => this._remember(dish)); return; }
+    if (!this._config.library || !this._hass || this._libFind(dish.label)) return;
+    this._hass.callService("todo", "add_item", { entity_id: this._config.library, item: dish.label,
+      description: JSON.stringify({ e: dish.emoji || undefined, n: 1 }) });
+    const d = { uid: "", label: dish.label, emoji: dish.emoji, n: 1 };
+    this._lib = this._lib.concat([d]);
+    /* son identifiant arrive avec la relecture de la liste (pour le compteur et « Retirer ») */
+    setTimeout(() => this._loadLibrary(), 800);
+  }
+
+  _countUse(dishes) {
+    if (!this._libLoaded) { this._withLibrary(() => this._countUse(dishes)); return; }
     if (!this._config.library || !this._hass) return;
-    const line = this._fmtDish(dish);
-    const exists = this._lib.some((s) => this._parseDish(s).label.toLowerCase() === dish.label.toLowerCase());
-    if (exists) return;
-    this._hass.callService("todo", "add_item", { entity_id: this._config.library, item: line });
-    this._lib = this._lib.concat([line]);
+    dishes.forEach((x) => {
+      const d = this._libFind(x.label);
+      if (!d || !d.uid) return;
+      d.n += 1;
+      const up = { entity_id: this._config.library, item: d.uid, description: JSON.stringify({ e: d.emoji || undefined, n: d.n }) };
+      if (d.raw && d.raw !== d.label) { up.rename = d.label; d.raw = d.label; } // ancien « 🍕 Pizza » : l'emoji passe à sa place
+      this._hass.callService("todo", "update_item", up);
+    });
+  }
+
+  _forget(d) {
+    if (!d || !d.uid || !this._hass) return;
+    this._lib = this._lib.filter((x) => x !== d);
+    this._hass.callService("todo", "remove_item", { entity_id: this._config.library, item: d.uid });
   }
 
   /* Sélecteur de semaine (14 déc. 2026, « S1, S2, ça veut rien dire… faire comme sur Apple ») :
@@ -695,7 +745,7 @@ class SkylightMealsV2Card extends HTMLElement {
         '<div class="meal"></div>' +
         '<div class="adder"><input type="text" maxlength="80" placeholder="Ex. Pizza" autocomplete="off">' +
         '<button class="addone" type="button">Ajouter</button></div>' +
-        '<label class="rem"><input type="checkbox"> Ajouter à mes recettes</label>' +
+        '<label class="rem"><input type="checkbox" checked> Enregistrer dans Mes plats</label>' +
         '<div class="emos"></div>' +
         '<div class="quick"><button class="restes" type="button">\uD83C\uDF7D\uFE0F Restes</button></div>' +
         '<div class="takewrap"></div>' +
@@ -971,7 +1021,7 @@ class SkylightMealsV2Card extends HTMLElement {
     const col = this._cellColors(dayIdx, 0);
     root.querySelector(".sheet").style.setProperty("--pill", col.pill);
     root.querySelector(".adder input").value = "";
-    root.querySelector(".rem input").checked = false;
+    root.querySelector(".rem input").checked = true;
     root.querySelector(".emos").querySelectorAll(".emo").forEach((x) => x.classList.remove("on"));
 
     this._renderDrawer();
@@ -1040,13 +1090,13 @@ class SkylightMealsV2Card extends HTMLElement {
     if (!lib) return;
     const inp = root.querySelector(".adder input");
     const q = String(inp ? inp.value : "").trim().toLowerCase();
-    const items = this._lib
-      .map((s) => this._parseDish(s))
+    const items = this._libSorted()
+      .map((d) => ({ emoji: d.emoji, label: d.label }))
       .filter((d) => !q || d.label.toLowerCase().indexOf(q) !== -1)
       .slice(0, 60);
 
     if (!items.length) {
-      lib.innerHTML = '<span class="none">' + (this._libLoaded ? "Aucune recette pour l'instant" : "Chargement…") + "</span>";
+      lib.innerHTML = '<span class="none">' + (this._libLoaded ? "Aucun plat enregistré pour l'instant" : "Chargement…") + "</span>";
       return;
     }
     lib.innerHTML = items.map((d, i) =>
@@ -1161,8 +1211,22 @@ class SkylightMealsV2Card extends HTMLElement {
     const n = this._rowDefs().length;
     const value = this._working.map((d) => this._fmtDish(d)).join(" + ");
     const shift = this._isRestes() && this._slotFilled();
+    this._countUse(this._working.filter((d) => !/^restes( de |$)/i.test(String(d.label).trim())));
     if (shift && !value) return;
 
+    /* Restes (16 déc. 2026, même règle que le thème Apple) : la case reçoit les restes du repas
+       principal précédent, et ce qui était prévu glisse d'un cran (midi → soir → lendemain midi…)
+       jusqu'à une case libre, même au-delà des deux semaines affichées. Rien ne part en attente. */
+    const dayDef = this._config.days[this._editing.dayIdx];
+    if (shift && dayDef && dayDef.date && this._hass.callWS) {
+      const slotIdx = this._editing.slot;
+      const took = this._tookIndex;
+      this._hass.callWS({ type: "skylight_hub_family/plan_leftovers", date: dayDef.date, slot: String(slotIdx) })
+        .then(() => { if (took >= 0) this._dropReportAt(took); })
+        .catch(() => this._writeOne(dayDef, slotIdx, value));
+      this._close();
+      return;
+    }
     if (shift) {
       const vals = this._slotValues();
       const idx = this._editing.dayIdx * n + this._editing.slot;
@@ -1185,6 +1249,12 @@ class SkylightMealsV2Card extends HTMLElement {
     this._close();
   }
 
+  _writeOne(day, slot, value) {
+    const parts = this._split(day.entity);
+    parts[slot] = value;
+    this._hass.callService("input_text", "set_value", { entity_id: day.entity, value: parts.join("|") });
+  }
+
   /* ================= RÉGLAGES ================= */
   _openSettings(page) {
     this._page = page || "root";
@@ -1199,7 +1269,7 @@ class SkylightMealsV2Card extends HTMLElement {
   _back() {
     const page = this._page || "root";
     if (page === "color") { this._delMode = false; this._openSettings("days"); return; }
-    if (page === "days" || page === "rows") { this._delMode = false; this._openSettings("root"); return; }
+    if (page === "days" || page === "rows" || page === "plats") { this._delMode = false; this._openSettings("root"); return; }
     this._closeSettings();
   }
 
@@ -1304,6 +1374,55 @@ class SkylightMealsV2Card extends HTMLElement {
       const c2 = this._el("div", "card");
       c2.appendChild(this._link("palette", "Les couleurs", "Une teinte pour chaque jour", () => this._openSettings("days")));
       add(c2);
+      const c3 = this._el("div", "card");
+      const nb = this._lib.length;
+      c3.appendChild(this._link("cup", "Mes plats", nb ? nb + " plat" + (nb > 1 ? "s" : "") + " enregistré" + (nb > 1 ? "s" : "") : "Les plats que vous préparez souvent", () => this._openSettings("plats")));
+      add(c3);
+      if (!this._libLoaded) this._loadLibrary();
+      return;
+    }
+
+    if (page === "plats") {
+      h2.textContent = "Mes plats";
+      add(this._el("p", "help", "Proposés en premier quand vous ajoutez un repas, du plus choisi au moins choisi."));
+      const list = this._libSorted();
+      if (!list.length) {
+        add(this._el("p", "help", this._libLoaded ? "Aucun plat pour l’instant. Ils s’ajoutent quand vous remplissez un repas." : "Chargement…"));
+        if (!this._libLoaded) this._loadLibrary();
+        return;
+      }
+      const card = this._el("div", "card");
+      list.forEach((d) => {
+        const row = this._el("div", "srow");
+        const right = this._delMode
+          ? '<button class="delbtn" type="button">Supprimer</button>'
+          : '<span class="cnt">' + (d.n ? d.n + " fois" : "") + "</span>";
+        row.innerHTML = '<span class="ico dish">' + this._esc(d.emoji || "🍽️") + "</span>" +
+          '<span class="txt"><span class="name">' + this._esc(d.label) + "</span></span>" + right;
+        if (this._delMode) row.querySelector(".delbtn").addEventListener("click", () => {
+          if (row.dataset.removing) return;
+          row.dataset.removing = "1";
+          row.style.height = row.getBoundingClientRect().height + "px";
+          requestAnimationFrame(() => requestAnimationFrame(() => row.classList.add("removing")));
+          setTimeout(() => { this._forget(d); this._renderSettings(); }, 360);
+        });
+        card.appendChild(row);
+      });
+      add(card);
+      if (this._delMode) {
+        const done = this._el("button", "pbtn", "Terminé");
+        done.type = "button";
+        done.addEventListener("click", () => { this._delMode = false; this._renderSettings(); });
+        add(done);
+        return;
+      }
+      const dz = this._el("div", "danger");
+      const cDel = this._el("button", "danger-btn");
+      cDel.type = "button";
+      cDel.innerHTML = this._sf("trash") + "<span>Retirer des plats</span>";
+      cDel.addEventListener("click", () => { this._delMode = true; this._renderSettings(); });
+      dz.appendChild(cDel);
+      add(dz);
       return;
     }
 
