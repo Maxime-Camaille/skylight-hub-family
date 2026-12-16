@@ -103,7 +103,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .row.cal[aria-disabled=true]{opacity:.45}
 .grp-h.acc{display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13px}
 .grp-h.acc b{font-weight:600;text-transform:uppercase;letter-spacing:.02em}
-.row .txt span.who-cal{display:flex;align-items:center;gap:6px;min-width:0}.row .txt .who-cal span.src{display:grid;margin-top:0;font-size:0}.who-cal .src{width:20px;height:20px;border-radius:5px}.who-cal .src svg{width:12px;height:12px}
+.row .txt span.who-cal{display:flex;align-items:center;gap:6px;min-width:0}.row .txt .who-cal span.src{display:grid;margin-top:0;font-size:0}/* la règle des sous-titres (gris clair en sombre) recolorait le logo : pomme blanche sur carré blanc (16 déc. 2026) */.row .txt .who-cal span.src.apple{color:#000}.row .txt .who-cal span.src.ha{color:#18BCF2}.row .txt .who-cal span.src.none{color:var(--ink2)}.who-cal .src{width:20px;height:20px;border-radius:5px}.who-cal .src svg{width:12px;height:12px}
 .row.add{color:var(--blue);font-size:17px}
 .row.add .sym{width:22px;height:22px;--m:url(${SF('plus_circle_fill')})}
 .row:active{background:var(--fill)}
