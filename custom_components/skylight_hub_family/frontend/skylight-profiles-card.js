@@ -336,6 +336,7 @@ class SkylightProfilesCard extends HTMLElement {
 
   /* la carte ne doit pas dépasser l'écran (même correction que les autres cartes) */
   _fit() {
+    if (window.__shfKb) return; /* clavier ouvert : la carte garde sa taille, le clavier passe par-dessus */
     try {
       const top = Math.max(this.getBoundingClientRect().top, 0);
       let h = Math.round(window.innerHeight - top - 8);

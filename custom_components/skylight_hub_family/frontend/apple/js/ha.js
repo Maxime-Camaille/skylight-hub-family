@@ -684,7 +684,7 @@
       const groups = calGroups(p.id);
       return `<section class="grp" aria-label="${esc(p.name)}"><h2 class="gh">${esc(p.name)}</h2>${any ? groups.map((g) => `<h3 class="gh cal-gh">${calHead(g.s)}</h3><div class="card lst st">${g.rows.map((c) => `<button class="row" data-a="hacal" data-p="${esc(p.id)}" data-c="${esc(c.id)}" role="checkbox" aria-checked="${mine.indexOf(c.id) >= 0}">${calTile(g.s)}<b>${esc(c.n)}<small>${esc(calSub(c.own))}</small></b>${mine.indexOf(c.id) >= 0 ? ic('i-ok', 15) : ''}</button>`).join('')}</div>`).join('') : '<div class="card lst st"><div class="row"><b>Aucun calendrier dans Home Assistant</b></div></div>'}</section>`;
     }).join('');
-    return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l', 14)}Plus</a><h1 class="r">Calendriers</h1></div></header>${body}
+    return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l', 14)}Réglages</a><h1 class="r">Calendriers</h1></div></header>${body}
       <p class="gf" style="margin:0 20px 30px">Cochez le ou les calendriers de chaque personne. Pour ajouter un compte Apple ou Google : Paramètres de Home Assistant › Appareils et services › Ajouter une intégration (CalDAV pour Apple, Google Agenda).</p></div>`;
   }
 

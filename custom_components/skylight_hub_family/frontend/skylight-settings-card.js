@@ -188,6 +188,11 @@ class SkylightSettingsCard extends HTMLElement {
     this.shadowRoot.addEventListener('change', (e) => this._change(e));
     veil().then(() => this._paint()).catch(() => {});
     this._paint();
+    /* « Choisir un rendez-vous » depuis l'Accueil (widget Bientôt vide) : ouvre la page Compte à rebours */
+    this._onAct = () => { let a = ''; try { a = sessionStorage.getItem('shf-act') || ''; } catch (e) { /* rien */ }
+      if (a !== 'rebours') return; try { sessionStorage.removeItem('shf-act'); } catch (e) { /* rien */ } this._go('rebours'); };
+    window.addEventListener('skylight-act', this._onAct);
+    this._onAct();
   }
 
   _go(page) {

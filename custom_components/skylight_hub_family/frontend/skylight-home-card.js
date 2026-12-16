@@ -122,6 +122,7 @@ button{font:inherit;color:inherit}
 .grid .td{background:#E7F4EC}
 .grid .ck{width:22px;height:22px;border-radius:50%;border:2px solid #8A9A90;flex:0 0 22px;background:#fff}
 .grid .late{color:#D2473A;font-weight:700}
+.grid .emp .empty{gap:12px}
 
 /* Bientôt */
 .grid .cd{background:#FCE9EE}
@@ -150,7 +151,7 @@ button{font:inherit;color:inherit}
   .grid .sm .hd .go{display:none}
   .grid .sm .kid small{display:none}
   .grid .sm .kid{padding:7px 9px;gap:9px}
-  .grid .wx{display:none}
+  .grid .wx,.grid .emp{display:none}
   .grid .hero .tt{font-size:23px}
   .grid .hd h2{font-size:18px}
   .grid .row{padding:8px 10px}
@@ -183,6 +184,7 @@ class SkylightHomeCard extends HTMLElement {
   }
 
   _fit() {
+    if (window.__shfKb) return; /* clavier ouvert : la carte garde sa taille, le clavier passe par-dessus */
     if (!this.isConnected) return;
     const par = this.parentElement;
     const ph = par ? par.clientHeight : 0;
@@ -199,7 +201,10 @@ class SkylightHomeCard extends HTMLElement {
     this._grid = this._root.getElementById('grid');
     this._grid.addEventListener('click', (e) => {
       const t = e.target.closest('[data-go]');
-      if (t) CORE.go('/famille-home/' + t.dataset.go);
+      if (!t) return;
+      if (t.dataset.act) { try { sessionStorage.setItem('shf-act', t.dataset.act); } catch (er) { /* rien */ } }
+      CORE.go('/famille-home/' + t.dataset.go);
+      if (t.dataset.act) setTimeout(() => window.dispatchEvent(new CustomEvent('skylight-act')), 60);
     });
     this._built = true;
     this._fit();
@@ -421,7 +426,7 @@ class SkylightHomeCard extends HTMLElement {
     const byId = Object.fromEntries(this._profiles().map((p) => [p.id, p]));
     const list = (this._chores || []).map((it) => ({ it, m: parseMeta(it) }))
       .filter((x) => x.it.status !== 'completed' && x.m.t !== 'routine' && this._repToday(x.m, now) && (!x.m.o || byId[x.m.o]));
-    if (!list.length) return '';
+    if (!list.length) return `<div class="w td sm emp" style="grid-area:td" data-go="taches" data-act="task-add"><div class="hd"><h2><span class="em">✅</span>À faire</h2></div><div class="empty"><span>Rien à faire pour l’instant.</span><span class="btn">＋ Ajouter une tâche</span></div></div>`;
     const today = dkey(now);
     return `<div class="w td sm" style="grid-area:td" data-go="taches"><div class="hd"><h2><span class="em">✅</span>À faire</h2><span class="n">${list.length}</span></div><div class="lst fit">${list.map(({ it, m }) => {
       const p = byId[m.o], late = !m.rep && it.due && String(it.due).slice(0, 10) < today;
@@ -431,10 +436,9 @@ class SkylightHomeCard extends HTMLElement {
 
   _countdowns(now) {
     const cdk = (this._app && this._app.cal_countdowns) || {};
-    if (!VEIL || !Object.keys(cdk).length) return '';
     const t0 = sod(now);
-    const l = (this._ev || []).filter((e) => e.s >= t0 && cdk[VEIL.evKey(e.t, e.s, e.ad, e.rr)]).slice(0, 5);
-    if (!l.length) return '';
+    const l = VEIL ? (this._ev || []).filter((e) => e.s >= t0 && cdk[VEIL.evKey(e.t, e.s, e.ad, e.rr)]).slice(0, 5) : [];
+    if (!l.length) return `<div class="w cd sm emp" style="grid-area:cd" data-go="reglages" data-act="rebours"><div class="hd"><h2><span class="em">🎉</span>Bientôt</h2></div><div class="empty"><span>Un anniversaire, des vacances ? Comptez les jours.</span><span class="btn">＋ Choisir un rendez-vous</span></div></div>`;
     return `<div class="w cd sm" style="grid-area:cd" data-go="calendrier"><div class="hd"><h2><span class="em">🎉</span>Bientôt</h2></div><div class="lst fit">${l.map((e) => {
       const n = Math.round((sod(e.s) - t0) / 864e5);
       return `<div class="row"><span class="tx"><b>${esc(e.t)}</b><small>${cap(DAYS[e.s.getDay()])} ${e.s.getDate()} ${MONTHS[e.s.getMonth()]}</small></span><span class="cdn">${n > 1 ? `<b>${n}</b><small><br>jours</small>` : `<b style="font-size:16px">${n === 1 ? 'Demain' : 'Aujourd’hui'}</b>`}</span></div>`;
@@ -464,14 +468,15 @@ class SkylightHomeCard extends HTMLElement {
     const rt = this._routine(now), td = this._todo(now), cd = this._countdowns(now), win = this._champion(now);
     /* bento 4 colonnes, comme l'Accueil Apple : en haut À suivre, Météo, Repas ; puis Aujourd'hui à gauche sur deux rangées,
        Routine et À faire à droite ; Bientôt et Champion prennent la place libre */
+    /* comme l'Accueil Apple (16 déc. 2026, l'utilisateur : « aucun intérêt à mettre un giga calendrier qui prend toute la place si y a
+       rien dedans ») : Aujourd'hui n'occupe qu'une rangée à gauche, Bientôt (ou Champion) dessous ; Routine et À faire à droite.
+       À faire et Bientôt vides restent à leur place sur tablette, avec de quoi les remplir ; sur téléphone ils n'apparaissent pas. */
     const top = wx ? 'hero hero wx ml' : 'hero hero ml ml';
-    const right = [rt && 'rt', td && 'td', cd && 'cd', win && 'win'].filter(Boolean);
-    let r2 = 'day day day day', r3 = 'day day day day';
-    if (right.length === 1) { r2 = `day day ${right[0]} ${right[0]}`; r3 = r2; }
-    else if (right.length === 2) { r2 = `day day ${right[0]} ${right[0]}`; r3 = `day day ${right[1]} ${right[1]}`; }
-    else if (right.length === 3) { r2 = `day day ${right[0]} ${right[0]}`; r3 = `day day ${right[1]} ${right[2]}`; }
-    else if (right.length >= 4) { r2 = `day day ${right[0]} ${right[1]}`; r3 = `day day ${right[2]} ${right[3]}`; }
+    const R = [rt && 'rt', 'td'].filter(Boolean), L = ['cd', win && 'win'].filter(Boolean);
+    const r2 = `day day ${R[0]} ${R[0]}`, r3 = `${L[0]} ${L[1] || L[0]} ${R[1] || R[0]} ${R[1] || R[0]}`;
     const a4 = `"${top}" "${r2}" "${r3}"`;
+    const emp = (h) => h.includes(' emp"');
+    const right = [rt && 'rt', !emp(td) && 'td', !emp(cd) && 'cd', win && 'win'].filter(Boolean);
     const sm = ['ml', ...right];
     const a1 = `"hero hero" "day day" ${sm.reduce((o, z, i) => (i % 2 ? o : o + `"${z} ${sm[i + 1] || z}" `), '')}`;
     this._grid.style.setProperty('--a4', a4);

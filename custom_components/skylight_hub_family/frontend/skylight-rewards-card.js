@@ -112,6 +112,17 @@ const CSS = `
 /* exception de cet écran : pas de météo en poche (la place est comptée) */
 
 /* ---- plateau ---- */
+/* écrans étroits (16 déc. 2026, l'utilisateur : « Donner, retirer, ajouter on y comprend absolument rien ») : l'en-tête n'a la place
+   que pour des « + » et « − » muets, alors les deux boutons passent sur leur propre ligne, avec leur libellé complet */
+.actbar{display:none}
+@media (max-width:900px){
+  .hdr #give,.hdr #take{display:none}
+  .actbar{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:2px 12px 10px}
+  .abtn{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 10px;border:0;border-radius:999px;background:#F2F4F7;color:#1F2328;font-size:14px;font-weight:700;white-space:nowrap;min-width:0;cursor:pointer}
+  .abtn span{overflow:hidden;text-overflow:ellipsis}
+  .abtn svg{width:16px;height:16px;flex:0 0 16px;fill:currentColor}
+  .abtn:active{filter:brightness(.95)}
+}
 .board{flex:1 1 auto;min-height:0;display:flex;gap:12px;padding:6px 14px 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .board::-webkit-scrollbar{display:none}
 .col{flex:1 1 0;min-width:250px;min-height:0;overflow:hidden;border-radius:30px;background:var(--col);display:flex;flex-direction:column;padding:14px 14px 0}
@@ -364,6 +375,7 @@ class SkylightRewardsCard extends HTMLElement {
   /* la vue est `panel` : sans hauteur explicite la carte se contenterait de son
      contenu et déborderait de l'écran */
   _fit() {
+    if (window.__shfKb) return; /* clavier ouvert : la carte garde sa taille, le clavier passe par-dessus */
     if (!this.isConnected) return;
     const par = this.parentElement;
     const ph = par ? par.clientHeight : 0;
@@ -378,7 +390,8 @@ class SkylightRewardsCard extends HTMLElement {
     this._root = this.attachShadow({ mode: 'open' });
     this._root.innerHTML = `<style>${CORE.coreCss()}${CSS}</style>
       <div class="page">
-        ${CORE.headerHtml({ variant: 'flat', dayNav: false, actions: [`<button class="chip" id="give">${SVG.plus}<span class="lbl">Donner</span></button>`, `<button class="chip" id="take">${SVG.minus}<span class="lbl">Retirer</span></button>`] })}
+        ${CORE.headerHtml({ variant: 'flat', dayNav: false, actions: [`<button class="chip" id="give">${SVG.plus}<span class="lbl">Donner des étoiles</span></button>`, `<button class="chip" id="take">${SVG.minus}<span class="lbl">Retirer des étoiles</span></button>`] })}
+        <div class="actbar"><button class="abtn" id="give2">${SVG.plus}<span>Donner des étoiles</span></button><button class="abtn" id="take2">${SVG.minus}<span>Retirer des étoiles</span></button></div>
         <div class="board" id="board"></div>
       </div>
       <div class="scrim" id="scrim"></div>
@@ -387,6 +400,8 @@ class SkylightRewardsCard extends HTMLElement {
     this._board = this._root.getElementById('board');
     this._root.getElementById('give').addEventListener('click', () => this._givePanel(1));
     this._root.getElementById('take').addEventListener('click', () => this._givePanel(-1));
+    this._root.getElementById('give2').addEventListener('click', () => this._givePanel(1));
+    this._root.getElementById('take2').addEventListener('click', () => this._givePanel(-1));
     this._built = true;
     this._load();
     this._fit();
