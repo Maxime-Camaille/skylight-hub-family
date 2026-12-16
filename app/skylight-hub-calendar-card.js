@@ -109,9 +109,10 @@ button{font:inherit;color:inherit}
 .app{height:100%;display:flex;flex-direction:column;background:#fff;overflow:hidden}
 .hdr{flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:16px 22px 6px;min-width:0}
 .hl{display:flex;align-items:baseline;gap:14px;min-width:0;overflow:hidden}
-.title{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:26px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
-.time{font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
-.weather{display:inline-flex;align-items:center;gap:6px;font-size:22px;font-weight:500;white-space:nowrap;color:#4A505E}
+.title{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:26px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.time{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cdt{font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:26px;font-weight:500;white-space:nowrap}
+.weather{display:inline-flex;align-items:center;gap:6px;font-family:var(--skylight-serif,Literata,Georgia,serif);font-size:26px;font-weight:500;white-space:nowrap;color:inherit}
 .hc{display:flex;align-items:center;gap:8px;margin-left:auto;flex:0 0 auto}
 .nav{width:36px;height:36px;border:0;border-radius:50%;background:#F2F4F7;display:grid;place-items:center;cursor:pointer;color:#2B2F38}
 .nav:hover{background:#E8EBF1}
@@ -221,9 +222,10 @@ button{font:inherit;color:inherit}
 @media (max-width:899px){
   .hdr{padding:8px 12px 2px;gap:6px;flex-wrap:wrap}
   .hl{flex:1 1 100%;gap:8px;min-width:0}
-  .title{flex:1 1 auto;min-width:0;font-size:19px}
-  .time{font-size:19px}
-  .weather{font-size:15px;gap:4px}
+  .title{flex:0 1 auto;min-width:0;font-size:19px}
+  .time{font-size:16px}
+  .cdt,.title{font-size:18px}
+  .weather{font-size:16px;gap:4px}
   .hc{flex:1 1 100%;margin-left:0;justify-content:space-between;gap:5px;padding:2px 0 4px}
   .range{font-size:11px;padding:0 2px}
   .todaybtn{display:none}
@@ -397,8 +399,16 @@ class SkylightCalendarCard extends HTMLElement {
   }
 
   _weather() {
-    const ent = (this._cfg && this._cfg.weather_entity) || 'weather.forecast_maison';
-    const st = this._hass && this._hass.states && this._hass.states[ent];
+    /* même météo que les autres vues : celle de Réglages › Météo, sinon celle de la carte, sinon la première de Home Assistant */
+    const states = (this._hass && this._hass.states) || {};
+    let dev = '';
+    try { dev = ((JSON.parse(localStorage.getItem('shf-apple-device') || '{}') || {}).set || {}).haWx || ''; } catch (e) { dev = ''; }
+    let ent = (dev && states[dev] ? dev : '') || (this._cfg && this._cfg.weather_entity && states[this._cfg.weather_entity] ? this._cfg.weather_entity : '');
+    if (!ent) {
+      const ids = Object.keys(states).filter((id) => id.startsWith('weather.') && states[id].state && states[id].state !== 'unavailable' && states[id].state !== 'unknown');
+      ent = ['weather.forecast_home', 'weather.home', 'weather.forecast_maison', 'weather.meteo', 'weather.maison'].find((x) => ids.indexOf(x) !== -1) || ids[0] || '';
+    }
+    const st = states[ent];
     if (!st) return '';
     const cond = String(st.state || '').replace(/^weather\./, '');
     const temp = st.attributes && st.attributes.temperature;
@@ -747,7 +757,11 @@ class SkylightCalendarCard extends HTMLElement {
     if (!this._cfg) return;
     const root = this.shadowRoot;
     if (!root) return;
-    const title = this._cfg.title || 'Famille';
+    /* le nom de la famille en titre, comme sur toutes les vues (16 déc. 2026) ; sans nom, la date */
+    const famRaw = String(window.__shfFamily || '').trim();
+    const fam = famRaw === 'Ma famille' ? '' : famRaw;
+    const dShort = (() => { const s0 = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); return s0.charAt(0).toUpperCase() + s0.slice(1); })();
+    const title = fam || dShort;
     const days = this._days();
     const today = startOfDay(new Date());
     const withCal = this._withCal();
@@ -813,7 +827,7 @@ class SkylightCalendarCard extends HTMLElement {
     root.innerHTML = `<style>${CSS}</style>
       <div class="app">
         <div class="hdr">
-          <div class="hl"><h1 class="title">${esc(title)}</h1><span class="time" data-clock>${esc(this._time())}</span><span class="weather" data-weather>${esc(this._weather())}</span></div>
+          <div class="hl"><h1 class="title">${esc(title)}</h1>${fam ? `<span class="cdt">${esc(dShort)}</span>` : ''}<span class="time" data-clock>${esc(this._time())}</span><span class="weather" data-weather>${esc(this._weather())}</span></div>
           <div class="hc">
             ${seg}
             <button class="nav" data-prev type="button" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -828,6 +842,11 @@ class SkylightCalendarCard extends HTMLElement {
         ${gridHtml}
       </div>
       ${sheet}${cfgSheet}`;
+    /* pas la place pour le nom : il s'efface et la date redevient le titre (même règle que les autres vues) */
+    if (fam) {
+      const hl = root.querySelector('.hl'); const tEl = root.querySelector('.hl .title'); const cd = root.querySelector('.hl .cdt');
+      if (hl && hl.offsetWidth && (hl.scrollWidth > hl.clientWidth + 1 || tEl.scrollWidth > tEl.clientWidth + 1)) { tEl.textContent = dShort; if (cd) cd.remove(); }
+    }
     this._bind();
     const ng = root.querySelector('.grid');
     if (ng && keepTop) ng.scrollTop = keepTop;

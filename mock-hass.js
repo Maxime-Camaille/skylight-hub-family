@@ -33,7 +33,7 @@ function seed(empty) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const T = dKey(today);
   const data = {
-    onboarding_done: !empty, family_name: empty ? null : 'Martin', initial: empty ? null : 'M',
+    onboarding_done: !empty, family_name: empty ? null : 'Famille Martin', initial: empty ? null : 'M',
     kiosk: true, theme: 'apple', stars_per_task: 10, evening_from: 16, order: 0,
     lists: {}, meals: {}, stars: {}, star_log: [], tours: {}, cal_alerts: {}, cal_countdowns: {},
     slots: [
@@ -287,12 +287,12 @@ async function ws(msg) {
   if (t === D + 'config') return payload();
   if (t === D + 'settings') {
     for (const k of ['kiosk', 'theme', 'stars_per_task', 'evening_from', 'family_name', 'order']) if (k in msg) d[k] = msg[k];
-    if (msg.family_name) d.initial = msg.family_name.slice(0, 1).toUpperCase();
+    if ('family_name' in msg) { d.family_name = String(msg.family_name || '').trim(); if (d.family_name) d.initial = d.family_name.slice(0, 1).toUpperCase(); }
     changed(); return payload();
   }
   if (t === D + 'onboard') {
-    const fam = String(msg.family_name || '').trim() || 'Ma famille';
-    d.family_name = fam; d.initial = fam.slice(0, 1).toUpperCase();
+    const fam = String(msg.family_name || '').trim();
+    d.family_name = fam; d.initial = (fam.slice(0, 1) || 'M').toUpperCase();
     const created = [];
     if (!msg.keep) {
       (msg.people || []).forEach((p, idx) => {
