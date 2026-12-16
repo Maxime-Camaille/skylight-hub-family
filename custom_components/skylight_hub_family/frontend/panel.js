@@ -937,11 +937,13 @@ class FamillePanel extends HTMLElement {
     return t && t.app ? t : null;
   }
 
-  /* Mode sombre du style Skylight (le style Apple a le sien, dans son cadre). */
+  /* Mode sombre : seulement dans le style Apple (16 déc. 2026). La vraie app Skylight n'en a pas,
+     et le repeint automatique rendait des textes illisibles (tutoriels). On appelle encore apply()
+     avec false pour remettre en clair un écran qui aurait été repeint. */
   async _applyDark() {
     try {
       const m = await import(`/skylight-static/skylight-dark.js?v=${encodeURIComponent(SELF_VERSION || '')}`);
-      m.apply(this.shadowRoot, this, !this._appTheme() && !!(this._app && this._app.onboarding_done));
+      m.apply(this.shadowRoot, this, false);
     } catch (e) { this._trace('dark ' + (e && e.message)); }
   }
 

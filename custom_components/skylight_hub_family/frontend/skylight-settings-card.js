@@ -236,7 +236,7 @@ class SkylightSettingsCard extends HTMLElement {
       <div class="grp"><div class="card">
         <button class="row" type="button" data-act="profils">${profs.length ? `<span class="avs">${profs.slice(0, 4).map((x) => `<span class="av" style="background:${esc(x.color || '#B9C2CF')}">${avatarHtml(x)}</span>`).join('')}</span>` : ic('person_2_fill', '#F1EFEA', '#6B6458')}<span class="rl"><b>Profils</b><span>${esc(profs.map((x) => x.name).join(', ') || 'Aucune personne')}</span></span><span class="chev">›</span></button>
       </div></div>
-      <div class="grp"><div class="gt">Écran</div><div class="card">${['apparence', 'veille', 'meteo', 'rebours', 'alertes', 'calendriers'].map(row).join('')}</div></div>
+      <div class="grp"><div class="gt">Écran</div><div class="card">${['veille', 'meteo', 'rebours', 'alertes', 'calendriers'].map(row).join('')}</div></div>
       <div class="grp"><div class="gt">Application</div><div class="card">
         ${row('style')}
         <button class="row" type="button" data-act="kiosk" role="switch" aria-checked="${this._kioskOn()}">${ic('display', '#E6F4F7', '#1C8AA0')}<span class="rl"><b>Plein écran</b></span><span class="sw${this._kioskOn() ? ' on' : ''}"></span></button>
