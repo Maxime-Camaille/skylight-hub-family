@@ -11,7 +11,7 @@
  * Le rendu reste celui de Skylight : titres à empattements, cartes blanches arrondies, pastilles douces.
  */
 
-const VER = '0.6.41';
+const VER = '0.6.42';
 const CORE_URL = `/skylight-static/famille-core.js?v=${VER}`;
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -188,6 +188,11 @@ class SkylightSettingsCard extends HTMLElement {
     this.shadowRoot.addEventListener('change', (e) => this._change(e));
     veil().then(() => this._paint()).catch(() => {});
     this._paint();
+    /* « Choisir un rendez-vous » depuis l'Accueil (widget Bientôt vide) : ouvre la page Compte à rebours */
+    this._onAct = () => { let a = ''; try { a = sessionStorage.getItem('shf-act') || ''; } catch (e) { /* rien */ }
+      if (a !== 'rebours') return; try { sessionStorage.removeItem('shf-act'); } catch (e) { /* rien */ } this._go('rebours'); };
+    window.addEventListener('skylight-act', this._onAct);
+    this._onAct();
   }
 
   _go(page) {

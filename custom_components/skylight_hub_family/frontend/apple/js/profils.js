@@ -52,7 +52,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyProf);
 /* Plus › Profils : la ligne « Famille » de Plus devient « Profils » (avatars + prénoms) et ouvre la liste. */
 MSUB.profils=['Profils','i-pers','#8E8E93'];
 const muProf=()=>`<section class="grp" aria-label="Membres de la famille"><div class="card lst st">${ALL.map(k=>`<button class="row prf-r p-${k}" data-a="pfed" data-p="${k}"><span class="prf-av">${avs([k])}</span><b>${esc(PN[k])}<small><i class="prf-dot" aria-hidden="true"></i>${PAL[S.prof[k].col][0]}</small></b>${ic('i-r',13)}</button>`).join('')}</div><p class="gf">Le nom, la photo et la couleur d’une personne changent partout : agenda, tâches, récompenses, repas et veille. Deux personnes n’ont jamais la même couleur.${famCol()!=='vert'?` Le vert étant pris, les journées passées en famille sont en ${PAL[famCol()][0].toLowerCase()}.`:''}</p></section>`;
-{const mv0=moreV;moreV=function(){if(U.sub==='profils')return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l',14)}Plus</a><h1 class="r">Profils</h1></div></header>${muProf()}</div>`;
+{const mv0=moreV;moreV=function(){if(U.sub==='profils')return `<div class="view plus sub"><header class="vh"><div><a class="kick bk" href="#/more">${ic('i-l',14)}Réglages</a><h1 class="r">Profils</h1></div></header>${muProf()}</div>`;
  return mv0().replace(/<a class="row st-fam" href="#\/family">/,'<a class="row st-fam" href="#/more/profils">').replace('<b>Famille<small>','<b>Profils<small>').replace(/<a class="row" href="#\/more\/profils">.*?<\/a>/,'')}}
 VIEWS.more=moreV;
 /* fiche Famille : bouton « Modifier » dans l'en-tête */

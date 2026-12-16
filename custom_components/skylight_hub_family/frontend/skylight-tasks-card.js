@@ -387,7 +387,7 @@ const CARD_VERSION = 'v127';
  * ressource `famille-core` (voir ETAT-CHANTIER.md). En production la ressource
  * est déjà chargée : cet import retrouve le MÊME module, évalué une seule fois.
  * Hors Home Assistant, le banc d'essai pose `window.FAMILLE_CORE_URL`. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.41';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.42';
 
 let CORE = null;
 let esc; let mix; let alpha; let localDay; let pastelOf; let tokens;
@@ -815,6 +815,7 @@ class SkylightTasksCard extends HTMLElement {
 
   /* la carte ne doit jamais dépasser l'écran : seul le défilement interne des colonnes bouge */
   _fit() {
+    if (window.__shfKb) return; /* clavier ouvert : la carte garde sa taille, le clavier passe par-dessus */
     try {
       const top = Math.max(this.getBoundingClientRect().top, 0);
       /* clientHeight, pas innerHeight : sur iPhone, innerHeight inclut la zone
@@ -1213,6 +1214,11 @@ ${CORE.sheetHtml({ closeIcon: SVG.close })}`;
     });
 
     this.shadowRoot.getElementById('fab').addEventListener('click', () => this._openAdd());
+    /* « Ajouter une tâche » depuis l'Accueil (widget À faire vide) : ouvre directement la fiche */
+    this._onAct = () => { let a = ''; try { a = sessionStorage.getItem('shf-act') || ''; } catch (e) { /* rien */ }
+      if (a !== 'task-add') return; try { sessionStorage.removeItem('shf-act'); } catch (e) { /* rien */ } setTimeout(() => this._openAdd(), 250); };
+    window.addEventListener('skylight-act', this._onAct);
+    this._onAct();
     this.shadowRoot.getElementById('pback').addEventListener('click', () => this._closePanel());
     this._scrim.addEventListener('click', () => this._closePanel());
     this.shadowRoot.getElementById('display').addEventListener('click', () => this._openDisplay());

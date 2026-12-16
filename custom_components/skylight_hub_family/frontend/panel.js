@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.41';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.41';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.42';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.42';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.41';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.42';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -68,6 +68,18 @@ function shfKeyboardManners(win) {
   }, { passive: true, capture: true });
 }
 shfKeyboardManners(window);
+const SHF_TEXT = 'input:not([type]),input[type=text],input[type=search],input[type=email],input[type=number],input[type=tel],input[type=url],input[type=password],textarea,[contenteditable=""],[contenteditable=true]';
+function shfIsText(el) { try { return !!(el && el.matches && el.matches(SHF_TEXT)); } catch (e) { return false; } }
+/* un champ de saisie a-t-il le focus (dans l'app, ses ombres ou le cadre du style Apple) ? */
+function shfEditing() {
+  let a = document.activeElement;
+  for (let i = 0; a && i < 12; i++) {
+    if (a.shadowRoot && a.shadowRoot.activeElement) { a = a.shadowRoot.activeElement; continue; }
+    if (a.localName === 'iframe') { try { a = a.contentDocument && a.contentDocument.activeElement; continue; } catch (e) { return false; } }
+    break;
+  }
+  return shfIsText(a);
+}
 window.__shfKeyboardManners = shfKeyboardManners;
 
 const ready = import(CORE_URL).then((m) => { CORE = m; return m; }).catch(() => null);
@@ -619,7 +631,13 @@ class FamillePanel extends HTMLElement {
        se décale d'autant — au lieu de garder la taille de l'écran entier : sinon tout
        remontait sous l'heure et un fond noir apparaissait au-dessus du clavier. */
     const vv = window.visualViewport;
-    const kb = !!(vv && vv.height < vh - 80);
+    /* Android (app HA) : la fenêtre elle-même rapetisse quand le clavier monte. On garde la
+       hauteur d'avant pour que l'app ne rétrécisse pas, le clavier passe par-dessus. */
+    const vw = window.innerWidth || 0;
+    const ed = shfEditing();
+    if (!ed || vw !== this._fullW) { this._fullW = vw; this._fullVh = vh; }
+    const shrunk = ed && this._fullVh && vh < this._fullVh - 120;
+    const kb = !!(vv && vv.height < vh - 80) || !!shrunk;
     const prevShift = this._shift || 0;
     /* Position du panneau sans notre décalage. Clavier fermé, c'est sa place normale (0 en plein
        écran, sous la barre de HA sinon) : on la retient. Clavier ouvert, iOS peut faire glisser la
@@ -638,10 +656,20 @@ class FamillePanel extends HTMLElement {
       this._shift = shift; this._kb = kb;
       this.style.transform = kb ? `translateY(${shift}px)` : '';
     }
-    const h = Math.max(200, Math.round((kb ? vv.height : vh) - top));
+    /* Clavier ouvert : l'app garde TOUTE sa hauteur (16 déc. 2026, l'utilisateur : « Le clavier passe
+       au-dessus de l'interface. C'est pas genre il vient rogner toute l'interface »). Avant, elle
+       suivait la partie visible : colonnes et fiches rapetissaient de moitié sur iPad. Désormais le
+       clavier recouvre le bas de l'app, comme dans les apps d'Apple, et seule la fiche ouverte
+       remonte, juste assez pour montrer le champ touché (voir _reveal). */
+    const fullH = shrunk ? this._fullVh : vh;
+    const h = Math.max(200, Math.round(fullH - top));
     if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--shf-h', h + 'px'); }
-    /* clavier ouvert : les fiches centrées prennent toute la hauteur visible (16 px de marge), pas 82 % */
-    if (kb) this.style.setProperty('--shf-cmh', (h - 16) + 'px'); else this.style.removeProperty('--shf-cmh');
+    this.style.removeProperty('--shf-cmh');
+    /* partie visible de l'écran (en coordonnées de la page) : le clavier est en dessous */
+    /* les cartes du style Skylight ne se remesurent pas tant que le clavier est là (Android : la fenêtre rapetisse) */
+    window.__shfKb = kb;
+    this._kbH = kb ? Math.max(0, fullH - (shrunk ? vh : vv.height)) : 0;
+    this._vis = kb ? (shrunk ? { top: 0, bottom: vh } : { top: vv.offsetTop || 0, bottom: (vv.offsetTop || 0) + vv.height }) : null;
     const satRaw = Math.max(0, Math.round(safeTop - top));
     /* Avec la barre de HA, c'est elle qui couvre l'encoche ; l'app commence en dessous. */
     const bar = this.classList.contains('shf-bar');
@@ -661,6 +689,83 @@ class FamillePanel extends HTMLElement {
         if (de) { de.style.setProperty('--sat', sat + 'px'); de.style.setProperty('--sab', sab + 'px'); }
         if (f.contentWindow && f.contentWindow.__shfPin) f.contentWindow.__shfPin();
       } catch (e) { /* cadre pas encore prêt */ }
+    }
+    this._reveal(safeTop);
+  }
+
+  /* Le champ touché reste visible au-dessus du clavier, sans rien rétrécir : la fiche qui le
+     contient remonte (au plus jusqu'en haut de l'écran), puis, si cela ne suffit pas, sa liste
+     défile. Clavier fermé, tout reprend sa place. Même règle pour les deux styles. */
+  _reveal(safeTop) {
+    const vis = this._vis;
+    const moved = this._revealed || (this._revealed = new Set());
+    const reset = () => {
+      for (const el of moved) {
+        el.style.translate = el.__shfT0 || '';
+        if (el.__shfTr !== undefined) { const t = el.__shfTr; setTimeout(() => { el.style.transition = t; }, 320); delete el.__shfTr; }
+        if (el.__shfPb !== undefined) { el.style.paddingBottom = el.__shfPb; delete el.__shfPb; }
+        delete el.__shfDy;
+      }
+      moved.clear();
+    };
+    if (!vis) { reset(); return; }
+    /* le champ actif, dans l'app Skylight (ombres) ou dans le cadre du style Apple */
+    let a = document.activeElement, dx = 0, dy = 0, win = window;
+    for (;;) {
+      if (a && a.shadowRoot && a.shadowRoot.activeElement) { a = a.shadowRoot.activeElement; continue; }
+      if (a && a.localName === 'iframe') {
+        try {
+          const d = a.contentDocument; if (!d || !d.activeElement) break;
+          const r = a.getBoundingClientRect(); dx += r.left; dy += r.top;
+          win = a.contentWindow; a = d.activeElement; continue;
+        } catch (e) { break; }
+      }
+      break;
+    }
+    if (!a || !shfIsText(a)) return;
+    /* la fiche : premier parent « position:fixed » (on traverse les ombres) */
+    let sheet = null;
+    for (let n = a.parentNode; n; n = n.parentNode || n.host) {
+      if (n.nodeType !== 1) continue;
+      if (n === this || n.localName === 'html' || n.localName === 'body') break;
+      if (win.getComputedStyle(n).position === 'fixed') { sheet = n; break; }
+    }
+    const margin = 16;
+    const r = a.getBoundingClientRect();
+    const fieldBottom = r.bottom + dy;
+    let need = fieldBottom + margin - vis.bottom;
+    if (sheet) {
+      const cur = sheet.__shfDy || 0;
+      const sr = sheet.getBoundingClientRect();
+      const minTop = vis.top + Math.max(12, safeTop + 8);
+      /* place disponible au-dessus de la fiche (sans notre décalage actuel) */
+      const room = Math.max(0, sr.top + dy + cur - minTop);
+      const want = Math.max(0, Math.min(room, cur + need));
+      if (Math.abs(want - cur) > 1) {
+        if (!moved.has(sheet)) { sheet.__shfT0 = sheet.style.translate || ''; moved.add(sheet); }
+        sheet.__shfDy = want;
+        if (sheet.__shfTr === undefined) {
+          sheet.__shfTr = sheet.style.transition;
+          const t0 = win.getComputedStyle(sheet).transition;
+          sheet.style.transition = (t0 && !/^all 0s/.test(t0) ? t0 + ',' : '') + 'translate .3s cubic-bezier(.32,.72,0,1)';
+        }
+        sheet.style.translate = want ? `0 ${-Math.round(want)}px` : (sheet.__shfT0 || '');
+        need -= (want - cur);
+      }
+    }
+    if (need <= 1) return;
+    /* encore caché : la liste qui contient le champ défile (on lui ajoute de la place en bas si besoin) */
+    for (let n = a.parentNode; n && n !== sheet; n = n.parentNode || n.host) {
+      if (n.nodeType !== 1) continue;
+      const cs = win.getComputedStyle(n);
+      if (!/(auto|scroll)/.test(cs.overflowY)) continue;
+      if (n.__shfPb === undefined) {
+        n.__shfPb = n.style.paddingBottom;
+        n.style.paddingBottom = `calc(${cs.paddingBottom} + ${Math.round(this._kbH || 0)}px)`;
+        moved.add(n);
+      }
+      n.scrollTop += Math.ceil(need);
+      break;
     }
   }
 

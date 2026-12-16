@@ -228,7 +228,7 @@ function mix(a, b, p) {
  * La règle (même teinte, même saturation, luminosité 82 %) vit dans le tronc
  * commun : une seule implémentation pour l'écran Profils et la vue Tâches.
  * `CORE_URL` porte la version — l'incrémenter avec la ressource famille-core. */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.41';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.42';
 let CORE = null;
 let pastelOf;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -336,6 +336,7 @@ class SkylightProfilesCard extends HTMLElement {
 
   /* la carte ne doit pas dépasser l'écran (même correction que les autres cartes) */
   _fit() {
+    if (window.__shfKb) return; /* clavier ouvert : la carte garde sa taille, le clavier passe par-dessus */
     try {
       const top = Math.max(this.getBoundingClientRect().top, 0);
       let h = Math.round(window.innerHeight - top - 8);
