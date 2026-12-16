@@ -459,7 +459,7 @@ export function mountOnboarding(root, ctx) {
       const day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
       const cols = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#4677A8']).slice(0, 5);
       html = `<div class="ob-hero vh"><h1>Écran de veille</h1>
-        <p class="sub">Quand personne ne touche l’écran, et chaque nuit, l’app affiche une grande horloge et l’essentiel de la journée.</p></div>
+        <p class="sub">Quand personne ne touche l’écran.</p></div>
         ${sky ? `<div class="vprev sk" style="background:${skyBg(w)};--ink:${w.ink};--ink2:${w.ink2}" aria-hidden="true">
           <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span><span class="vdots">${cols.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span></div>
           <div class="vt"><span class="vr"><small>À venir</small>${cols.slice(0, 2).map((c, i) => `<span class="vev" style="--c:${esc(c)}"><i></i><em style="width:${i ? 52 : 70}%"></em></span>`).join('')}</span>
@@ -471,7 +471,7 @@ export function mountOnboarding(root, ctx) {
         </div>`}
         <div class="grp-h">Couleur</div>
         <div class="grp veil"><div class="walls" role="radiogroup" aria-label="Couleur de l’écran de veille">${Object.entries(TW).map(([k, x]) => `<button class="wall ${st.wall === k ? 'on' : ''}" role="radio" aria-checked="${st.wall === k}" data-wall="${k}"><span class="ws" style="background:${bgOf(x)};--ck:${sky ? x.ink : '#fff'}">${sym('checkmark')}</span><span class="wn">${esc(x.n)}</span></button>`).join('')}</div></div>
-        <p class="grp-f">Cette couleur ne concerne que l’écran de veille : le reste de l’app ne change pas. Horaires, photos et cadran se règlent ensuite dans Réglages › Veille.</p>
+        <p class="grp-f">Pour la veille seulement.</p>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
     } else {
