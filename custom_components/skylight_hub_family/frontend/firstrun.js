@@ -199,7 +199,12 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .vprev.sk .vev i{height:16px}
 .vr small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
 .vev{display:flex;align-items:center;gap:7px}.vev i{width:4px;height:22px;border-radius:2px;background:var(--c)}.vev em{display:block;height:9px;border-radius:5px;background:currentColor;opacity:.35}
-@media (prefers-reduced-motion:reduce){.vprev{transition:none}}
+/* Changement de couleur en fondu : un dégradé ne s'anime pas, donc le nouveau fond arrive par-dessus, en fondu,
+   puis devient le fond de l'aperçu (16 déc. 2026 : « dans la transition entre chaque couleur y a un souci »). */
+.vfade{position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .45s ease;pointer-events:none}
+.vprev>:not(.vfade){position:relative;z-index:1}
+.vprev.sk :not(.vfade){transition:color .45s ease}
+@media (prefers-reduced-motion:reduce){.vprev,.vprev *{transition:none!important}}
 .know .row.tall{align-items:flex-start;padding-top:11px;padding-bottom:11px}.know .txt b{white-space:normal}.know .txt span{white-space:normal;line-height:18px;margin-top:2px}
 .kic{margin-top:2px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:0 0 auto;margin-right:12px}.kic .sym{width:23px;height:23px}
 .look .d2{font-size:13px;line-height:17px;color:var(--ink2);text-align:center;max-width:300px;margin-top:-6px}
@@ -317,6 +322,15 @@ const SKY_WALLS = {
   orange: { n: 'Abricot', bg: ['#FFF4E8', '#FAD9BC'], ink: '#4A2A12', ink2: '#946A4A', blob: '#F6C49A' },
 };
 const skyBg = (w) => `radial-gradient(circle at 78% 18%,${w.blob} 0,transparent 55%),linear-gradient(160deg,${w.bg[0]},${w.bg[1]})`;
+/* Nouveau fond posé en fondu au-dessus de l'ancien ; touches rapides : chaque fond s'empile, le dernier arrivé fait le ménage. */
+const fadeBg = (pv, bg) => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pv.querySelectorAll('.vfade').forEach((x) => x.remove()); pv.style.background = bg; return; }
+  const f = document.createElement('span'); f.className = 'vfade'; f.style.background = bg;
+  const last = pv.querySelectorAll('.vfade'); (last.length ? last[last.length - 1] : null) ? last[last.length - 1].after(f) : pv.prepend(f);
+  void f.offsetWidth; f.style.opacity = '1';
+  const done = () => { if (!f.isConnected) return; const all = pv.querySelectorAll('.vfade'); if (all[all.length - 1] !== f) return; pv.style.background = bg; all.forEach((x) => x.remove()); };
+  f.addEventListener('transitionend', done, { once: true }); setTimeout(done, 700);
+};
 const wallBg = (w) => `radial-gradient(circle at 75% 22%,${w.s} 0,transparent 58%),linear-gradient(135deg,${w.g[1]},${w.g[0]})`;
 const DEV_KEY = 'shf-apple-device';
 function deviceWall() {
@@ -533,7 +547,7 @@ export function mountOnboarding(root, ctx) {
       ob.querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => {
         st.wall = b.dataset.wall; save();
         ob.querySelectorAll('[data-wall]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
-        const pv = q('.vprev'); if (pv) { if (st.look === 'skylight') { const x = SKY_WALLS[st.wall]; pv.style.background = skyBg(x); pv.style.setProperty('--ink', x.ink); pv.style.setProperty('--ink2', x.ink2); } else pv.style.background = wallBg(WALLS[st.wall]); }
+        const pv = q('.vprev'); if (pv) { if (st.look === 'skylight') { const x = SKY_WALLS[st.wall]; fadeBg(pv, skyBg(x)); pv.style.setProperty('--ink', x.ink); pv.style.setProperty('--ink2', x.ink2); } else fadeBg(pv, wallBg(WALLS[st.wall])); }
       }; });
       q('[data-install]').onclick = install;
     }
