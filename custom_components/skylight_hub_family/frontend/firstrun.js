@@ -124,8 +124,9 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .btn:disabled{opacity:.35;cursor:default}
 .btn:not(:disabled):active{filter:brightness(.88)}
 .link{color:var(--blue);font-size:17px;height:44px;padding:0 10px}
-.note{display:flex;gap:8px;align-items:flex-start;max-width:420px;font-size:13px;line-height:18px;color:var(--ink2);text-align:left}
+.note{display:flex;gap:8px;align-items:flex-start;justify-content:center;max-width:420px;white-space:nowrap;font-size:13px;line-height:18px;color:var(--ink2);text-align:left}
 .note .sym{width:14px;height:16px;margin-top:1px;--m:url(${SF('lock_fill')})}
+@media (max-width:340px){.note{white-space:normal}}
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
 .look{display:flex;flex-direction:column;align-items:center;gap:12px}
 .look b{font-size:15px;font-weight:600}
@@ -406,7 +407,7 @@ export function mountOnboarding(root, ctx) {
           ['fork_knife', '#5856D6', 'Les repas de la semaine', 'Le midi et le soir, prévus à l’avance pour tout le monde.'],
         ])}
         <div class="foot"><button class="btn" data-next>Continuer</button>
-          <div class="note">${sym('lock_fill')}<span>Tout reste chez vous : vos données sont enregistrées dans Home Assistant, jamais sur internet.</span></div></div>`;
+          <div class="note">${sym('lock_fill')}<span>Vos données restent dans votre Home Assistant.</span></div></div>`;
     } else if (n === 1) {
       html = `<div class="ob-hero">${sym('house_fill', 'glyph')}<h1>Votre famille</h1>
         <p class="sub">Ce nom s'affiche en haut de l'application.</p></div>
