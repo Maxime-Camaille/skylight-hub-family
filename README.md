@@ -95,13 +95,13 @@ Il faut **Home Assistant 2026.10 ou plus récent**.
 
 [![Ouvrir dans la Marketplace de Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Maxime-Camaille&repository=skylight-hub-family&category=integration)
 
-1. Touchez le bouton ci-dessus : la page de **Skylight Hub Family** s'ouvre dans la Marketplace de votre Home Assistant. Installez-la, puis laissez-vous guider par Home Assistant jusqu'à l'ajout de l'intégration.
+1. Touchez le bouton ci-dessus : la page de **Skylight Hub Family** s'ouvre dans la Marketplace de votre Home Assistant. Touchez **Installer** : Home Assistant installe et ajoute l'intégration tout seul.
 2. **Skylight Hub** apparaît dans la barre latérale : un accueil guidé vous accompagne (famille, personnes, calendriers, style).
 
 <details><summary>Installation manuelle</summary><br>
 
-1. Dans la **Marketplace**, ajoutez ce dépôt comme dépôt personnalisé : `https://github.com/Maxime-Camaille/skylight-hub-family`, catégorie **Intégration**. Installez-le, puis redémarrez Home Assistant.
-2. **Paramètres › Appareils et services › Ajouter une intégration** › « Skylight Hub Family ».
+1. Dans la **Marketplace**, ajoutez ce dépôt comme dépôt personnalisé : `https://github.com/Maxime-Camaille/skylight-hub-family`, catégorie **Intégration**, puis installez-le.
+2. Si Skylight Hub n'apparaît pas dans la barre latérale : **Paramètres › Appareils et services › Ajouter une intégration** › « Skylight Hub Family ».
 
 Sans la Marketplace : copiez le dossier `custom_components/skylight_hub_family/` dans le dossier `custom_components/` de Home Assistant, redémarrez, puis faites l'étape 2.
 
