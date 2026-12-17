@@ -1,111 +1,150 @@
+<div align="center">
+
+<img src="docs/media/icon.png" width="112" alt="">
+
 # Skylight Hub Family
 
-Application familiale **plein écran** pour Home Assistant : calendrier, tâches,
-récompenses, repas, profils. Elle s'installe comme un panneau dans la barre
-latérale, et **toutes ses données restent chez vous**.
+**L'écran familial pour Home Assistant.**<br>
+Agendas, tâches, repas et récompenses de toute la famille, sur une tablette au mur.
 
-## Ce qui la distingue
+[![Version](https://img.shields.io/github/v/release/Maxime-Camaille/skylight-hub-family?label=version&color=8b5cf6)](https://github.com/Maxime-Camaille/skylight-hub-family/releases)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41bdf5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
+![100 % local](https://img.shields.io/badge/donn%C3%A9es-100%20%25%20locales-34c759)
+![Français](https://img.shields.io/badge/langue-fran%C3%A7ais-lightgrey)
 
-- **Aucune entité créée** : profils, tâches, routines, récompenses, repas,
-  étoiles et réglages vivent dans un fichier de l'intégration
-  (`.storage/skylight_hub_family.data`). Rien à créer, rien à nommer, aucun
-  risque de collision avec vos entités existantes.
-- **Un écran d'accueil** au premier lancement : nom de la famille, personnes,
-  et pour chacune un calendrier à relier ou à créer.
-- **Seuls les calendriers sont des objets de Home Assistant** — c'est voulu :
-  les rendez-vous doivent rester de vrais calendriers (Google, CalDAV, local).
+[Installation](#installation) · [Les écrans](#les-écrans) · [Questions](#questions) · [Signaler un problème](https://github.com/Maxime-Camaille/skylight-hub-family/issues)
 
-## Calendrier
+<img src="docs/media/apercu.gif" width="760" alt="Aperçu : le bonjour, puis l'accueil, le calendrier, les tâches, les repas, les récompenses et les deux styles">
 
-Reliez un calendrier **Google, Apple (iCloud/CalDAV) ou local** déjà ajouté à
-Home Assistant, ou créez-en un depuis le premier lancement. L'application lit
-les rendez-vous et peut en **créer, modifier et supprimer** (titre, lieu,
-journée entière, répétition). Pour iCloud, que Home Assistant ne sait pas
-modifier, l'application parle directement au serveur d'Apple avec les
-identifiants déjà enregistrés dans Home Assistant.
+</div>
 
-- **Rendez-vous à plusieurs** : une copie est créée dans le calendrier de chaque
-  participant, et l'application les affiche comme un seul rendez-vous. Modifier
-  ou supprimer depuis l'application met à jour toutes les copies.
-- **Rappels** : Home Assistant ne les enregistre pas dans les calendriers ; ils
-  sont gardés par l'application et s'affichent quand elle est ouverte.
+> [!NOTE]
+> Ce projet évolue activement et a d'abord été conçu pour ma propre famille. S'il vous est utile, n'hésitez pas à l'utiliser et à donner votre avis !
 
-## Confidentialité
+## C'est quoi ?
 
-Toutes les données de l'application (famille, profils, tâches, routines,
-récompenses, repas, étoiles) restent dans
-`.storage/skylight_hub_family.data` sur votre Home Assistant. L'application
-n'appelle aucun service tiers : pas de CDN, pas d'analytique, polices
-embarquées. Les calendriers restent ceux de Home Assistant (Google, Apple/CalDAV
-ou local selon vos intégrations).
+Une application plein écran qui s'ajoute à Home Assistant, pensée pour une tablette posée ou accrochée au mur : iPad, vieille tablette Android, écran tactile…
 
-## Mises à jour
+- 🗓️ **Les agendas de toute la famille**, reliés à vos calendriers iCloud, Google ou locaux
+- ✅ **Tâches et routines** par personne, avec des étoiles à gagner
+- 🍝 **Les repas de la semaine**, avec vos plats préférés sous la main
+- 🎁 **Des récompenses** à échanger contre les étoiles
+- 🌙 **Un écran de veille** quand personne n'y touche
+- ✨ **Deux styles** au choix : Apple ou Skylight, mêmes données
+- 🔒 **Tout reste chez vous** : aucun compte, aucun service en ligne
 
-Une mise à jour remplace uniquement le code de l'intégration : le fichier
-`.storage/skylight_hub_family.data` n'est pas touché, vos données restent.
+## Les écrans
 
-## Repartir de zéro
+### Accueil
 
-**Réglages → « Repartir de zéro »** (dans les deux thèmes) **efface toutes les
-données** de l'application (profils, tâches, routines, étoiles, récompenses,
-repas, réglages) ainsi que les calendriers locaux qu'elle a créés, puis rouvre
-l'accueil guidé et les tutoriels, comme une première installation. Les
-calendriers iCloud, Google et ceux qui existaient avant ne sont jamais touchés.
-L'action est définitive : une confirmation est demandée.
+La journée de chacun d'un coup d'œil : le prochain rendez-vous, la météo, le repas, les routines en cours, le champion d'hier et ce qui arrive bientôt.
 
-## Thèmes
+<img src="docs/media/apple-accueil.gif" width="680" alt="Accueil en style Apple">
 
-Deux thèmes, mêmes données : **Apple** (Liquid Glass, iPadOS 26) et
-**Skylight Calendar**. On les choisit au premier lancement, puis dans
-**Réglages → Style de l'application** (thème Apple) ou **Réglages → Thème**
-(thème Skylight). Une tâche, un repas ou un rendez-vous ajouté dans un thème
-apparaît dans l'autre. L'architecture et les règles d'isolation sont dans
-[THEMES.md](THEMES.md).
+<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-accueil.png" width="680" alt="Accueil en style Skylight"></details>
 
-## Prérequis
+### Calendrier
 
-- Home Assistant 2026.10 ou plus récent.
-- Aucune carte externe : la vue Calendrier est intégrée à l'application.
+Jour, semaine ou mois. Chaque personne a sa couleur. Un rendez-vous à plusieurs apparaît une seule fois, dans l'agenda de chacun.
+
+<img src="docs/media/apple-calendrier.gif" width="680" alt="Calendrier en style Apple">
+
+<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-calendrier.png" width="680" alt="Calendrier en style Skylight"></details>
+
+### Tâches
+
+Une colonne par personne, des routines du matin et du soir, des tâches libres pour le premier qui les fait. Chaque tâche cochée rapporte des étoiles, et la dernière de la journée se fête.
+
+<img src="docs/media/apple-taches.gif" width="680" alt="Tâches en style Apple">
+
+<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-taches.png" width="680" alt="Tâches en style Skylight"></details>
+
+### Repas
+
+La semaine en cours et la suivante. On choisit un plat parmi les siens, on glisse un repas d'un jour à l'autre, on prévoit les restes.
+
+<img src="docs/media/apple-repas.gif" width="680" alt="Repas en style Apple">
+
+<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-repas.png" width="680" alt="Repas en style Skylight"></details>
+
+### Récompenses
+
+Les étoiles gagnées s'échangent contre ce que vous avez décidé ensemble. L'historique dit d'où vient chaque étoile.
+
+<img src="docs/media/apple-recompenses.gif" width="680" alt="Récompenses en style Apple">
+
+<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-recompenses.png" width="680" alt="Récompenses en style Skylight"></details>
+
+### Écran de veille
+
+Quand personne n'y touche, l'écran passe en veille : l'heure, la météo, les prochains rendez-vous. On glisse pour changer de cadran, on touche pour revenir.
+
+<img src="docs/media/apple-veille.gif" width="680" alt="Écran de veille en style Apple">
+
+<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-veille.png" width="680" alt="Écran de veille en style Skylight"></details>
+
+### Deux styles
+
+Apple ou Skylight : on choisit au premier lancement et on change quand on veut dans les Réglages. Les données sont les mêmes ; une tâche ajoutée dans un style apparaît dans l'autre.
+
+<img src="docs/media/deux-styles.gif" width="680" alt="Passage du style Apple au style Skylight">
 
 ## Installation
 
-1. **HACS** → menu → *Dépôts personnalisés* → ajouter
-   `https://github.com/Maxime-Camaille/skylight-hub-family` en catégorie
-   **Intégration**.
-2. Installer **Skylight Hub Family**, puis **redémarrer Home Assistant**.
-3. **Réglages → Appareils et services → Ajouter une intégration →
-   « Skylight Hub Family »**.
-4. Une entrée **Skylight Hub** apparaît dans la barre latérale.
+Il faut **Home Assistant 2026.10 ou plus récent**.
 
-Installation manuelle équivalente : copier
-`custom_components/skylight_hub_family/` dans le dossier `custom_components/`
-de Home Assistant, puis redémarrer.
+[![Ouvrir dans la Marketplace de Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Maxime-Camaille&repository=skylight-hub-family&category=integration)
 
-## Premier lancement
+1. Touchez le bouton ci-dessus : la page de **Skylight Hub Family** s'ouvre dans la Marketplace de votre Home Assistant. Installez-la, puis redémarrez Home Assistant.
+2. Ajoutez l'intégration :
 
-Un accueil guidé, au style Apple, demande le nom de la famille, les personnes
-(prénom, couleur parmi 20) et pour chacune un calendrier à **relier** ou à
-**créer** ; on peut aussi ajouter un compte iCloud ou Google. Il propose enfin
-le thème. Chaque vue montre ensuite un court tutoriel la première fois ;
-**Réglages → Revoir les tutoriels** les réaffiche.
+   [![Ajouter l'intégration à Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=skylight_hub_family)
 
-La météo vient de l'entité météo de Home Assistant (aucun service internet).
+3. **Skylight Hub** apparaît dans la barre latérale : un accueil guidé vous accompagne (famille, personnes, calendriers, style).
 
-## Plein écran
+<details><summary>Installation manuelle</summary><br>
 
-L'interrupteur **Plein écran** (écran Réglages) masque la barre latérale de
-Home Assistant et affiche l'application comme une application. Aucun plugin
-n'est nécessaire pour cela.
+1. Dans la **Marketplace**, ajoutez ce dépôt comme dépôt personnalisé : `https://github.com/Maxime-Camaille/skylight-hub-family`, catégorie **Intégration**. Installez-le, puis redémarrez Home Assistant.
+2. **Paramètres › Appareils et services › Ajouter une intégration** › « Skylight Hub Family ».
 
-## Remise à zéro
+Sans la Marketplace : copiez le dossier `custom_components/skylight_hub_family/` dans le dossier `custom_components/` de Home Assistant, redémarrez, puis faites l'étape 2.
 
-Chaque nuit à 4 h, l'intégration décoche les routines terminées et retire les
-tâches familiales faites. C'est une tâche planifiée de l'intégration — plus
-d'automatisation Home Assistant.
+</details>
 
-## Désinstallation
+## Questions
 
-Supprimer l'intégration retire le panneau et **efface les données de
-l'application** (et ses sauvegardes), ainsi que les **calendriers locaux créés
-par l'application**. Les calendriers Google, iCloud et les calendriers locaux
-qui existaient déjà ne sont jamais touchés.
+<details><summary>Où sont mes données ?</summary><br>
+
+Dans votre Home Assistant, dans un seul fichier : `.storage/skylight_hub_family.data`. L'application n'appelle aucun service extérieur : pas de compte, pas de statistiques, polices incluses. La météo vient de l'entité météo de Home Assistant.
+
+</details>
+
+<details><summary>Quels calendriers puis-je relier ?</summary><br>
+
+Ceux que Home Assistant connaît déjà : iCloud (CalDAV), Google ou local. Vous pouvez aussi en créer un depuis l'accueil guidé. L'application lit les rendez-vous, et peut en créer, modifier et supprimer.
+
+</details>
+
+<details><summary>Est-ce que l'application crée des entités ?</summary><br>
+
+Non. Profils, tâches, repas, étoiles et réglages restent dans le fichier de l'application. Seuls les calendriers sont des calendriers Home Assistant, pour rester de vrais calendriers.
+
+</details>
+
+<details><summary>Une mise à jour efface-t-elle mes données ?</summary><br>
+
+Non. Une mise à jour remplace seulement le code. Pour tout effacer volontairement : **Réglages › Repartir de zéro**.
+
+</details>
+
+<details><summary>Comment l'afficher en plein écran ?</summary><br>
+
+Activez **Plein écran** dans les Réglages de l'application : la barre latérale de Home Assistant disparaît, sans module à installer.
+
+</details>
+
+<details><summary>Et si je désinstalle ?</summary><br>
+
+Supprimer l'intégration retire le panneau, efface les données de l'application et les calendriers locaux qu'elle a créés. Vos calendriers iCloud, Google et ceux qui existaient avant ne sont jamais touchés.
+
+</details>
