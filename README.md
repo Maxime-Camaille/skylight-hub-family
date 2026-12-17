@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/icon.png" width="112" alt="">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/icon.png" width="112" alt="">
 
 # Skylight Hub Family
 
@@ -14,7 +14,7 @@ Agendas, tâches, repas et récompenses de toute la famille, sur une tablette au
 
 [Installation](#installation) · [Les écrans](#les-écrans) · [Questions](#questions) · [Signaler un problème](https://github.com/Maxime-Camaille/skylight-hub-family/issues)
 
-<img src="docs/media/apercu.gif" width="760" alt="Aperçu : le bonjour, puis l'accueil, le calendrier, les tâches, les repas, les récompenses et les deux styles">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apercu.gif" width="760" alt="Aperçu : le bonjour, puis l'accueil, le calendrier, les tâches, les repas, les récompenses et les deux styles">
 
 </div>
 
@@ -39,55 +39,55 @@ Une application plein écran qui s'ajoute à Home Assistant, pensée pour une ta
 
 La journée de chacun d'un coup d'œil : le prochain rendez-vous, la météo, le repas, les routines en cours, le champion d'hier et ce qui arrive bientôt.
 
-<img src="docs/media/apple-accueil.gif" width="680" alt="Accueil en style Apple">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apple-accueil.gif" width="680" alt="Accueil en style Apple">
 
-<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-accueil.png" width="680" alt="Accueil en style Skylight"></details>
+<details><summary>Voir en style Skylight</summary><br><img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/skylight-accueil.png" width="680" alt="Accueil en style Skylight"></details>
 
 ### Calendrier
 
 Jour, semaine ou mois. Chaque personne a sa couleur. Un rendez-vous à plusieurs apparaît une seule fois, dans l'agenda de chacun.
 
-<img src="docs/media/apple-calendrier.gif" width="680" alt="Calendrier en style Apple">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apple-calendrier.gif" width="680" alt="Calendrier en style Apple">
 
-<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-calendrier.png" width="680" alt="Calendrier en style Skylight"></details>
+<details><summary>Voir en style Skylight</summary><br><img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/skylight-calendrier.png" width="680" alt="Calendrier en style Skylight"></details>
 
 ### Tâches
 
 Une colonne par personne, des routines du matin et du soir, des tâches libres pour le premier qui les fait. Chaque tâche cochée rapporte des étoiles, et la dernière de la journée se fête.
 
-<img src="docs/media/apple-taches.gif" width="680" alt="Tâches en style Apple">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apple-taches.gif" width="680" alt="Tâches en style Apple">
 
-<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-taches.png" width="680" alt="Tâches en style Skylight"></details>
+<details><summary>Voir en style Skylight</summary><br><img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/skylight-taches.png" width="680" alt="Tâches en style Skylight"></details>
 
 ### Repas
 
 La semaine en cours et la suivante. On choisit un plat parmi les siens, on glisse un repas d'un jour à l'autre, on prévoit les restes.
 
-<img src="docs/media/apple-repas.gif" width="680" alt="Repas en style Apple">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apple-repas.gif" width="680" alt="Repas en style Apple">
 
-<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-repas.png" width="680" alt="Repas en style Skylight"></details>
+<details><summary>Voir en style Skylight</summary><br><img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/skylight-repas.png" width="680" alt="Repas en style Skylight"></details>
 
 ### Récompenses
 
 Les étoiles gagnées s'échangent contre ce que vous avez décidé ensemble. L'historique dit d'où vient chaque étoile.
 
-<img src="docs/media/apple-recompenses.gif" width="680" alt="Récompenses en style Apple">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apple-recompenses.gif" width="680" alt="Récompenses en style Apple">
 
-<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-recompenses.png" width="680" alt="Récompenses en style Skylight"></details>
+<details><summary>Voir en style Skylight</summary><br><img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/skylight-recompenses.png" width="680" alt="Récompenses en style Skylight"></details>
 
 ### Écran de veille
 
 Quand personne n'y touche, l'écran passe en veille : l'heure, la météo, les prochains rendez-vous. On glisse pour changer de cadran, on touche pour revenir.
 
-<img src="docs/media/apple-veille.gif" width="680" alt="Écran de veille en style Apple">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/apple-veille.gif" width="680" alt="Écran de veille en style Apple">
 
-<details><summary>Voir en style Skylight</summary><br><img src="docs/media/skylight-veille.png" width="680" alt="Écran de veille en style Skylight"></details>
+<details><summary>Voir en style Skylight</summary><br><img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/skylight-veille.png" width="680" alt="Écran de veille en style Skylight"></details>
 
 ### Deux styles
 
 Apple ou Skylight : on choisit au premier lancement et on change quand on veut dans les Réglages. Les données sont les mêmes ; une tâche ajoutée dans un style apparaît dans l'autre.
 
-<img src="docs/media/deux-styles.gif" width="680" alt="Passage du style Apple au style Skylight">
+<img src="https://raw.githubusercontent.com/Maxime-Camaille/skylight-hub-family/main/docs/media/deux-styles.gif" width="680" alt="Passage du style Apple au style Skylight">
 
 ## Installation
 
