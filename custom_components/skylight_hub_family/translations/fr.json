@@ -7,7 +7,7 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "Skylight Hub Family est déjà installé. Ouvre l'application depuis la barre latérale."
+      "single_instance_allowed": "Skylight Hub Family est prêt. Ouvrez-le depuis la barre latérale de Home Assistant."
     }
   }
 }
