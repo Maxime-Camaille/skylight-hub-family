@@ -79,10 +79,22 @@ input,select{font:inherit;letter-spacing:inherit;color:inherit}
 .ob-bar.fwd i.cur::after{transform:scaleX(0);animation:obFill .55s .12s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes obFill{to{transform:none}}
 @media (prefers-reduced-motion:reduce){.ob-bar.fwd i.cur::after{animation:none;transform:none}}
-.ob-page{flex:1 0 auto;width:100%;max-width:560px;margin:0 auto;padding:8px 20px 28px;display:flex;flex-direction:column;animation:obIn .38s cubic-bezier(.2,.8,.2,1) both}
-.ob-page.back{animation-name:obBack}
-@keyframes obIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes obBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.ob-page{flex:1 0 auto;width:100%;max-width:560px;margin:0 auto;padding:8px 20px 28px;display:flex;flex-direction:column}
+/* Changement d'étape façon iPhone (18 déc. 2026) : la page part d'un côté pendant que la suivante arrive de l'autre.
+   Un simple choix dans l'étape (personne, apparence, calendrier) ne rejoue plus rien. */
+.ob.turning{overflow:hidden}
+.ob-page.in{animation:obIn .46s cubic-bezier(.32,.72,0,1) both}
+.ob-page.in.back{animation-name:obBack}
+.ob-page.first{animation:obFade .5s ease-out both}
+.ob-page.out{position:absolute;margin:0;pointer-events:none;animation:obOut .3s cubic-bezier(.4,0,1,1) both}
+.ob-page.out.back{animation-name:obOutBack}
+.ob-page.in .ob-hero .glyph,.ob-page.in .done-mark{animation:obGlyph .55s .08s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes obIn{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes obBack{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+@keyframes obOut{to{opacity:0;transform:translateX(-48px)}}
+@keyframes obOutBack{to{opacity:0;transform:translateX(48px)}}
+@keyframes obFade{from{opacity:0}to{opacity:1}}
+@keyframes obGlyph{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
 .ob-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:12px}
 .ob-hero .glyph{width:64px;height:64px;color:var(--blue)}
 .ob-icon{width:96px;height:96px;border-radius:22.5%;box-shadow:0 10px 30px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);display:block}
@@ -181,10 +193,10 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .know{text-align:left}
 .veil{padding:14px 16px 12px;text-align:left}.vtx{margin:0;font-size:15px;line-height:20px;color:var(--ink)}
 .walls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
-.ob-hero.vh{padding-top:28px}
+
 .vprev{margin:22px auto 26px!important;max-width:100%}
 @media(min-width:601px){.vprev.vprev{width:min(100%,420px);padding:18px}}
-@media(min-width:601px) and (max-height:900px){.vprev.vprev{width:min(100%,360px);margin:16px auto 20px!important}.ob-hero.vh{padding-top:6px}}
+@media(min-width:601px) and (max-height:900px){.vprev.vprev{width:min(100%,360px);margin:16px auto 20px!important}}
 .wall{all:unset;cursor:pointer;display:grid;justify-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
 .ws{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);transition:box-shadow .2s}
 .ws .sym{width:22px;height:22px;color:var(--ck,#fff);opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.5,.5,1)}
@@ -231,7 +243,6 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .looks~.reassure{margin-top:18px}.looks~.foot{padding-top:22px}
 }
 @media(min-width:700px) and (max-height:700px){
-  .ob-hero .glyph{display:none}
   /* Tablette Android à l'horizontale (18 déc. 2026, 1024 × 552 avec la barre de boutons) : l'accueil tient
      sur l'écran, sans défiler, la liste restant sur une colonne comme sur iPhone. */
   .ob-top{height:68px}
@@ -265,7 +276,19 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .ob-page:has(.ob-icon) .feats{margin:0 auto;gap:clamp(14px,calc((100cqh - 420px) / 10),22px)}
 .ob .ob-page:has(.ob-icon) .foot{margin-top:0;padding-top:0;padding-bottom:28px}
 .cols{display:block}.c2only{display:none}
-@media (max-height:760px){.ob-hero .glyph{display:none}}
+/* « Tout est prêt » (18 déc. 2026) : rien à faire en haut (ni retour ni étapes), la barre s'efface et la page se
+   centre ; sur un écran plus large que haut, le récapitulatif à gauche et « Bon à savoir » à droite. */
+.ob:has(.done-mark) .ob-top{display:none}
+.ob-page:has(.done-mark){justify-content:center;padding-top:28px}
+.ob-hero.fin-h{padding-top:12px}
+.ob-page:has(.done-mark) .cols.fin{margin:auto 0}
+.ob .ob-page:has(.done-mark) .foot{margin-top:0}
+/* Une icône en tête de chaque étape (18 déc. 2026) : elle rapetisse avec la hauteur de l'écran au lieu de
+   disparaître, et ne s'efface que sur un téléphone tenu à l'horizontale. */
+@media (max-height:760px){.ob-hero .glyph{width:40px;height:40px}.ob-hero{padding-top:2px}}
+@media (max-height:680px){.ob-hero .glyph{width:32px;height:32px}}
+@media (max-height:620px){.ob .ob-hero{padding-top:0}.ob-hero .glyph{width:28px;height:28px}.ob-hero .glyph+h1{margin-top:2px}}
+@media (max-height:540px){.ob-hero .glyph{display:none}}
 @media (max-height:700px){
   h1{font-size:28px;line-height:34px;margin-top:6px}
   .ob-hero .sub{font-size:15px;line-height:20px;margin-top:4px}
@@ -279,6 +302,9 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}
   .c2only{display:block}
   .cols.v{grid-template-columns:1.1fr 1fr;align-items:center}
+  .cols.fin{grid-template-columns:1fr 1.15fr;align-items:center}
+  .cols.fin .ob-hero.fin-h{padding-top:0}
+  .cols.fin .grp-h{margin-top:0}
   .cols.v .vprev.vprev{width:100%;margin:18px 0 0!important}
 }
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
@@ -361,7 +387,7 @@ function avatar(name, color, size, face) {
 const KNOW = [
   ['paintbrush_fill', '#AF52DE', 'Style de l’application', 'Skylight ou Apple : changez quand vous voulez, rien n’est perdu.'],
   ['display', '#007AFF', 'Plein écran', 'Activé : la barre de Home Assistant est masquée, comme sur une tablette au mur.'],
-  ['person_2_fill', '#8E8E93', 'Profils', 'Dans l’onglet Profils : prénom, avatar, couleur et calendrier de chacun.'],
+  ['person_2_fill', '#8E8E93', 'Profils', 'Prénom, avatar, couleur et calendrier de chacun.'],
   ['sparkles', '#34C759', 'Revoir les tutoriels', 'Les fiches d’aide de chaque écran réapparaissent.'],
 ];
 /* Couleurs de l'écran de veille : les mêmes que dans l'app (HVW de la veille Apple, palette claire h du « bonjour »).
@@ -461,9 +487,11 @@ export function mountOnboarding(root, ctx) {
   const srcOf = (id) => { const p = ((calMeta && calMeta[id]) || {}).p || ''; return p.indexOf('google') !== -1 ? 'google' : p === 'caldav' ? 'apple' : 'ha'; };
   const tile = (k) => `<span class="src ${k}">${LOGO[k] || ''}</span>`;
   const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, wall: st.wall, at: Date.now() })); } catch (e) { /* ignore */ } };
-  const go = (n) => { dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); paint(); ob.scrollTop = 0; };
+  let turn = 'first'; // « first » à l'ouverture, « step » à un changement d'étape, rien pour un simple rafraîchissement
+  // Un double toucher sur « Continuer » ne saute pas d'étape : un seul changement par demi-seconde.
+  const go = (n) => { const t = Date.now(); if (t - (go.at || 0) < 450) return; go.at = t; dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); turn = 'step'; paint(); };
   const top = (n) => `<div class="ob-top"><button class="ob-back" data-back aria-label="Retour" ${n === 0 || n === 6 ? 'hidden' : ''}>${sym('chevron_left')}</button>
-    ${n > 0 && n < 6 ? `<div class="ob-prog"><b>Étape ${n} sur 5</b><div class="ob-bar ${dir === 'fwd' ? 'fwd' : ''}" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i < n ? 'done' : i === n ? 'cur' : ''}"></i>`).join('')}</div></div>` : ''}</div>`;
+    ${n > 0 && n < 6 ? `<div class="ob-prog"><b>Étape ${n} sur 5</b><div class="ob-bar ${dir === 'fwd' && turn === 'step' ? 'fwd' : ''}" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i < n ? 'done' : i === n ? 'cur' : ''}"></i>`).join('')}</div></div>` : ''}</div>`;
 
   function paint() {
     const n = st.step;
@@ -545,7 +573,7 @@ export function mountOnboarding(root, ctx) {
       const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       const day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
       const cols = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#4677A8']).slice(0, 5);
-      html = `<div class="ob-hero vh"><h1>Écran de veille</h1>
+      html = `<div class="ob-hero vh">${sym('moon_stars_fill', 'glyph')}<h1>Écran de veille</h1>
         <p class="sub">La nuit, ou quand l’écran est au repos : l’heure, la météo et le programme du jour.</p></div>
         <div class="cols v"><div class="col">${sky ? `<div class="vprev sk" style="background:${skyBg(w)};--ink:${w.ink};--ink2:${w.ink2}" aria-hidden="true">
           <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span><span class="vdots">${cols.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span></div>
@@ -564,15 +592,36 @@ export function mountOnboarding(root, ctx) {
     } else {
       const fam = st.family || 'Ma famille';
       const ncal = st.people.filter((p) => p.cal).length;
-      html = `<div class="ob-hero" style="padding-top:40px"><div class="done-mark">${sym('checkmark')}</div>
+      html = `<div class="cols fin"><div class="col"><div class="ob-hero fin-h"><div class="done-mark">${sym('checkmark')}</div>
         <h1>Tout est prêt</h1>
         <p class="sub">La première fois que vous ouvrirez un écran, il vous montrera l'essentiel.</p>
-        <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52, p.face)).join('')}</div></div>
-        <div class="grp-h">Bon à savoir · dans Réglages</div>
-        <div class="grp know">${KNOW.map(([i, c, t, x]) => `<div class="row tall static"><span class="kic" style="background:${c}">${sym(i)}</span><span class="txt"><b>${esc(t)}</b><span>${esc(x)}</span></span></div>`).join('')}</div>
+        <div class="faces">${st.people.slice(0, 6).map((p) => avatar(p.name, p.color, 52, p.face)).join('')}</div></div></div>
+        <div class="col"><div class="grp-h">Bon à savoir · dans Réglages</div>
+        <div class="grp know">${KNOW.map(([i, c, t, x]) => `<div class="row tall static"><span class="kic" style="background:${c}">${sym(i)}</span><span class="txt"><b>${esc(t)}</b><span>${esc(x)}</span></span></div>`).join('')}</div></div></div>
         <div class="foot"><button class="btn" data-enter>Commencer</button></div>`;
     }
-    ob.innerHTML = top(n) + `<div class="ob-page ${dir === 'back' ? 'back' : ''}">${html}</div>`;
+    // Une simple mise à jour (calendriers arrivés de Home Assistant…) attend la fin du changement d'étape.
+    if (!turn && ob.classList.contains('turning')) { clearTimeout(paint.d); paint.d = setTimeout(paint, 500); return; }
+    const how = turn; turn = '';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const old = how === 'step' && !still ? ob.querySelector('.ob-page') : null;
+    let ghost = null;
+    if (old) {
+      const r = old.getBoundingClientRect(), o = ob.getBoundingClientRect();
+      ghost = old.cloneNode(true);
+      ghost.className = 'ob-page out' + (dir === 'back' ? ' back' : '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.style.cssText = `top:${r.top - o.top}px;left:${r.left - o.left}px;width:${r.width}px;height:${r.height}px`;
+    }
+    const keep = how ? 0 : ob.scrollTop;
+    const cls = how === 'step' ? 'in' + (dir === 'back' ? ' back' : '') : how === 'first' ? 'first' : '';
+    ob.innerHTML = top(n) + `<div class="ob-page ${cls}">${html}</div>`;
+    ob.scrollTop = keep;
+    if (ghost) {
+      ob.appendChild(ghost); ob.classList.add('turning');
+      clearTimeout(paint.t);
+      paint.t = setTimeout(() => { ob.classList.remove('turning'); ob.querySelectorAll('.ob-page.out').forEach((g) => g.remove()); }, 480);
+    }
     wire(n);
   }
 
@@ -664,7 +713,7 @@ export function mountOnboarding(root, ctx) {
           <div class="grp"><label class="row static"><span class="lab">Prénom</span><input id="pn" maxlength="20" placeholder="Prénom" autocomplete="off" value="${esc(d.name)}"></label></div>
           <div class="grp-h">Photo</div>
           <div class="grp"><div class="pics" role="radiogroup" aria-label="Photo">${picsHtml()}</div></div>
-          <p class="grp-f">Un avatar, une photo de l’appareil, ou simplement l’initiale du prénom. Modifiable ensuite dans Profils.</p>
+          <p class="grp-f">Un avatar, une photo de l’appareil, ou simplement l’initiale du prénom. Modifiable ensuite dans Réglages › Profils.</p>
           <div class="grp-h">Couleur</div>
           <div class="grp"><div class="swatches">${PALETTE.map((c) => `<button class="sw ${c[2] === d.color ? 'on' : ''} ${used.indexOf(c[2]) >= 0 ? 'taken' : ''}" style="--c:${c[2]}" data-sw="${c[2]}" aria-label="${c[1]}${used.indexOf(c[2]) >= 0 ? ' (déjà prise)' : ''}"></button>`).join('')}</div></div>
           <p class="grp-f">Chaque personne a sa propre couleur, partout dans l'application.</p>
