@@ -59,6 +59,8 @@ input,select{font:inherit;letter-spacing:inherit;color:inherit}
 
 /* ---------- installation ---------- */
 .ob{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+/* Rien sous la barre de boutons d'Android (l'app Home Assistant dessine l'écran jusqu'en bas) ni sous la barre d'accueil de l'iPhone. */
+.ob{padding-bottom:env(safe-area-inset-bottom,0px)}
 .ob-top{position:sticky;top:0;z-index:2;height:52px;display:flex;align-items:center;padding:0 12px;
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .ob-back{display:flex;align-items:center;gap:2px;color:var(--blue);font-size:17px;height:44px;padding:0 6px;border-radius:10px}
@@ -220,7 +222,19 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 }
 @media(min-width:700px) and (max-height:700px){
   .ob-hero .glyph{display:none}
-  .feats{display:grid;grid-template-columns:1fr 1fr;max-width:760px;gap:18px 28px;margin-top:24px}
+  /* Tablette Android à l'horizontale (18 déc. 2026, 1024 × 552 avec la barre de boutons) : l'accueil tient
+     sur l'écran, sans défiler, la liste restant sur une colonne comme sur iPhone. */
+  .ob-top{height:40px}
+  .ob-page{max-width:660px}
+  .ob-icon{width:56px;height:56px}
+  h1{font-size:28px;line-height:34px;margin-top:10px}
+  .ob-hero h1 br{display:none}
+  .ob-hero .sub{margin-top:4px}
+  .feats{max-width:600px;gap:12px;margin-top:18px}
+  .feat .ic{width:36px;height:36px;flex-basis:36px;border-radius:9px}
+  .feat b{font-size:16px;line-height:20px}
+  .feat span{font-size:14px;line-height:18px}
+  .foot{padding-top:16px}
   .looks .emb{max-width:max(160px,calc((100cqh - 465px) * 4 / 3))}
 }
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
@@ -412,7 +426,7 @@ export function mountOnboarding(root, ctx) {
     let html = '';
     if (n === 0) {
       html = `<div class="ob-hero"><img class="ob-icon" src="${BASE}apple/assets/icon/icon-512.png" alt="">
-        <h1>Bienvenue dans<br>Skylight Hub Family</h1>
+        <h1>Bienvenue dans <br>Skylight Hub Family</h1>
         <p class="sub">L'organisation de toute la famille, sur un seul écran.</p></div>
         ${feats([
           ['calendar', '#FF3B30', 'Le calendrier de chacun', 'Les rendez-vous de toute la famille, depuis vos calendriers Apple, Google ou Home Assistant.'],

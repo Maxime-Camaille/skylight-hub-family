@@ -536,6 +536,9 @@ class FamillePanel extends HTMLElement {
       document.addEventListener('focusout', this._onFocusKb, true);
       window.addEventListener('resize', this._onFit);
       window.addEventListener('orientationchange', this._onFit);
+      /* Tablette tactile : au premier toucher, l'app passe en vrai plein écran (barres d'Android masquées). */
+      this._onTouchFs = () => this._touchFullscreen();
+      document.addEventListener('pointerup', this._onTouchFs, true);
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', this._onFit);
         window.visualViewport.addEventListener('scroll', this._onFit);
@@ -829,6 +832,7 @@ class FamillePanel extends HTMLElement {
     let style = root.getElementById('skylight-kiosk');
     if (!on) {
       if (style) style.remove();
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
       return;
     }
     if (!style) {
@@ -838,6 +842,21 @@ class FamillePanel extends HTMLElement {
     }
     style.textContent = 'ha-sidebar{display:none!important}'
       + 'ha-drawer{--mdc-drawer-width:0px!important}';
+  }
+
+  /* Vrai plein écran (barres de la tablette masquées), sans réglage à chercher : sur un écran
+     tactile, pendant l'accueil guidé ou quand le plein écran de l'app est activé, le premier
+     toucher le déclenche. Le navigateur exige un geste de l'utilisateur, d'où le toucher.
+     Après un retour Android (qui en sort), le toucher suivant y revient. */
+  _touchFullscreen() {
+    const d = document;
+    if (d.fullscreenElement || !d.fullscreenEnabled || !d.documentElement.requestFullscreen) return;
+    if (!window.matchMedia('(pointer:coarse)').matches) return;
+    const onboarding = !!(this.shadowRoot && this.shadowRoot.querySelector('.ob'));
+    if (!onboarding && !(this._app && this._app.kiosk)) return;
+    if (this._fsAt && Date.now() - this._fsAt < 1500) return;
+    this._fsAt = Date.now();
+    try { const p = d.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refusé */ }
   }
 
   _removeKiosk() {
@@ -862,6 +881,7 @@ class FamillePanel extends HTMLElement {
         document.removeEventListener('focusin', this._onFocusKb, true);
         document.removeEventListener('focusout', this._onFocusKb, true);
       }
+      if (this._onTouchFs) document.removeEventListener('pointerup', this._onTouchFs, true);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', this._onFit);
         window.visualViewport.removeEventListener('scroll', this._onFit);
@@ -1083,7 +1103,8 @@ ${habarHtml(this._barTitle())}<iframe title="Skylight Hub Family" allow="fullscr
     this._frame = f;
     f.addEventListener('load', () => { this._pushApp(); this._fit(); try { shfNoBounce(f.contentDocument); shfPin(f.contentWindow);
       f.contentDocument.addEventListener('focusin', () => this._kbBurst(), true);
-      f.contentDocument.addEventListener('focusout', () => this._kbBurst(), true); } catch (e) { /* cadre pas prêt */ } });
+      f.contentDocument.addEventListener('focusout', () => this._kbBurst(), true);
+      f.contentDocument.addEventListener('pointerup', () => this._touchFullscreen(), true); } catch (e) { /* cadre pas prêt */ } });
     f.src = src;
   }
 
