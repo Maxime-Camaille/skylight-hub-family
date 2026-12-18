@@ -61,14 +61,24 @@ input,select{font:inherit;letter-spacing:inherit;color:inherit}
 .ob{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 /* Rien sous la barre de boutons d'Android (l'app Home Assistant dessine l'écran jusqu'en bas) ni sous la barre d'accueil de l'iPhone. */
 .ob{padding-bottom:env(safe-area-inset-bottom,0px)}
-.ob-top{position:sticky;top:0;z-index:2;height:52px;display:flex;align-items:center;padding:0 12px;
+.ob-top{position:sticky;top:0;z-index:2;flex:none;height:68px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px;
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
-.ob-back{display:flex;align-items:center;gap:2px;color:var(--blue);font-size:17px;height:44px;padding:0 6px;border-radius:10px}
-.ob-back .sym{width:13px;height:21px;--m:url(${SF('chevron_left')})}
-.ob-back[hidden]{display:none}
-.ob-steps{margin-left:auto;margin-right:6px;display:flex;gap:6px}
-.ob-steps i{width:7px;height:7px;border-radius:50%;background:var(--ink3)}
-.ob-steps i.on{background:var(--ink)}
+/* Retour : un rond bien visible, décollé du bord, comme les boutons de navigation d'iOS 26. */
+.ob-back{justify-self:start;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+  background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.07);transition:transform .15s}
+.ob-back:active{transform:scale(.92)}
+.ob-back .sym{width:15px;height:24px;margin-left:-3px;--m:url(${SF('chevron_left')})}
+.ob-back[hidden]{visibility:hidden;display:grid}
+/* Où on en est : « Étape 2 sur 5 » et une barre en 5 segments ; celui de l'étape se remplit en arrivant. */
+.ob-prog{grid-column:2;display:flex;flex-direction:column;align-items:center;gap:7px}
+.ob-prog b{font-size:13px;line-height:16px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
+.ob-bar{display:flex;gap:5px}
+.ob-bar i{position:relative;width:30px;height:5px;border-radius:3px;background:var(--fill);overflow:hidden}
+.ob-bar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--blue);transform:scaleX(0);transform-origin:left}
+.ob-bar i.done::after,.ob-bar i.cur::after{transform:none}
+.ob-bar.fwd i.cur::after{transform:scaleX(0);animation:obFill .55s .12s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes obFill{to{transform:none}}
+@media (prefers-reduced-motion:reduce){.ob-bar.fwd i.cur::after{animation:none;transform:none}}
 .ob-page{flex:1 0 auto;width:100%;max-width:560px;margin:0 auto;padding:8px 20px 28px;display:flex;flex-direction:column;animation:obIn .38s cubic-bezier(.2,.8,.2,1) both}
 .ob-page.back{animation-name:obBack}
 @keyframes obIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
@@ -224,7 +234,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .ob-hero .glyph{display:none}
   /* Tablette Android à l'horizontale (18 déc. 2026, 1024 × 552 avec la barre de boutons) : l'accueil tient
      sur l'écran, sans défiler, la liste restant sur une colonne comme sur iPhone. */
-  .ob-top{height:40px}
+  .ob-top{height:68px}
   .ob-page{max-width:660px}
   .ob-icon{width:56px;height:56px}
   h1{font-size:28px;line-height:34px;margin-top:10px}
@@ -425,8 +435,8 @@ export function mountOnboarding(root, ctx) {
   const tile = (k) => `<span class="src ${k}">${LOGO[k] || ''}</span>`;
   const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, wall: st.wall, at: Date.now() })); } catch (e) { /* ignore */ } };
   const go = (n) => { dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); paint(); ob.scrollTop = 0; };
-  const top = (n) => `<div class="ob-top"><button class="ob-back" data-back ${n === 0 || n === 6 ? 'hidden' : ''}>${sym('chevron_left')}Retour</button>
-    ${n > 0 && n < 6 ? `<div class="ob-steps" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  const top = (n) => `<div class="ob-top"><button class="ob-back" data-back aria-label="Retour" ${n === 0 || n === 6 ? 'hidden' : ''}>${sym('chevron_left')}</button>
+    ${n > 0 && n < 6 ? `<div class="ob-prog"><b>Étape ${n} sur 5</b><div class="ob-bar ${dir === 'fwd' ? 'fwd' : ''}" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i < n ? 'done' : i === n ? 'cur' : ''}"></i>`).join('')}</div></div>` : ''}</div>`;
 
   function paint() {
     const n = st.step;
