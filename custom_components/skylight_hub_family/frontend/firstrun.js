@@ -227,7 +227,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .ob{container-type:size}
 @media(min-width:700px) and (max-height:1000px){
   .ob-hero .glyph{width:48px;height:48px}.ob-hero{padding-top:4px}.foot{padding-top:22px}.ob-hero .sub{max-width:600px}
-  .looks{margin-top:22px}.looks .emb{max-width:max(200px,calc((100cqh - 530px) * 4 / 3))}
+  .looks{margin-top:22px}.looks .emb{max-width:max(200px,calc((100cqh - 546px) * 4 / 3))}
   .looks~.reassure{margin-top:18px}.looks~.foot{padding-top:22px}
 }
 @media(min-width:700px) and (max-height:700px){
@@ -245,14 +245,41 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .feat b{font-size:16px;line-height:20px}
   .feat span{font-size:14px;line-height:18px}
   .foot{padding-top:16px}
-  .looks .emb{max-width:max(160px,calc((100cqh - 465px) * 4 / 3))}
-  /* Page de bienvenue : la même petite marge (28 px) au-dessus du logo et sous la phrase du bas ; la place libre
-     va surtout autour de la liste, un peu entre les fonctionnalités, sans grossir le texte. */
-  .ob:has(.ob-icon) .ob-top{display:none}
-  .ob-page:has(.ob-icon){padding-top:28px;padding-bottom:28px}
-  .ob-page:has(.ob-icon) .ob-hero{padding-top:0}
-  .ob-page:has(.ob-icon) .feats{gap:clamp(14px,calc((100cqh - 420px) / 10),22px);margin-top:auto;margin-bottom:auto;padding:18px 0 16px}
-  .ob-page:has(.ob-icon) .foot{margin-top:0;padding-top:0}
+  .looks .emb{max-width:max(120px,calc((100cqh - 502px) * 4 / 3))}
+}
+/* Toutes tailles d'écran (18 déc. 2026, « ça doit s'adapter à toute taille d'écran ») :
+   1. le bouton du bas reste toujours visible ; si l'étape est trop longue, seul le contenu défile dessous ;
+   2. les écrans peu hauts se resserrent, quelle que soit leur largeur ;
+   3. les écrans plus larges que hauts mettent Calendriers et Écran de veille sur deux colonnes. */
+.ob .ob-page{padding-bottom:0}
+.ob .foot{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:1;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;padding-bottom:28px;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 18px)}
+.wsp{display:none}
+/* Page de bienvenue, sur tous les écrans : la même petite marge (28 px) au-dessus du logo et sous la phrase du bas.
+   La place libre va d'abord autour de la liste (jusqu'à 96 px de chaque côté), puis, sur les grands écrans,
+   le tout se centre. Le texte garde sa taille ; un peu d'air entre les fonctionnalités quand il y a la place. */
+.ob:has(.ob-icon) .ob-top{display:none}
+.ob-page:has(.ob-icon){justify-content:center;padding-top:28px}
+.ob-page:has(.ob-icon) .ob-hero{padding-top:0}
+.ob-page:has(.ob-icon) .wsp{display:block;flex:1 1 0;min-height:18px;max-height:96px}
+.ob-page:has(.ob-icon) .feats{margin:0 auto;gap:clamp(14px,calc((100cqh - 420px) / 10),22px)}
+.ob .ob-page:has(.ob-icon) .foot{margin-top:0;padding-top:0;padding-bottom:28px}
+.cols{display:block}.c2only{display:none}
+@media (max-height:760px){.ob-hero .glyph{display:none}}
+@media (max-height:700px){
+  h1{font-size:28px;line-height:34px;margin-top:6px}
+  .ob-hero .sub{font-size:15px;line-height:20px;margin-top:4px}
+  .grp{margin-top:20px}.grp-h{margin:22px 16px -14px}
+  .row.tall{min-height:54px}
+  .ob .foot{padding-top:16px;padding-bottom:20px}
+}
+@media (min-width:800px) and (max-height:860px){
+  .ob-page:has(.cols){max-width:940px}
+  .ob-page:has(.cols) .ob-hero .sub{max-width:720px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}
+  .c2only{display:block}
+  .cols.v{grid-template-columns:1.1fr 1fr;align-items:center}
+  .cols.v .vprev.vprev{width:100%;margin:18px 0 0!important}
 }
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
 .done-mark .sym{width:42px;height:42px;--m:url(${SF('checkmark')})}
@@ -445,12 +472,12 @@ export function mountOnboarding(root, ctx) {
       html = `<div class="ob-hero"><img class="ob-icon" src="${BASE}apple/assets/icon/icon-512.png" alt="">
         <h1>Bienvenue dans <br>Skylight Hub Family</h1>
         <p class="sub">L'organisation de toute la famille, sur un seul écran.</p></div>
-        ${feats([
+        <i class="wsp" aria-hidden="true"></i>${feats([
           ['calendar', '#FF3B30', 'Le calendrier de chacun', 'Les rendez-vous de toute la famille, depuis Apple, Google ou Home Assistant.'],
           ['checkmark_circle_fill', '#34C759', 'Tâches et routines', 'Le matin, le soir, les corvées : chacun voit ce qu’il a à faire.'],
           ['star_fill', '#FF9500', 'Des étoiles à gagner', 'Chaque tâche cochée rapporte des étoiles, à échanger contre des récompenses.'],
           ['fork_knife', '#5856D6', 'Les repas de la semaine', 'Le midi et le soir, prévus à l’avance pour tout le monde.'],
-        ])}
+        ])}<i class="wsp" aria-hidden="true"></i>
         <div class="foot"><button class="btn" data-next>Continuer</button>
           <div class="note">${sym('lock_fill')}<span>Vos données restent dans votre Home Assistant.</span></div></div>`;
     } else if (n === 1) {
@@ -485,14 +512,15 @@ export function mountOnboarding(root, ctx) {
       }).join('');
       html = `<div class="ob-hero">${sym('calendar', 'glyph')}<h1>Calendriers</h1>
         <p class="sub">Touchez chaque personne et choisissez le calendrier où sont ses rendez-vous, celui de son iPhone ou de Google. Ses rendez-vous s'afficheront dans l'application, à sa couleur.</p></div>
+        <div class="cols"><div class="col"><div class="grp-h c2only">Calendrier de chacun</div>
         <div class="grp">${rows}</div>
-        <p class="grp-f">Pas de calendrier pour quelqu'un (un enfant par exemple) ? Choisissez « Créer un calendrier » ou « Aucun ». Vous pourrez changer plus tard dans les Réglages.</p>
-        <div class="grp-h">Ajouter un compte</div>
+        <p class="grp-f">Pas de calendrier pour quelqu'un (un enfant par exemple) ? Choisissez « Créer un calendrier » ou « Aucun ». Vous pourrez changer plus tard dans les Réglages.</p></div>
+        <div class="col"><div class="grp-h">Ajouter un compte</div>
         <div class="grp">
           <button class="row tall" data-acct="apple">${tile('apple')}<span class="txt"><b>Calendrier Apple</b><span>iCloud · environ 2 minutes</span></span>${sym('chevron_right', 'chev')}</button>
           <button class="row tall" data-acct="google">${tile('google')}<span class="txt"><b>Google Agenda</b><span>Se fait dans Home Assistant</span></span>${sym('chevron_right', 'chev')}</button>
         </div>
-        <p class="grp-f">Une fois le compte ajouté, ses calendriers apparaissent dans la liste ci-dessus.</p>
+        <p class="grp-f">Une fois le compte ajouté, ses calendriers se choisissent en touchant une personne.</p></div></div>
         <div class="foot"><button class="btn" data-next>Continuer</button></div>`;
     } else if (n === 4) {
       const dots = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#F5B93E', '#4CAF7A', '#4677A8']).slice(0, 6);
@@ -519,7 +547,7 @@ export function mountOnboarding(root, ctx) {
       const cols = (st.people.length ? st.people.map((p) => p.color) : ['#F66951', '#4677A8']).slice(0, 5);
       html = `<div class="ob-hero vh"><h1>Écran de veille</h1>
         <p class="sub">La nuit, ou quand l’écran est au repos : l’heure, la météo et le programme du jour.</p></div>
-        ${sky ? `<div class="vprev sk" style="background:${skyBg(w)};--ink:${w.ink};--ink2:${w.ink2}" aria-hidden="true">
+        <div class="cols v"><div class="col">${sky ? `<div class="vprev sk" style="background:${skyBg(w)};--ink:${w.ink};--ink2:${w.ink2}" aria-hidden="true">
           <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span><span class="vdots">${cols.map((c) => `<i style="--c:${esc(c)}"></i>`).join('')}</span></div>
           <div class="vt"><span class="vr"><small>À venir</small>${cols.slice(0, 2).map((c, i) => `<span class="vev" style="--c:${esc(c)}"><i></i><em style="width:${i ? 52 : 70}%"></em></span>`).join('')}</span>
             <span class="vs"><small>Tâches</small><span class="vpies">${cols.slice(0, 3).map((c, i) => `<i style="--c:${esc(c)};--p:${[100, 60, 30][i]}"></i>`).join('')}</span></span>
@@ -527,10 +555,10 @@ export function mountOnboarding(root, ctx) {
         </div>` : `<div class="vprev ap" style="background:${wallBg(w)}" aria-hidden="true">
           <div class="vl"><b class="vc">${hm}</b><span class="vd">${esc(day)}</span></div>
           <div class="vr"><small>À venir</small>${cols.slice(0, 2).map((c, i) => `<span class="vev" style="--c:${esc(c)}"><i></i><em style="width:${i ? 52 : 70}%"></em></span>`).join('')}</div>
-        </div>`}
-        <div class="grp-h">Couleur</div>
+        </div>`}</div>
+        <div class="col"><div class="grp-h">Couleur</div>
         <div class="grp veil"><div class="walls" role="radiogroup" aria-label="Couleur de l’écran de veille">${Object.entries(TW).map(([k, x]) => `<button class="wall ${st.wall === k ? 'on' : ''}" role="radio" aria-checked="${st.wall === k}" data-wall="${k}"><span class="ws" style="background:${bgOf(x)};--ck:${sky ? x.ink : '#fff'}">${sym('checkmark')}</span><span class="wn">${esc(x.n)}</span></button>`).join('')}</div></div>
-        <p class="grp-f">Cette couleur ne s’applique qu’à la veille. Horaires et photos : Réglages › Veille.</p>
+        <p class="grp-f">Cette couleur ne s’applique qu’à la veille. Horaires et photos : Réglages › Veille.</p></div></div>
         ${st.err ? `<p class="err">${esc(st.err)}</p>` : ''}
         <div class="foot"><button class="btn" data-install ${st.busy ? 'disabled' : ''}>${st.busy ? 'Préparation…' : 'Créer ma famille'}</button></div>`;
     } else {
