@@ -230,7 +230,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   h1{font-size:28px;line-height:34px;margin-top:10px}
   .ob-hero h1 br{display:none}
   .ob-hero .sub{margin-top:4px}
-  .feats{max-width:600px;gap:12px;margin-top:18px}
+  .feats{max-width:600px;gap:clamp(12px,calc((100cqh - 520px) / 4),26px);margin-top:clamp(18px,calc((100cqh - 500px) / 3),34px)}
   .feat .ic{width:36px;height:36px;flex-basis:36px;border-radius:9px}
   .feat b{font-size:16px;line-height:20px}
   .feat span{font-size:14px;line-height:18px}
