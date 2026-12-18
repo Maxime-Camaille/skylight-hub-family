@@ -237,11 +237,11 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .foot{padding-top:16px}
   .looks .emb{max-width:max(160px,calc((100cqh - 465px) * 4 / 3))}
   /* Page de bienvenue : la même petite marge (28 px) au-dessus du logo et sous la phrase du bas ; la place libre
-     se répartit à parts égales autour de la liste et entre les fonctionnalités, sans grossir le texte. */
+     va surtout autour de la liste, un peu entre les fonctionnalités, sans grossir le texte. */
   .ob:has(.ob-icon) .ob-top{display:none}
   .ob-page:has(.ob-icon){padding-top:28px;padding-bottom:28px}
   .ob-page:has(.ob-icon) .ob-hero{padding-top:0}
-  .ob-page:has(.ob-icon) .feats{flex:1 0 auto;justify-content:space-evenly;margin-top:0;padding:18px 0 16px}
+  .ob-page:has(.ob-icon) .feats{gap:clamp(14px,calc((100cqh - 420px) / 10),22px);margin-top:auto;margin-bottom:auto;padding:18px 0 16px}
   .ob-page:has(.ob-icon) .foot{margin-top:0;padding-top:0}
 }
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
@@ -436,7 +436,7 @@ export function mountOnboarding(root, ctx) {
         <h1>Bienvenue dans <br>Skylight Hub Family</h1>
         <p class="sub">L'organisation de toute la famille, sur un seul écran.</p></div>
         ${feats([
-          ['calendar', '#FF3B30', 'Le calendrier de chacun', 'Les rendez-vous de toute la famille, depuis vos calendriers Apple, Google ou Home Assistant.'],
+          ['calendar', '#FF3B30', 'Le calendrier de chacun', 'Les rendez-vous de toute la famille, depuis Apple, Google ou Home Assistant.'],
           ['checkmark_circle_fill', '#34C759', 'Tâches et routines', 'Le matin, le soir, les corvées : chacun voit ce qu’il a à faire.'],
           ['star_fill', '#FF9500', 'Des étoiles à gagner', 'Chaque tâche cochée rapporte des étoiles, à échanger contre des récompenses.'],
           ['fork_knife', '#5856D6', 'Les repas de la semaine', 'Le midi et le soir, prévus à l’avance pour tout le monde.'],
