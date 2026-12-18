@@ -230,22 +230,19 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   h1{font-size:28px;line-height:34px;margin-top:10px}
   .ob-hero h1 br{display:none}
   .ob-hero .sub{margin-top:4px}
-  .feats{max-width:600px;gap:clamp(12px,calc((100cqh - 520px) / 4),26px);margin-top:clamp(18px,calc((100cqh - 500px) / 3),34px)}
+  .feats{max-width:600px;gap:14px;margin-top:18px}
   .feat .ic{width:36px;height:36px;flex-basis:36px;border-radius:9px}
   .feat b{font-size:16px;line-height:20px}
   .feat span{font-size:14px;line-height:18px}
   .foot{padding-top:16px}
   .looks .emb{max-width:max(160px,calc((100cqh - 465px) * 4 / 3))}
-  /* En plein écran (≈ 640 de haut), la place rendue par les barres sert à aérer l'accueil. */
-  @container (min-height:600px){
-    .ob-icon{width:64px;height:64px}
-    h1{font-size:30px;line-height:36px;margin-top:14px}
-    .ob-hero .sub{margin-top:8px}
-    .feats{gap:22px;margin-top:30px}
-    .feat .ic{width:40px;height:40px;flex-basis:40px;border-radius:10px}
-    .feat b{font-size:17px;line-height:22px}
-    .feat span{font-size:15px;line-height:20px}
-  }
+  /* Page de bienvenue : la même petite marge (28 px) au-dessus du logo et sous la phrase du bas ; la place libre
+     se répartit autour de la liste (titre ↔ liste, liste ↔ bouton), sans grossir le texte. */
+  .ob:has(.ob-icon) .ob-top{display:none}
+  .ob-page:has(.ob-icon){padding-top:28px;padding-bottom:28px}
+  .ob-page:has(.ob-icon) .ob-hero{padding-top:0}
+  .ob-page:has(.ob-icon) .feats{margin-top:auto;margin-bottom:auto;padding:18px 0 16px}
+  .ob-page:has(.ob-icon) .foot{margin-top:0;padding-top:0}
 }
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
 .done-mark .sym{width:42px;height:42px;--m:url(${SF('checkmark')})}
