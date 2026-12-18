@@ -236,6 +236,16 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .feat span{font-size:14px;line-height:18px}
   .foot{padding-top:16px}
   .looks .emb{max-width:max(160px,calc((100cqh - 465px) * 4 / 3))}
+  /* En plein écran (≈ 640 de haut), la place rendue par les barres sert à aérer l'accueil. */
+  @container (min-height:600px){
+    .ob-icon{width:64px;height:64px}
+    h1{font-size:30px;line-height:36px;margin-top:14px}
+    .ob-hero .sub{margin-top:8px}
+    .feats{gap:22px;margin-top:30px}
+    .feat .ic{width:40px;height:40px;flex-basis:40px;border-radius:10px}
+    .feat b{font-size:17px;line-height:22px}
+    .feat span{font-size:15px;line-height:20px}
+  }
 }
 .done-mark{width:88px;height:88px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
 .done-mark .sym{width:42px;height:42px;--m:url(${SF('checkmark')})}
