@@ -143,34 +143,32 @@
       for (const k of PROPS) { if (o[k]) el.style.setProperty(k, o[k][0], o[k][1]); else el.style.removeProperty(k); }
     }
     const garder = (el) => { const o = {}; for (const k of PROPS) { const v = el.style.getPropertyValue(k); if (v) o[k] = [v, el.style.getPropertyPriority(k)]; } el._gfo = o; };
-    function aplatir(el) {
+    // décide, en LISANT seulement, ce qu'il faut peindre pour la plaque el (null : on n'y touche pas)
+    function decider(el) {
       const w = D.defaultView;
       const cs = w.getComputedStyle(el); const f = flou(cs);
       if (f) {
-        const bg = fondUni(el); if (!bg) return; const fc = filt(f, bg); const own = parse(cs.backgroundColor); if (!fc || !own) return;
-        garder(el);
-        el.style.setProperty('-webkit-backdrop-filter', 'none', 'important'); el.style.setProperty('backdrop-filter', 'none', 'important');
-        el.style.setProperty('background-color', css(over(own, fc)), 'important');
-        el.classList.add('gflat'); return;
+        const bg = fondUni(el); if (!bg) return null; const fc = filt(f, bg); const own = parse(cs.backgroundColor); if (!fc || !own) return null;
+        return { cls: 'gflat', set: [['-webkit-backdrop-filter', 'none', 'important'], ['backdrop-filter', 'none', 'important'], ['background-color', css(over(own, fc)), 'important']] };
       }
-      if (!el.matches(HOTE)) return;
+      if (!el.matches(HOTE)) return null;
       // la barre elle-même ne doit rien peindre sous ses couches de verre (sinon ce n'est plus un aplat derrière)
-      if (!vide(cs) || ombres(cs.boxShadow).some((o) => !o || o.inset)) return;
+      if (!vide(cs) || ombres(cs.boxShadow).some((o) => !o || o.inset)) return null;
       const b = w.getComputedStyle(el, '::before'), a = w.getComputedStyle(el, '::after');
-      const fb = flou(b); if (!fb) return;
-      const bg = fondUni(el); if (!bg) return;
-      const f1 = filt(fb, bg), bc = parse(b.backgroundColor); if (!f1 || !bc) return;
+      const fb = flou(b); if (!fb) return null;
+      const bg = fondUni(el); if (!bg) return null;
+      const f1 = filt(fb, bg), bc = parse(b.backgroundColor); if (!f1 || !bc) return null;
       const mat = over(bc, f1); // la matière (::before) : teinte posée sur le fond filtré
       let grad = null;
-      if (b.backgroundImage !== 'none') { const m = /^linear-gradient\((rgba?\([^)]*\)|color\([^)]*\)), rgba\(0, 0, 0, 0\) ([\d.]+)%\)$/.exec(b.backgroundImage); if (!m) return; grad = [parse(m[1]), parseFloat(m[2]) / 100]; }
+      if (b.backgroundImage !== 'none') { const m = /^linear-gradient\((rgba?\([^)]*\)|color\([^)]*\)), rgba\(0, 0, 0, 0\) ([\d.]+)%\)$/.exec(b.backgroundImage); if (!m) return null; grad = [parse(m[1]), parseFloat(m[2]) / 100]; }
       // la bande (::after) : sans image exacte, on ne touche à rien (le vrai flou reste)
-      let img = '';
-      if (flou(a)) { const k = [el.getBoundingClientRect().width, el.getBoundingClientRect().height, css(mat), b.boxShadow, flou(a), devicePixelRatio].join('|'); img = el._gfk === k ? el._gfu : cuireBande(el, b, a, mat, grad); if (!img) return; el._gfk = k; el._gfu = img; }
-      garder(el);
-      el.style.setProperty('--gfb', css(mat));
-      if (img) el.style.setProperty('--gfa', `url(${img})`);
-      el.classList.add('gflatp');
+      const set = [['--gfb', css(mat), '']];
+      if (flou(a)) { const r = el.getBoundingClientRect(); const k = [r.width, r.height, css(mat), b.boxShadow, flou(a), devicePixelRatio].join('|'); const img = el._gfk === k ? el._gfu : cuireBande(el, b, a, mat, grad); if (!img) return null; el._gfk = k; el._gfu = img; set.push(['--gfa', `url(${img})`, '']); }
+      return { cls: 'gflatp', set };
     }
+    const poser = (el, dec) => { garder(el); for (const [k, v, pr] of dec.set) el.style.setProperty(k, v, pr); el.classList.add(dec.cls); };
+    // ce qui, chez une plaque déjà peinte, oblige à tout revoir : ses classes, l'apparence, sa taille
+    const cle = (el) => { const r = el.getBoundingClientRect(); return el.className.replace(/\s*\bgflatp?\b/g, '') + '|' + matchMedia('(prefers-color-scheme: dark)').matches + '|' + Math.round(r.width) + 'x' + Math.round(r.height); };
     // ---- écran de veille : les tuiles de verre floutent le fond d'écran, qui ne bouge pas. On cuit une fois, pour chaque
     // tuile, l'image exacte que son verre montre (le morceau de fond d'écran sous elle, bords en miroir, même flou, même
     // saturation) ; les aiguilles peuvent tourner sans que le navigateur refloute tout à chaque image.
@@ -189,7 +187,8 @@
       for (const t of tiles) {
         if (!img) { if (t.classList.contains('gveil')) veilleRendre(t); continue; }
         const tr = t.getBoundingClientRect(), br = bgEl.getBoundingClientRect();
-        const was = t.classList.contains('gveil'); if (was) veilleRendre(t);
+        const vite = [m[1].length, Math.round(tr.left * 4), Math.round(tr.top * 4), Math.round(tr.width * 4), Math.round(tr.height * 4), Math.round(br.width), Math.round(br.height), devicePixelRatio].join('|');
+        if (t.classList.contains('gveil')) { if (t._gvq === vite) continue; veilleRendre(t); }
         const cs = w.getComputedStyle(t), f = flou(cs), own = parse(cs.backgroundColor);
         if (!f || !own || own[3] !== 0 || tr.width < 4 || tr.height < 4 || !filt(f, [0, 0, 0, 1])) continue;
         const k = Math.min(2, devicePixelRatio || 1);
@@ -223,18 +222,25 @@
         t.style.setProperty('background-position', keep(cs.backgroundPosition, '0% 0%'), 'important');
         t.style.setProperty('background-origin', keep(cs.backgroundOrigin, 'border-box'), 'important');
         t.style.setProperty('background-clip', keep(cs.backgroundClip, 'border-box'), 'important');
-        t.classList.add('gveil');
+        t.classList.add('gveil'); t._gvq = vite;
       }
     }
     let tid = 0, mo = null;
     function passe() {
       tid = 0; if (!D.body) return;
-      // on revérifie les plaques déjà aplaties (la page a pu bouger, l'apparence changer), puis on cherche les nouvelles ;
-      // tout se fait d'un bloc, sans image intermédiaire
       // veille ouverte : l'app est cachée dessous, on ne s'occupe que de la veille
       if (D.documentElement.classList.contains('ambon')) { veille(); if (mo) mo.takeRecords(); return; }
-      D.querySelectorAll('.gflat,.gflatp').forEach(rendre);
-      for (const el of D.querySelectorAll('.pane *, .nav')) { if (el.closest('.sh,.pop,.sp,.ask,.pkp,.amb,.cel,.hel')) continue; aplatir(el); }
+      // lectures d'abord, écritures ensuite (jamais l'une après l'autre : la tablette recalculerait tout à chaque fois)
+      const cands = [...D.querySelectorAll('.pane *, .nav')].filter((el) => !el.closest('.sh,.pop,.sp,.ask,.pkp,.amb,.cel,.hel'));
+      const neufs = [], revoir = [];
+      for (const el of cands) {
+        if (el.classList.contains('gflat') || el.classList.contains('gflatp')) { if (el._gfc !== cle(el) || !fondUni(el)) revoir.push(el); continue; }
+        const dec = decider(el); if (dec) neufs.push([el, dec]);
+      }
+      if (revoir.length) { revoir.forEach(rendre); for (const el of revoir) { const dec = decider(el); if (dec) neufs.push([el, dec]); } }
+      const cles = neufs.map(([el]) => el); for (const [el, dec] of neufs) poser(el, dec);
+      for (const el of cles) el._gfc = cle(el);
+      const dans = new Set(cands); D.querySelectorAll('.gflat,.gflatp').forEach((el) => { if (!dans.has(el)) rendre(el); });
       veille();
       if (mo) mo.takeRecords(); // nos propres retouches ne relancent pas une passe
     }
