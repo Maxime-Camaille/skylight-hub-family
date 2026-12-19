@@ -1979,6 +1979,7 @@ ${HABAR_CSS}
     this.shadowRoot.innerHTML = '';
     this._obApple = m.mountOnboarding(this.shadowRoot, {
       hass: () => this._hass,
+      reset: (this._app && this._app.reset_at) || 0,
       done: (theme, info) => this._obAppleDone(theme, info),
     });
   }

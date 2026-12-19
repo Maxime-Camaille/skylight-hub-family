@@ -244,6 +244,7 @@ def payload(hass: HomeAssistant) -> dict[str, Any]:
         "has_backup": bool(hass.data.get(DATA, {}).get("has_backup")),
         "order": data.get("order") or 0,
         "existing": bool((data.get("lists") or {}).get("todo.profils")),
+        "reset_at": int(data.get("reset_at") or 0),
     }
 
 
@@ -1073,6 +1074,8 @@ async def ws_fresh_start(hass, connection, msg):
         data[key] = {}
     data["profiles"] = []
     data["star_log"] = []
+    # marque de remise à zéro : un accueil guidé commencé avant, sur un appareil, n'est pas repris
+    data["reset_at"] = int(datetime.now(timezone.utc).timestamp())
     holder["data"] = data
     holder["has_backup"] = False
     await _save(hass)
@@ -1092,6 +1095,7 @@ async def ws_wipe(hass, connection, msg):
     data = _data(hass)
     data.clear()
     data.update(json.loads(json.dumps(DEFAULTS)))
+    data["reset_at"] = int(datetime.now(timezone.utc).timestamp())
     await _save(hass)
     connection.send_result(msg["id"], {"ok": True})
 
