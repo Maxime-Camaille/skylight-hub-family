@@ -60,6 +60,9 @@ button{font:inherit;color:inherit}
 .grid .more{flex:0 0 auto;font-size:13px;font-weight:600;color:#5A6074;padding:6px 2px 0}
 .grid .row{display:flex;align-items:center;gap:11px;min-width:0;padding:9px 11px;border-radius:16px;background:rgba(255,255,255,.72)}
 .grid .row b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Petite carte « À faire » (deux cartes par rangée, téléphone) : le titre passe à la ligne
+   (trois lignes au plus) au lieu d'être coupé après deux mots, comme dans le style Apple. */
+.grid .w.td.sm .row b{white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.2;overflow-wrap:break-word}
 .grid .row small{display:block;font-size:12.5px;color:#5A6074;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .grid .row .tx{min-width:0;flex:1}
 .grid .row .em{font-size:22px;flex:0 0 auto;width:28px;text-align:center}

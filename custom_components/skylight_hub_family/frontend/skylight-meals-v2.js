@@ -112,7 +112,7 @@ const STYLE = `
 .clear.arm{background:var(--f-danger,#FF3B30);color:#fff}
 .clear[hidden]{display:none}
 .wk{display:inline-flex;background:var(--f-chip,#F4F5F7);border-radius:999px;padding:2px;gap:2px;flex:0 0 auto}
-.wkb{border:0;background:none;border-radius:999px;padding:7px 13px;white-space:nowrap;font:inherit;font-size:12.5px;font-weight:600;line-height:1;color:var(--f-muted,#6B7280);cursor:pointer;letter-spacing:-.01em}
+.wkb{border:0;background:none;border-radius:999px;padding:9px 14px;white-space:nowrap;font:inherit;font-size:12.5px;font-weight:600;line-height:1;color:var(--f-muted,#6B7280);cursor:pointer;letter-spacing:-.01em}
 .wkb.on{background:var(--f-surface,#fff);color:var(--f-ink,#1F2328);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .gear{border:0;border-radius:50%;background:#F4F5F7;color:#3A4050;width:34px;height:34px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 .gear:hover{background:#E9EBEF}
