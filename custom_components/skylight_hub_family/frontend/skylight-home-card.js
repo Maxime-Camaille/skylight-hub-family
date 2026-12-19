@@ -11,7 +11,7 @@
  * repas datés (`input_text.repas_d_AAAAMMJJ`), et la configuration de l'intégration (créneaux, étoiles, comptes à rebours).
  */
 
-const VER = '0.6.49';
+const VER = '0.6.50';
 const CORE_URL = `/skylight-static/famille-core.js?v=${VER}`;
 let CORE = null;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)

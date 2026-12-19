@@ -29,6 +29,44 @@
     } catch (e) { return null; }
   }
 
+  /* Mode léger (19 déc. 2026, tablette Android d'entrée de gamme : « ça rame vraiment au taquet ») : sur un appareil
+     modeste, le verre flouté recalculé à chaque image et les petites animations en boucle font tomber l'app à
+     ~15 images/s. On mesure l'appareil une fois (≈ 0,1 s, retenu ensuite) ; s'il est lent, l'app passe en fonds
+     unis, exactement comme avec « Réduire la transparence » d'iOS, et les animations décoratives ne bouclent plus.
+     Forcer : localStorage « skylight.lite.force » = on / off. */
+  (function lite() {
+    let on = false;
+    try {
+      const force = localStorage.getItem('skylight.lite.force');
+      if (force === 'on' || force === 'off') on = force === 'on';
+      else {
+        let c = null;
+        try { c = JSON.parse(localStorage.getItem('skylight.lite.v1') || 'null'); } catch (e) { c = null; }
+        if (!c || typeof c.ms !== 'number') {
+          const run = () => { const t = performance.now(); let x = 0; for (let i = 0; i < 1.5e6; i++) x += Math.sqrt(i) * (i & 7); const a = Array.from({ length: 30000 }, (_, i) => (i * 7919) % 30011); a.sort((p, q) => p - q); return performance.now() - t + (x > 0 ? 0 : 1); };
+          run(); const ms = Math.round(Math.min(run(), run()));
+          c = { ms, lite: ms > 45, at: Date.now() };
+          try { localStorage.setItem('skylight.lite.v1', JSON.stringify(c)); } catch (e) { /* ignore */ }
+        }
+        on = !!c.lite;
+      }
+    } catch (e) { on = false; }
+    if (!on) return;
+    document.documentElement.classList.add('lite');
+    // les aiguilles de l'horloge (veille) tournent par une animation en boucle : elles continuent
+    let css = '*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}\n:not(.hn),::before,::after{animation-iteration-count:1!important}\n';
+    for (const sh of document.styleSheets) {
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      for (const r of rules) {
+        if (!r.media || !/reduced-transparency/.test(r.media.mediaText)) continue;
+        const rest = r.media.mediaText.replace(/\(prefers-reduced-transparency:\s*reduce\)\s*(and)?/, '').trim();
+        const inner = [...r.cssRules].map((x) => x.cssText).join('\n');
+        css += rest ? `@media ${rest}{${inner}}\n` : inner + '\n';
+      }
+    }
+    const st = document.createElement('style'); st.id = 'shf-lite'; st.textContent = css; document.head.appendChild(st);
+  })();
+
   function loadScripts(list, done) {
     const next = (i) => {
       if (i >= list.length) { if (done) done(); return; }
