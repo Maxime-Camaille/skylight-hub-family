@@ -29,42 +29,229 @@
     } catch (e) { return null; }
   }
 
-  /* Mode léger (19 déc. 2026, tablette Android d'entrée de gamme : « ça rame vraiment au taquet ») : sur un appareil
-     modeste, le verre flouté recalculé à chaque image et les petites animations en boucle font tomber l'app à
-     ~15 images/s. On mesure l'appareil une fois (≈ 0,1 s, retenu ensuite) ; s'il est lent, l'app passe en fonds
-     unis, exactement comme avec « Réduire la transparence » d'iOS, et les animations décoratives ne bouclent plus.
-     Forcer : localStorage « skylight.lite.force » = on / off. */
-  (function lite() {
-    let on = false;
-    try {
-      const force = localStorage.getItem('skylight.lite.force');
-      if (force === 'on' || force === 'off') on = force === 'on';
-      else {
-        let c = null;
-        try { c = JSON.parse(localStorage.getItem('skylight.lite.v1') || 'null'); } catch (e) { c = null; }
-        if (!c || typeof c.ms !== 'number') {
-          const run = () => { const t = performance.now(); let x = 0; for (let i = 0; i < 1.5e6; i++) x += Math.sqrt(i) * (i & 7); const a = Array.from({ length: 30000 }, (_, i) => (i * 7919) % 30011); a.sort((p, q) => p - q); return performance.now() - t + (x > 0 ? 0 : 1); };
-          run(); const ms = Math.round(Math.min(run(), run()));
-          c = { ms, lite: ms > 45, at: Date.now() };
-          try { localStorage.setItem('skylight.lite.v1', JSON.stringify(c)); } catch (e) { /* ignore */ }
-        }
-        on = !!c.lite;
+  /* Verre sans calcul inutile (19 déc. 2026, tablette d'entrée de gamme : Tâches et Récompenses à 15 images/s).
+     Mesuré sur la tablette : le flou n'est pas cher en lui-même (Accueil, Calendrier, Repas : 58 images/s). Il le devient
+     dès que quelque chose bouge à l'écran (emoji qui flottent, fiche qui s'ouvre, étoiles qui volent) : le navigateur
+     recalcule alors TOUS les flous à chaque image. Or une plaque de verre posée sur le fond uni de l'app floute… un aplat :
+     le flou d'une couleur unie est cette même couleur. Pour ces plaques, on peint directement la couleur que le verre
+     produirait (fond filtré par saturation et luminosité, puis la teinte de la plaque par-dessus) : même rendu au pixel près,
+     sans aucun calcul à chaque image. Le vrai flou reste partout où quelque chose passe derrière : barre d'onglets sur la
+     liste qui défile, fiches, menus, veille sur son fond d'écran, célébration.
+     Une plaque n'est aplatie que si, derrière elle, il n'y a que le fond de l'app (aucun parent peint, rien d'autre en
+     dessous) et que ni elle ni ses parents ne flottent (fixe, collant, absolu) : rien ne pourra jamais passer derrière. */
+  (function verrePlat() {
+    const D = document;
+    try { if (localStorage.getItem('skylight.verrePlat') === 'off') return; } catch (e) { /* ignore */ } // pour comparer
+    const parse = (c) => {
+      let m = /^rgba?\(([^)]+)\)$/.exec(c);
+      if (m) { const v = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [v[0] / 255, v[1] / 255, v[2] / 255, v.length > 3 ? v[3] : 1]; }
+      m = /^color\(srgb ([^)]+)\)$/.exec(c);
+      if (m) { const v = m[1].split(/[\s\/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; }
+      return null;
+    };
+    const css = (c) => `rgb(${c.slice(0, 3).map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255)).join(',')})`;
+    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+    const cl = (x) => Math.min(1, Math.max(0, x));
+    // le filtre du verre appliqué à une couleur unie (le flou d'un aplat ne change rien) ; null si un autre filtre est en jeu
+    const filt = (f, c) => {
+      let [r, g, b] = c; const re = /([a-z-]+)\(([^)]*)\)/g; let m, n = 0;
+      while ((m = re.exec(f))) {
+        n++; const v = parseFloat(m[2]) / (/%/.test(m[2]) ? 100 : 1);
+        if (m[1] === 'blur') continue;
+        if (m[1] === 'saturate') { const s = v; [r, g, b] = [cl((0.213 + 0.787 * s) * r + (0.715 - 0.715 * s) * g + (0.072 - 0.072 * s) * b), cl((0.213 - 0.213 * s) * r + (0.715 + 0.285 * s) * g + (0.072 - 0.072 * s) * b), cl((0.213 - 0.213 * s) * r + (0.715 - 0.715 * s) * g + (0.072 + 0.928 * s) * b)]; continue; }
+        if (m[1] === 'brightness') { [r, g, b] = [cl(r * v), cl(g * v), cl(b * v)]; continue; }
+        return null;
       }
-    } catch (e) { on = false; }
-    if (!on) return;
-    document.documentElement.classList.add('lite');
-    // les aiguilles de l'horloge (veille) tournent par une animation en boucle : elles continuent
-    let css = '*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}\n:not(.hn),::before,::after{animation-iteration-count:1!important}\n';
-    for (const sh of document.styleSheets) {
-      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
-      for (const r of rules) {
-        if (!r.media || !/reduced-transparency/.test(r.media.mediaText)) continue;
-        const rest = r.media.mediaText.replace(/\(prefers-reduced-transparency:\s*reduce\)\s*(and)?/, '').trim();
-        const inner = [...r.cssRules].map((x) => x.cssText).join('\n');
-        css += rest ? `@media ${rest}{${inner}}\n` : inner + '\n';
+      return n ? [r, g, b, 1] : null;
+    };
+    const flou = (cs) => { const f = cs.backdropFilter || cs.webkitBackdropFilter; return f && f !== 'none' ? f : ''; };
+    const vide = (cs) => { const c = parse(cs.backgroundColor); return (!c || c[3] === 0) && cs.backgroundImage === 'none'; };
+    // une boîte qui ne peint rien elle-même (conteneur transparent sans texte propre, sans bord ni ombre ni pseudo-élément)
+    const muet = (e) => {
+      if (/^(IMG|SVG|CANVAS|VIDEO|IFRAME|INPUT|svg)$/.test(e.tagName)) return false;
+      const w = D.defaultView, cs = w.getComputedStyle(e);
+      if (!vide(cs) || cs.boxShadow !== 'none' || flou(cs) || cs.outlineStyle !== 'none' || parseFloat(cs.borderTopWidth) || parseFloat(cs.borderBottomWidth) || parseFloat(cs.borderLeftWidth) || parseFloat(cs.borderRightWidth)) return false;
+      for (const ps of ['::before', '::after']) if (w.getComputedStyle(e, ps).content !== 'none') return false;
+      for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return false;
+      return true;
+    };
+    // derrière el : rien que le fond de l'app (renvoie sa couleur), sinon null
+    function fondUni(el) {
+      const w = D.defaultView, root = D.documentElement;
+      for (let e = el; e && e !== root; e = e.parentElement) {
+        const cs = w.getComputedStyle(e);
+        if (/^(fixed|sticky|absolute)$/.test(cs.position) || cs.opacity !== '1' || cs.transform !== 'none' && e !== el || cs.filter !== 'none' || cs.mixBlendMode !== 'normal') return null;
+        if (e !== el && e !== D.body && !vide(cs)) return null;
+      }
+      const bc = parse(w.getComputedStyle(D.body).backgroundColor), hc = parse(w.getComputedStyle(root).backgroundColor);
+      const bg = bc && bc[3] === 1 ? bc : hc && hc[3] === 1 ? hc : null; if (!bg) return null;
+      const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return null;
+      const anc = new Set(); for (let e = el.parentElement; e; e = e.parentElement) anc.add(e);
+      for (const [x, y] of [[.5, .5], [.08, .08], [.92, .08], [.08, .92], [.92, .92]]) {
+        const px = r.left + r.width * x, py = r.top + r.height * y;
+        if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
+        // la liste va du dessus vers le dessous : ce qui est au-dessus de la plaque (veille, fiche…) ne compte pas
+        let dessous = false;
+        for (const e of D.elementsFromPoint(px, py)) { if (e === el || el.contains(e) || anc.has(e)) { dessous = true; continue; } if (!dessous || muet(e)) continue; return null; }
+      }
+      return bg;
+    }
+    // ---- la bande de réfraction (::after) des barres : on la « cuit » une fois dans une image, exactement comme le
+    // navigateur la calcule (fond de l'app + matière du ::before avec ses reflets, bords en miroir, même flou, mêmes réglages)
+    const CAN = (() => { try { const c = D.createElement('canvas').getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; } catch (e) { return false; } })();
+    const split = (str) => { const out = []; let d = 0, cur = ''; for (const ch of str) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+    const ombres = (str) => str === 'none' ? [] : split(str).map((x) => { const m = /^((?:rgba?|color)\([^)]*\))\s+(.*)$/.exec(x); if (!m) return null; const rest = m[2].split(/\s+/); const inset = rest.includes('inset'); const n = rest.filter((t) => t !== 'inset').map(parseFloat); return { c: m[1], x: n[0] || 0, y: n[1] || 0, b: n[2] || 0, s: n[3] || 0, inset }; });
+    const rrect = (c, x, y, w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    // image W×H (px CSS) déjà dessinée dans src (à la résolution k) → même image passée au filtre, bords en miroir
+    function filtrer(src, W, H, k, f) {
+      const bl = /blur\(([\d.]+)px\)/.exec(f); const m = Math.ceil(3 * (bl ? parseFloat(bl[1]) : 0) * k) + 2;
+      const w = src.width, h = src.height, P = D.createElement('canvas'); P.width = w + 2 * m; P.height = h + 2 * m; const p = P.getContext('2d');
+      for (const ox of [-1, 0, 1]) for (const oy of [-1, 0, 1]) {
+        const fx = ox !== 0, fy = oy !== 0, x = m + ox * w, y = m + oy * h;
+        p.save(); p.translate(x + (fx ? w : 0), y + (fy ? h : 0)); p.scale(fx ? -1 : 1, fy ? -1 : 1); p.drawImage(src, 0, 0); p.restore();
+      }
+      const O = D.createElement('canvas'); O.width = w; O.height = h; const o = O.getContext('2d');
+      o.filter = f.replace(/blur\(([\d.]+)px\)/, (_, v) => `blur(${parseFloat(v) * k}px)`); o.drawImage(P, -m, -m);
+      return O;
+    }
+    function cuireBande(el, b, a, mat, grad) {
+      if (!CAN) return '';
+      const r = el.getBoundingClientRect(), W = r.width, H = r.height; if (W < 4 || H < 4) return '';
+      const rad = b.borderTopLeftRadius; if (/\s/.test(rad.trim()) || /%/.test(rad)) return ''; const R = parseFloat(rad) || 0;
+      const k = Math.min(2, devicePixelRatio || 1), S = D.createElement('canvas'); S.width = Math.round(W * k); S.height = Math.round(H * k);
+      const c = S.getContext('2d'); c.scale(k, k);
+      const bg = fondUni(el); if (!bg) return '';
+      c.fillStyle = css(bg); c.fillRect(0, 0, W, H);
+      c.save(); c.beginPath(); rrect(c, 0, 0, W, H, R); c.clip();
+      c.fillStyle = css(mat); c.fillRect(0, 0, W, H);
+      if (grad) { const g = c.createLinearGradient(0, 0, 0, H * grad[1]); const t = grad[0]; g.addColorStop(0, `rgba(${t.slice(0, 3).map((x) => Math.round(x * 255)).join(',')},${t[3]})`); g.addColorStop(1, `rgba(${t.slice(0, 3).map((x) => Math.round(x * 255)).join(',')},0)`); c.fillStyle = g; c.fillRect(0, 0, W, H * grad[1]); }
+      const FAR = 4 * (W + H);
+      for (const o of ombres(b.boxShadow)) {
+        if (!o) return ''; if (!o.inset) continue;
+        c.save(); c.beginPath(); c.rect(-FAR - 2 * W, -2 * H, 5 * W, 5 * H); rrect(c, -FAR + o.x + o.s, o.y + o.s, W - 2 * o.s, H - 2 * o.s, Math.max(0, R - o.s));
+        c.shadowColor = o.c; c.shadowBlur = o.b * k; c.shadowOffsetX = FAR * k; c.shadowOffsetY = 0; c.fillStyle = '#000'; c.fill('evenodd'); c.restore();
+      }
+      c.restore();
+      try { return filtrer(S, W, H, k, flou(a)).toDataURL(); } catch (e) { return ''; }
+    }
+    const HOTE = '.nav,.tabs,.tsrch,.nav3,.pop,.sh,.sp,.tt,.ask,.alb,.pkp,.wx,.tb .seg,.tb .flt';
+    const PROPS = ['-webkit-backdrop-filter', 'backdrop-filter', 'background-color', '--gfb', '--gfa'];
+    // on ne retire que ce qu'on a posé (et on remet une éventuelle valeur d'origine) : le reste du style de l'app n'est pas touché
+    function rendre(el) {
+      el.classList.remove('gflat', 'gflatp');
+      const o = el._gfo || {}; el._gfo = null;
+      for (const k of PROPS) { if (o[k]) el.style.setProperty(k, o[k][0], o[k][1]); else el.style.removeProperty(k); }
+    }
+    const garder = (el) => { const o = {}; for (const k of PROPS) { const v = el.style.getPropertyValue(k); if (v) o[k] = [v, el.style.getPropertyPriority(k)]; } el._gfo = o; };
+    // décide, en LISANT seulement, ce qu'il faut peindre pour la plaque el (null : on n'y touche pas)
+    function decider(el) {
+      const w = D.defaultView;
+      const cs = w.getComputedStyle(el); const f = flou(cs);
+      if (f) {
+        const bg = fondUni(el); if (!bg) return null; const fc = filt(f, bg); const own = parse(cs.backgroundColor); if (!fc || !own) return null;
+        return { cls: 'gflat', set: [['-webkit-backdrop-filter', 'none', 'important'], ['backdrop-filter', 'none', 'important'], ['background-color', css(over(own, fc)), 'important']] };
+      }
+      if (!el.matches(HOTE)) return null;
+      // la barre elle-même ne doit rien peindre sous ses couches de verre (sinon ce n'est plus un aplat derrière)
+      if (!vide(cs) || ombres(cs.boxShadow).some((o) => !o || o.inset)) return null;
+      const b = w.getComputedStyle(el, '::before'), a = w.getComputedStyle(el, '::after');
+      const fb = flou(b); if (!fb) return null;
+      const bg = fondUni(el); if (!bg) return null;
+      const f1 = filt(fb, bg), bc = parse(b.backgroundColor); if (!f1 || !bc) return null;
+      const mat = over(bc, f1); // la matière (::before) : teinte posée sur le fond filtré
+      let grad = null;
+      if (b.backgroundImage !== 'none') { const m = /^linear-gradient\((rgba?\([^)]*\)|color\([^)]*\)), rgba\(0, 0, 0, 0\) ([\d.]+)%\)$/.exec(b.backgroundImage); if (!m) return null; grad = [parse(m[1]), parseFloat(m[2]) / 100]; }
+      // la bande (::after) : sans image exacte, on ne touche à rien (le vrai flou reste)
+      const set = [['--gfb', css(mat), '']];
+      if (flou(a)) { const r = el.getBoundingClientRect(); const k = [r.width, r.height, css(mat), b.boxShadow, flou(a), devicePixelRatio].join('|'); const img = el._gfk === k ? el._gfu : cuireBande(el, b, a, mat, grad); if (!img) return null; el._gfk = k; el._gfu = img; set.push(['--gfa', `url(${img})`, '']); }
+      return { cls: 'gflatp', set };
+    }
+    const poser = (el, dec) => { garder(el); for (const [k, v, pr] of dec.set) el.style.setProperty(k, v, pr); el.classList.add(dec.cls); };
+    // ce qui, chez une plaque déjà peinte, oblige à tout revoir : ses classes, l'apparence, sa taille
+    const cle = (el) => { const r = el.getBoundingClientRect(); return el.className.replace(/\s*\bgflatp?\b/g, '') + '|' + matchMedia('(prefers-color-scheme: dark)').matches + '|' + Math.round(r.width) + 'x' + Math.round(r.height); };
+    // ---- écran de veille : les tuiles de verre floutent le fond d'écran, qui ne bouge pas. On cuit une fois, pour chaque
+    // tuile, l'image exacte que son verre montre (le morceau de fond d'écran sous elle, bords en miroir, même flou, même
+    // saturation) ; les aiguilles peuvent tourner sans que le navigateur refloute tout à chaque image.
+    const IMGS = new Map();
+    const image = (u) => { let i = IMGS.get(u); if (!i) { i = new Image(); i.onload = plan; i.src = u; IMGS.set(u, i); if (IMGS.size > 8) IMGS.delete(IMGS.keys().next().value); } return i.complete && i.naturalWidth !== undefined ? i : null; };
+    const VPROPS = ['-webkit-backdrop-filter', 'backdrop-filter', 'background-image', 'background-size', 'background-repeat', 'background-position', 'background-origin', 'background-clip'];
+    function veilleRendre(t) { t.classList.remove('gveil'); const o = t._gvo || {}; t._gvo = null; for (const k of VPROPS) { if (o[k]) t.style.setProperty(k, o[k][0], o[k][1]); else t.style.removeProperty(k); } }
+    function veille() {
+      const amb = D.querySelector('.amb.sleep'); if (!amb) return;
+      const tiles = [...amb.querySelectorAll('.hv-t')];
+      const w = D.defaultView, bgEl = amb.querySelector('.hv-bg');
+      const bcs = bgEl && w.getComputedStyle(bgEl);
+      const ok = CAN && bcs && bcs.display !== 'none' && bcs.opacity === '1' && bcs.filter === 'none';
+      const m = ok && /^url\("?(.*?)"?\)$/.exec(bcs.backgroundImage);
+      const img = m && image(m[1]);
+      for (const t of tiles) {
+        if (!img) { if (t.classList.contains('gveil')) veilleRendre(t); continue; }
+        const tr = t.getBoundingClientRect(), br = bgEl.getBoundingClientRect();
+        const vite = [m[1].length, Math.round(tr.left * 4), Math.round(tr.top * 4), Math.round(tr.width * 4), Math.round(tr.height * 4), Math.round(br.width), Math.round(br.height), devicePixelRatio].join('|');
+        if (t.classList.contains('gveil')) { if (t._gvq === vite) continue; veilleRendre(t); }
+        const cs = w.getComputedStyle(t), f = flou(cs), own = parse(cs.backgroundColor);
+        if (!f || !own || own[3] !== 0 || tr.width < 4 || tr.height < 4 || !filt(f, [0, 0, 0, 1])) continue;
+        const k = Math.min(2, devicePixelRatio || 1);
+        const key = [m[1].length, m[1].slice(-60), Math.round(tr.left * 4), Math.round(tr.top * 4), Math.round(tr.width * 4), Math.round(tr.height * 4), Math.round(br.left), Math.round(br.top), Math.round(br.width), Math.round(br.height), f, k].join('|');
+        let url = t._gvk === key ? t._gvu : '';
+        if (!url) {
+          try {
+            const W = tr.width, H = tr.height, S = D.createElement('canvas'); S.width = Math.round(W * k); S.height = Math.round(H * k);
+            const c = S.getContext('2d'); c.scale(k, k); c.translate(-tr.left, -tr.top);
+            const ac = parse(w.getComputedStyle(amb).backgroundColor); if (ac) { c.fillStyle = css(ac); c.fillRect(tr.left, tr.top, W, H); }
+            const bc = parse(bcs.backgroundColor); if (bc && bc[3] > 0) { c.fillStyle = `rgba(${bc.slice(0, 3).map((x) => Math.round(x * 255)).join(',')},${bc[3]})`; c.fillRect(br.left, br.top, br.width, br.height); }
+            // « cover », centré, dans la boîte du fond d'écran (proportions de l'image, ou de son viewBox pour un SVG)
+            let iw = img.naturalWidth, ih = img.naturalHeight; const vb = /viewBox%3D%22[\d.]+%20[\d.]+%20([\d.]+)%20([\d.]+)|viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(m[1]);
+            if (vb) { iw = parseFloat(vb[1] || vb[3]); ih = parseFloat(vb[2] || vb[4]); }
+            if (!iw || !ih) continue;
+            const sc = Math.max(br.width / iw, br.height / ih), dw = iw * sc, dh = ih * sc;
+            c.save(); c.beginPath(); c.rect(br.left, br.top, br.width, br.height); c.clip(); c.drawImage(img, br.left + (br.width - dw) / 2, br.top + (br.height - dh) / 2, dw, dh); c.restore();
+            url = filtrer(S, W, H, k, f).toDataURL();
+          } catch (e) { url = ''; }
+          if (!url) continue;
+          t._gvk = key; t._gvu = url;
+        }
+        const o = {}; for (const p of VPROPS) { const v = t.style.getPropertyValue(p); if (v) o[p] = [v, t.style.getPropertyPriority(p)]; } t._gvo = o;
+        const lst = (v, add) => (v && v !== 'none' ? v + ', ' : '') + add;
+        const n = cs.backgroundImage === 'none' ? 0 : split(cs.backgroundImage).length;
+        const keep = (v, d) => n ? split(v).slice(0, n).join(', ') + ', ' + d : d;
+        t.style.setProperty('-webkit-backdrop-filter', 'none', 'important'); t.style.setProperty('backdrop-filter', 'none', 'important');
+        t.style.setProperty('background-image', lst(cs.backgroundImage, `url(${url})`), 'important');
+        t.style.setProperty('background-size', keep(cs.backgroundSize, '100% 100%'), 'important');
+        t.style.setProperty('background-repeat', keep(cs.backgroundRepeat, 'no-repeat'), 'important');
+        t.style.setProperty('background-position', keep(cs.backgroundPosition, '0% 0%'), 'important');
+        t.style.setProperty('background-origin', keep(cs.backgroundOrigin, 'border-box'), 'important');
+        t.style.setProperty('background-clip', keep(cs.backgroundClip, 'border-box'), 'important');
+        t.classList.add('gveil'); t._gvq = vite;
       }
     }
-    const st = document.createElement('style'); st.id = 'shf-lite'; st.textContent = css; document.head.appendChild(st);
+    let tid = 0, mo = null;
+    function passe() {
+      tid = 0; if (!D.body) return;
+      // veille ouverte : l'app est cachée dessous, on ne s'occupe que de la veille
+      if (D.documentElement.classList.contains('ambon')) { veille(); if (mo) mo.takeRecords(); return; }
+      // lectures d'abord, écritures ensuite (jamais l'une après l'autre : la tablette recalculerait tout à chaque fois)
+      const cands = [...D.querySelectorAll('.pane *, .nav')].filter((el) => !el.closest('.sh,.pop,.sp,.ask,.pkp,.amb,.cel,.hel'));
+      const neufs = [], revoir = [];
+      for (const el of cands) {
+        if (el.classList.contains('gflat') || el.classList.contains('gflatp')) { if (el._gfc !== cle(el) || !fondUni(el)) revoir.push(el); continue; }
+        const dec = decider(el); if (dec) neufs.push([el, dec]);
+      }
+      if (revoir.length) { revoir.forEach(rendre); for (const el of revoir) { const dec = decider(el); if (dec) neufs.push([el, dec]); } }
+      const cles = neufs.map(([el]) => el); for (const [el, dec] of neufs) poser(el, dec);
+      for (const el of cles) el._gfc = cle(el);
+      const dans = new Set(cands); D.querySelectorAll('.gflat,.gflatp').forEach((el) => { if (!dans.has(el)) rendre(el); });
+      veille();
+      if (mo) mo.takeRecords(); // nos propres retouches ne relancent pas une passe
+    }
+    const plan = () => { if (!tid) tid = setTimeout(passe, 250); };
+    const go = () => {
+      mo = new MutationObserver(plan);
+      mo.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      D.addEventListener('transitionend', (e) => { if (e.target.classList && e.target.classList.contains('slw')) plan(); }, true);
+      addEventListener('resize', plan); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', plan); plan();
+    };
+    if (D.body) go(); else D.addEventListener('DOMContentLoaded', go);
   })();
 
   function loadScripts(list, done) {
