@@ -196,7 +196,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 
 .vprev{margin:22px auto 26px!important;max-width:100%}
 @media(min-width:601px){.vprev.vprev{width:min(100%,420px);padding:18px}}
-@media(min-width:601px) and (max-height:900px){.vprev.vprev{width:min(100%,360px);margin:16px auto 20px!important}}
+@container(min-width:601px) and (max-height:900px){.vprev.vprev{width:min(100%,360px);margin:16px auto 20px!important}}
 .wall{all:unset;cursor:pointer;display:grid;justify-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
 .ws{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);transition:box-shadow .2s}
 .ws .sym{width:22px;height:22px;color:var(--ck,#fff);opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.5,.5,1)}
@@ -236,13 +236,15 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 @media(min-width:700px){.looks{width:min(880px,calc(100vw - 80px));margin-left:50%;transform:translateX(-50%);gap:28px}}
 /* Tablette à l'horizontale (16 déc. 2026, « l'écran est coupé et slidable vers le bas ») : les cartes prennent la
    hauteur qui reste une fois le titre, les textes et le bouton placés, pour que l'étape tienne sans défiler. */
+/* Les tailles d'écran se lisent sur la zone utile de l'accueil guidé (sans la barre de boutons d'Android ni la
+   barre d'accueil de l'iPhone), pas sur la fenêtre entière (19 déc. 2026, tablette : bouton par-dessus la liste). */
 .ob{container-type:size}
-@media(min-width:700px) and (max-height:1000px){
+@container(min-width:700px) and (max-height:1000px){
   .ob-hero .glyph{width:48px;height:48px}.ob-hero{padding-top:4px}.foot{padding-top:22px}.ob-hero .sub{max-width:600px}
   .looks{margin-top:22px}.looks .emb{max-width:max(200px,calc((100cqh - 546px) * 4 / 3))}
   .looks~.reassure{margin-top:18px}.looks~.foot{padding-top:22px}
 }
-@media(min-width:700px) and (max-height:700px){
+@container(min-width:700px) and (max-height:700px){
   /* Tablette Android à l'horizontale (18 déc. 2026, 1024 × 552 avec la barre de boutons) : l'accueil tient
      sur l'écran, sans défiler, la liste restant sur une colonne comme sur iPhone. */
   .ob-top{height:68px}
@@ -263,7 +265,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
    2. les écrans peu hauts se resserrent, quelle que soit leur largeur ;
    3. les écrans plus larges que hauts mettent Calendriers et Écran de veille sur deux colonnes. */
 .ob .ob-page{padding-bottom:0}
-.ob .foot{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:1;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;padding-bottom:28px;
+.ob .foot{position:sticky;bottom:0;z-index:1;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;padding-bottom:28px;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 18px)}
 .wsp{display:none}
 /* Page de bienvenue, sur tous les écrans : la même petite marge (28 px) au-dessus du logo et sous la phrase du bas.
@@ -285,10 +287,10 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .ob .ob-page:has(.done-mark) .foot{margin-top:0}
 /* Une icône en tête de chaque étape (18 déc. 2026) : elle rapetisse avec la hauteur de l'écran au lieu de
    disparaître, et ne s'efface que sur un téléphone tenu à l'horizontale. */
-@media (max-height:760px){.ob-hero .glyph{width:40px;height:40px}.ob-hero{padding-top:2px}}
-@media (max-height:680px){.ob-hero .glyph{width:32px;height:32px}}
-@media (max-height:620px){.ob .ob-hero{padding-top:0}.ob-hero .glyph{width:28px;height:28px}.ob-hero .glyph+h1{margin-top:2px}}
-@media (max-height:540px){.ob-hero .glyph{display:none}}
+@container (max-height:760px){.ob-hero .glyph{width:40px;height:40px}.ob-hero{padding-top:2px}}
+@container (max-height:680px){.ob-hero .glyph{width:32px;height:32px}}
+@container (max-height:620px){.ob .ob-hero{padding-top:0}.ob-hero .glyph{width:28px;height:28px}.ob-hero .glyph+h1{margin-top:2px}}
+@container (max-height:540px){.ob-hero .glyph{display:none}}
 @media (max-height:700px){
   h1{font-size:28px;line-height:34px;margin-top:6px}
   .ob-hero .sub{font-size:15px;line-height:20px;margin-top:4px}
@@ -296,7 +298,14 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
   .row.tall{min-height:54px}
   .ob .foot{padding-top:16px;padding-bottom:20px}
 }
-@media (min-width:800px) and (max-height:860px){
+@container (max-height:700px){
+  h1{font-size:28px;line-height:34px;margin-top:6px}
+  .ob-hero .sub{font-size:15px;line-height:20px;margin-top:4px}
+  .grp{margin-top:20px}.grp-h{margin:22px 16px -14px}
+  .row.tall{min-height:54px}
+  .ob .foot{padding-top:16px;padding-bottom:20px}
+}
+@container (min-width:800px) and (max-height:860px){
   .ob-page:has(.cols){max-width:940px}
   .ob-page:has(.cols) .ob-hero .sub{max-width:720px}
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}
@@ -315,7 +324,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .faces .av:first-child{margin-left:0}
 
 /* ---------- fiches (personne, compte) ---------- */
-.sh-wrap{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px}
+.sh-wrap{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px 24px calc(24px + env(safe-area-inset-bottom,0px))}
 .sh-mask{position:absolute;inset:0;background:var(--mask);animation:fade .25s both}
 .sh{position:relative;width:min(540px,100%);max-height:calc(100% - 20px);overflow:auto;background:var(--sheet);border-radius:22px;
   box-shadow:0 30px 80px rgba(0,0,0,.28);animation:shIn .38s cubic-bezier(.2,.9,.25,1) both;padding-bottom:22px}
@@ -348,7 +357,7 @@ h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.012em;margin:
 .help b{color:var(--ink);font-weight:600}
 @media(max-width:600px){
   .sh-wrap{align-items:flex-end;padding:0}
-  .sh{width:100%;border-radius:22px 22px 0 0;max-height:calc(100% - 40px);animation-name:shUp}
+  .sh{width:100%;border-radius:22px 22px 0 0;max-height:calc(100% - 40px);animation-name:shUp;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
   @keyframes shUp{from{transform:translateY(100%)}to{transform:none}}
   h1{font-size:30px;line-height:36px}
   .looks{gap:10px}
