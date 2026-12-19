@@ -96,7 +96,7 @@ function slug(s) {
  * Jetons, en-tête et calculs viennent de famille-core.js : cette carte n'en
  * garde plus de copie. `CORE_URL` porte la version — l'incrémenter en même
  * temps que la ressource `famille-core` (ETAT-CHANTIER.md §9.2). */
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.51';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.52';
 let CORE = null;
 let localDay;
 const coreReady = import((typeof window !== 'undefined' && window.FAMILLE_CORE_URL) || CORE_URL)
@@ -118,7 +118,7 @@ const CSS = `
 @media (max-width:900px){
   .hdr #give,.hdr #take{display:none}
   .actbar{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:2px 12px 10px}
-  .abtn{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 10px;border:0;border-radius:999px;background:#F2F4F7;color:#1F2328;font-size:14px;font-weight:700;white-space:nowrap;min-width:0;cursor:pointer}
+  .abtn{display:flex;align-items:center;justify-content:center;gap:5px;height:42px;padding:0 8px;border:0;border-radius:999px;background:#F2F4F7;color:#1F2328;font-size:clamp(12.5px,3.7vw,14px);font-weight:700;white-space:nowrap;min-width:0;cursor:pointer}
   .abtn span{overflow:hidden;text-overflow:ellipsis}
   .abtn svg{width:16px;height:16px;flex:0 0 16px;fill:currentColor}
   .abtn:active{filter:brightness(.95)}

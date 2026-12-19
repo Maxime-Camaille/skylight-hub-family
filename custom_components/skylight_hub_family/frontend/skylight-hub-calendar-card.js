@@ -193,6 +193,8 @@ button{font:inherit;color:inherit}
 .serr{font-size:12.5px;color:#8A1F1A;background:#FDECEA;border-radius:10px;padding:8px 10px;margin:4px 0 10px;line-height:1.35}
 .sfine{font-size:11.5px;color:#8A8F9C;line-height:1.35;margin:0 0 12px}
 .sbtns{display:flex;gap:8px;justify-content:flex-end}
+/* Fiche plus haute que l'écran (téléphone) : Annuler / Créer restent collés en bas de la fiche, visibles sans défiler. */
+.sheet>.sbtns{position:sticky;bottom:-16px;z-index:2;background:#fff;margin:6px -20px -16px;padding:10px 20px 16px;box-shadow:0 -1px 0 #EEF1F5}
 .sbtns button{height:42px;border-radius:12px;padding:0 16px;font-size:13.5px;font-weight:650;cursor:pointer}
 .sbtns .cancel{border:1px solid #DDE3EC;background:#fff}
 .sbtns .go{border:0;background:#0A7CFF;color:#fff}
@@ -233,7 +235,9 @@ button{font:inherit;color:inherit}
   .add .lbl{display:none}
   .nav{width:32px;height:32px}
   .pills{padding:4px 12px 8px;gap:6px}
-  .pill{min-width:112px;height:32px;font-size:10.5px;gap:5px}
+  /* Téléphone : chaque pastille prend la largeur de son contenu (prénom entier, « + Ajouter »
+     compris) et la rangée défile au doigt, au lieu d'écraser les prénoms. */
+  .pill,.pill.ghost{flex:0 0 auto;min-width:0;height:34px;font-size:12px;gap:6px;padding:0 12px 0 5px}
   .pa{width:22px;height:22px;flex:0 0 22px;font-size:9.5px}
   .grid{grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr}
   .dh{font-size:17px;padding:8px 4px 7px;margin:0 8px;gap:5px}
@@ -244,7 +248,7 @@ button{font:inherit;color:inherit}
   .evo{width:21px;height:21px;right:6px;bottom:6px;font-size:9px}
   .note{margin:0 12px 8px;font-size:12px}
   .hc{flex-wrap:wrap;row-gap:6px}
-  .seg{order:-1;flex:1 1 100%;height:32px}
+  .seg{order:-1;flex:1 1 100%;height:34px}
   .seg button{flex:1 1 0;font-size:12.5px;padding:0 6px}
   .grid.week,.grid.dayv{grid-template-columns:1fr;grid-auto-rows:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(96px + var(--shf-sab,env(safe-area-inset-bottom,0px)));background:#fff;gap:0}
   .grid.week,.grid.dayv{display:block}

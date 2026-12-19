@@ -10,10 +10,10 @@
  * C'est une transition : ces configurations deviendront des réglages de l'app.
  */
 
-const CORE_URL = '/skylight-static/famille-core.js?v=0.6.51';
-const THEME_URL = '/skylight-static/themes/index.js?v=0.6.51';
+const CORE_URL = '/skylight-static/famille-core.js?v=0.6.52';
+const THEME_URL = '/skylight-static/themes/index.js?v=0.6.52';
 /* Premier lancement et tutoriels (style Apple, communs aux deux thèmes). */
-const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.51';
+const FIRSTRUN_URL = '/skylight-static/firstrun.js?v=0.6.52';
 let FIRSTRUN = null;
 const firstrun = () => (FIRSTRUN ? Promise.resolve(FIRSTRUN) : import(FIRSTRUN_URL).then((m) => { FIRSTRUN = m; return m; }));
 const DASH = 'famille-home';
@@ -852,6 +852,8 @@ class FamillePanel extends HTMLElement {
     const d = document;
     if (d.fullscreenElement || !d.fullscreenEnabled || !d.documentElement.requestFullscreen) return;
     if (!window.matchMedia('(pointer:coarse)').matches) return;
+    /* Tablettes seulement : sur un téléphone, l'heure, la batterie et les boutons du téléphone restent visibles. */
+    if (Math.min(screen.width || 0, screen.height || 0) < 560) return;
     const onboarding = !!(this.shadowRoot && this.shadowRoot.querySelector('.ob'));
     if (!onboarding && !(this._app && this._app.kiosk)) return;
     if (this._fsAt && Date.now() - this._fsAt < 1500) return;
@@ -1182,7 +1184,12 @@ ${HABAR_CSS}
   _barItems() {
     const items = this._items();
     const barable = items.filter((n) => n.bar && !n.last);
-    const shown = barable.slice(0, CORE.BAR_SLOTS - 1);
+    /* Mêmes onglets et même ordre que le style Apple : Accueil, Calendrier, Repas, Tâches,
+       puis « Plus » (Récompenses, Réglages). Cinq cases au plus : au-delà, les libellés
+       (« Récompenses ») ne tiennent plus sur un téléphone et se font couper. */
+    const cle = (n) => String(n.view || '').replace(/-.*$/, '');
+    let shown = ['accueil', 'calendrier', 'repas', 'taches'].map((k) => barable.find((n) => cle(n) === k)).filter(Boolean);
+    if (shown.length < 4) shown = barable.slice(0, 4);
     return { shown, rest: items.filter((n) => shown.indexOf(n) === -1) };
   }
 
