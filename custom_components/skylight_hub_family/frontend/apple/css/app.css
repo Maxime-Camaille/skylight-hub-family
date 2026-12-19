@@ -3285,3 +3285,8 @@ button.sl-r:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .card.st .row.st-name .fam-in{flex:1 1 auto;min-width:0;min-height:0;margin-left:auto;padding:6px 0;border:0;border-radius:0;background:transparent;text-align:right;font:inherit;font-size:1rem;color:var(--ink2);outline:none;-webkit-appearance:none;appearance:none}
 .card.st .row.st-name .fam-in::placeholder{color:var(--ink3,#AEAEB2)}
 .card.st .row.st-name .fam-in:focus{color:var(--ink)}
+/* Verre sans calcul inutile (js/ha.js, verrePlat) : plaques de verre posées sur le fond uni de l'app. Leur flou ne floute
+   qu'un aplat ; ha.js peint la couleur exacte que le verre produirait (--gfb pour la matière) et cuit une fois l'image de la bande
+   de réfraction (--gfa), au pixel près, sans recalcul à chaque image. */
+.gflatp::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--gfb)!important}
+.gflatp::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--gfa,none) 0 0/100% 100% no-repeat!important}
