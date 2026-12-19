@@ -433,7 +433,8 @@ function feats(list) {
 
 export function mountOnboarding(root, ctx) {
   ensureFont();
-  const st = loadDraft() || { step: 0, family: '', people: [], look: 'apple' };
+  const rs = Number(ctx.reset) || 0;
+  const st = loadDraft(rs) || { step: 0, family: '', people: [], look: 'apple' };
   if (!WALLS[st.wall]) st.wall = deviceWall();
   st.err = null;
   st.busy = false;
@@ -486,7 +487,7 @@ export function mountOnboarding(root, ctx) {
   };
   const srcOf = (id) => { const p = ((calMeta && calMeta[id]) || {}).p || ''; return p.indexOf('google') !== -1 ? 'google' : p === 'caldav' ? 'apple' : 'ha'; };
   const tile = (k) => `<span class="src ${k}">${LOGO[k] || ''}</span>`;
-  const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ step: st.step, family: st.family, people: st.people, look: st.look, wall: st.wall, at: Date.now() })); } catch (e) { /* ignore */ } };
+  const save = () => { try { localStorage.setItem(OB_KEY, JSON.stringify({ rs, step: st.step, family: st.family, people: st.people, look: st.look, wall: st.wall, at: Date.now() })); } catch (e) { /* ignore */ } };
   let turn = 'first'; // « first » à l'ouverture, « step » à un changement d'étape, rien pour un simple rafraîchissement
   // Un double toucher sur « Continuer » ne saute pas d'étape : un seul changement par demi-seconde.
   const go = (n) => { const t = Date.now(); if (t - (go.at || 0) < 450) return; go.at = t; dir = n < st.step ? 'back' : 'fwd'; st.step = n; st.err = null; save(); turn = 'step'; paint(); };
@@ -889,10 +890,13 @@ export function mountOnboarding(root, ctx) {
   return { repaint: paint };
 }
 
-function loadDraft() {
+/* Accueil guidé en cours sur cet appareil : il reprend où il en était (page rechargée…), sauf si l'app a été remise
+   à zéro depuis (Réglages › Repartir de zéro, désinstallation) : on repart alors de la bienvenue. */
+function loadDraft(reset) {
   try {
     const d = JSON.parse(localStorage.getItem(OB_KEY) || 'null');
     if (!d || typeof d.step !== 'number' || (d.at && Date.now() - d.at > 7 * 86400000)) return null;
+    if ((Number(d.rs) || 0) !== (Number(reset) || 0)) { clearDraft(); return null; }
     d.step = Math.max(0, Math.min(5, d.step));
     d.people = Array.isArray(d.people) ? d.people.filter((p) => p && p.name).map((p) => ({ name: String(p.name).slice(0, 20), color: p.color || '#007AFF', cal: p.cal || '', face: typeof p.face === 'string' ? p.face : '' })) : [];
     d.family = typeof d.family === 'string' ? d.family : '';

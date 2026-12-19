@@ -2,7 +2,7 @@
 
 DOMAIN = "skylight_hub_family"
 NAME = "Skylight Hub Family"
-VERSION = "0.6.47"
+VERSION = "0.6.48"
 
 PANEL_URL = "skylight"
 PANEL_TITLE = "Skylight Hub Family"
