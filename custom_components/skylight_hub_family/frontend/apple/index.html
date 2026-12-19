@@ -11,7 +11,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Skylight">
-<link rel="stylesheet" href="css/app.css"></head><body>
+<!-- Le numéro de version de la page (?v=…) est repris sur la feuille de style et sur ha.js :
+     après une mise à jour, la tablette recharge les nouveaux fichiers au lieu de garder
+     sa copie en mémoire. ha.js le transmet ensuite à tous les autres scripts. -->
+<script>window.__shfV = (location.search.match(/[?&]v=([^&]+)/) || [])[1] || ''; document.write('<link rel="stylesheet" href="css/app.css' + (window.__shfV ? '?v=' + window.__shfV : '') + '">');</script>
+<noscript><link rel="stylesheet" href="css/app.css"></noscript></head><body>
 <div class="shell" id="shell"></div><div id="ov"></div>
 <!-- ha.js charge les autres scripts, après avoir lu les données de Home Assistant s'il y est -->
-<script src="js/ha.js"></script></body></html>
+<script>document.write('<script src="js/ha.js' + (window.__shfV ? '?v=' + window.__shfV : '') + '"><\/script>');</script></body></html>
