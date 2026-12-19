@@ -3290,3 +3290,5 @@ button.sl-r:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
    de réfraction (--gfa), au pixel près, sans recalcul à chaque image. */
 .gflatp::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--gfb)!important}
 .gflatp::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--gfa,none) 0 0/100% 100% no-repeat!important}
+/* sous l'écran de veille, l'app est entièrement cachée : ses animations (emoji des colonnes) s'arrêtent, personne ne les voit */
+html.ambon .shell *{animation-play-state:paused!important}

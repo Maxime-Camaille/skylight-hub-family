@@ -171,19 +171,78 @@
       if (img) el.style.setProperty('--gfa', `url(${img})`);
       el.classList.add('gflatp');
     }
+    // ---- écran de veille : les tuiles de verre floutent le fond d'écran, qui ne bouge pas. On cuit une fois, pour chaque
+    // tuile, l'image exacte que son verre montre (le morceau de fond d'écran sous elle, bords en miroir, même flou, même
+    // saturation) ; les aiguilles peuvent tourner sans que le navigateur refloute tout à chaque image.
+    const IMGS = new Map();
+    const image = (u) => { let i = IMGS.get(u); if (!i) { i = new Image(); i.onload = plan; i.src = u; IMGS.set(u, i); if (IMGS.size > 8) IMGS.delete(IMGS.keys().next().value); } return i.complete && i.naturalWidth !== undefined ? i : null; };
+    const VPROPS = ['-webkit-backdrop-filter', 'backdrop-filter', 'background-image', 'background-size', 'background-repeat', 'background-position', 'background-origin', 'background-clip'];
+    function veilleRendre(t) { t.classList.remove('gveil'); const o = t._gvo || {}; t._gvo = null; for (const k of VPROPS) { if (o[k]) t.style.setProperty(k, o[k][0], o[k][1]); else t.style.removeProperty(k); } }
+    function veille() {
+      const amb = D.querySelector('.amb.sleep'); if (!amb) return;
+      const tiles = [...amb.querySelectorAll('.hv-t')];
+      const w = D.defaultView, bgEl = amb.querySelector('.hv-bg');
+      const bcs = bgEl && w.getComputedStyle(bgEl);
+      const ok = CAN && bcs && bcs.display !== 'none' && bcs.opacity === '1' && bcs.filter === 'none';
+      const m = ok && /^url\("?(.*?)"?\)$/.exec(bcs.backgroundImage);
+      const img = m && image(m[1]);
+      for (const t of tiles) {
+        if (!img) { if (t.classList.contains('gveil')) veilleRendre(t); continue; }
+        const tr = t.getBoundingClientRect(), br = bgEl.getBoundingClientRect();
+        const was = t.classList.contains('gveil'); if (was) veilleRendre(t);
+        const cs = w.getComputedStyle(t), f = flou(cs), own = parse(cs.backgroundColor);
+        if (!f || !own || own[3] !== 0 || tr.width < 4 || tr.height < 4 || !filt(f, [0, 0, 0, 1])) continue;
+        const k = Math.min(2, devicePixelRatio || 1);
+        const key = [m[1].length, m[1].slice(-60), Math.round(tr.left * 4), Math.round(tr.top * 4), Math.round(tr.width * 4), Math.round(tr.height * 4), Math.round(br.left), Math.round(br.top), Math.round(br.width), Math.round(br.height), f, k].join('|');
+        let url = t._gvk === key ? t._gvu : '';
+        if (!url) {
+          try {
+            const W = tr.width, H = tr.height, S = D.createElement('canvas'); S.width = Math.round(W * k); S.height = Math.round(H * k);
+            const c = S.getContext('2d'); c.scale(k, k); c.translate(-tr.left, -tr.top);
+            const ac = parse(w.getComputedStyle(amb).backgroundColor); if (ac) { c.fillStyle = css(ac); c.fillRect(tr.left, tr.top, W, H); }
+            const bc = parse(bcs.backgroundColor); if (bc && bc[3] > 0) { c.fillStyle = `rgba(${bc.slice(0, 3).map((x) => Math.round(x * 255)).join(',')},${bc[3]})`; c.fillRect(br.left, br.top, br.width, br.height); }
+            // « cover », centré, dans la boîte du fond d'écran (proportions de l'image, ou de son viewBox pour un SVG)
+            let iw = img.naturalWidth, ih = img.naturalHeight; const vb = /viewBox%3D%22[\d.]+%20[\d.]+%20([\d.]+)%20([\d.]+)|viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(m[1]);
+            if (vb) { iw = parseFloat(vb[1] || vb[3]); ih = parseFloat(vb[2] || vb[4]); }
+            if (!iw || !ih) continue;
+            const sc = Math.max(br.width / iw, br.height / ih), dw = iw * sc, dh = ih * sc;
+            c.save(); c.beginPath(); c.rect(br.left, br.top, br.width, br.height); c.clip(); c.drawImage(img, br.left + (br.width - dw) / 2, br.top + (br.height - dh) / 2, dw, dh); c.restore();
+            url = filtrer(S, W, H, k, f).toDataURL();
+          } catch (e) { url = ''; }
+          if (!url) continue;
+          t._gvk = key; t._gvu = url;
+        }
+        const o = {}; for (const p of VPROPS) { const v = t.style.getPropertyValue(p); if (v) o[p] = [v, t.style.getPropertyPriority(p)]; } t._gvo = o;
+        const lst = (v, add) => (v && v !== 'none' ? v + ', ' : '') + add;
+        const n = cs.backgroundImage === 'none' ? 0 : split(cs.backgroundImage).length;
+        const keep = (v, d) => n ? split(v).slice(0, n).join(', ') + ', ' + d : d;
+        t.style.setProperty('-webkit-backdrop-filter', 'none', 'important'); t.style.setProperty('backdrop-filter', 'none', 'important');
+        t.style.setProperty('background-image', lst(cs.backgroundImage, `url(${url})`), 'important');
+        t.style.setProperty('background-size', keep(cs.backgroundSize, '100% 100%'), 'important');
+        t.style.setProperty('background-repeat', keep(cs.backgroundRepeat, 'no-repeat'), 'important');
+        t.style.setProperty('background-position', keep(cs.backgroundPosition, '0% 0%'), 'important');
+        t.style.setProperty('background-origin', keep(cs.backgroundOrigin, 'border-box'), 'important');
+        t.style.setProperty('background-clip', keep(cs.backgroundClip, 'border-box'), 'important');
+        t.classList.add('gveil');
+      }
+    }
     let tid = 0, mo = null;
     function passe() {
       tid = 0; if (!D.body) return;
       // on revérifie les plaques déjà aplaties (la page a pu bouger, l'apparence changer), puis on cherche les nouvelles ;
       // tout se fait d'un bloc, sans image intermédiaire
+      // veille ouverte : l'app est cachée dessous, on ne s'occupe que de la veille
+      if (D.documentElement.classList.contains('ambon')) { veille(); if (mo) mo.takeRecords(); return; }
       D.querySelectorAll('.gflat,.gflatp').forEach(rendre);
       for (const el of D.querySelectorAll('.pane *, .nav')) { if (el.closest('.sh,.pop,.sp,.ask,.pkp,.amb,.cel,.hel')) continue; aplatir(el); }
+      veille();
       if (mo) mo.takeRecords(); // nos propres retouches ne relancent pas une passe
     }
     const plan = () => { if (!tid) tid = setTimeout(passe, 250); };
     const go = () => {
       mo = new MutationObserver(plan);
       mo.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      D.addEventListener('transitionend', (e) => { if (e.target.classList && e.target.classList.contains('slw')) plan(); }, true);
       addEventListener('resize', plan); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', plan); plan();
     };
     if (D.body) go(); else D.addEventListener('DOMContentLoaded', go);
