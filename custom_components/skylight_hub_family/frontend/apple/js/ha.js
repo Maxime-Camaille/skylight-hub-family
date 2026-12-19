@@ -90,7 +90,9 @@
       for (const [x, y] of [[.5, .5], [.08, .08], [.92, .08], [.08, .92], [.92, .92]]) {
         const px = r.left + r.width * x, py = r.top + r.height * y;
         if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
-        for (const e of D.elementsFromPoint(px, py)) { if (e === el || el.contains(e) || anc.has(e) || muet(e)) continue; return null; }
+        // la liste va du dessus vers le dessous : ce qui est au-dessus de la plaque (veille, fiche…) ne compte pas
+        let dessous = false;
+        for (const e of D.elementsFromPoint(px, py)) { if (e === el || el.contains(e) || anc.has(e)) { dessous = true; continue; } if (!dessous || muet(e)) continue; return null; }
       }
       return bg;
     }
