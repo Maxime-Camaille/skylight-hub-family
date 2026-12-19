@@ -145,8 +145,17 @@
     const HOTE = '.nav,.tabs,.tsrch,.nav3,.pop,.sh,.sp,.tt,.ask,.alb,.pkp,.wx,.tb .seg,.tb .flt';
     const PROPS = ['-webkit-backdrop-filter', 'backdrop-filter', 'background-color', '--gfb', '--gfa'];
     // on ne retire que ce qu'on a posé (et on remet une éventuelle valeur d'origine) : le reste du style de l'app n'est pas touché
+    // Tablette (19 déc. 2026, « les changements de vue … toujours lents ») : la couleur posée à la place du verre est la
+    // même que celle qu'on voit, mais les boutons ont un fondu de couleur ; il partait de la couleur d'avant et la tablette
+    // redessinait le bouton pendant 200 ms à chaque vue. On pose donc sans fondu, puis on rend le fondu tel quel.
+    const CALMES = [];
+    const calmer = (el) => { if (!el._gft) { el._gft = [el.style.getPropertyValue('transition'), el.style.getPropertyPriority('transition')]; CALMES.push(el); } el.style.setProperty('transition', 'none', 'important'); };
+    const reveiller = () => {
+      if (!CALMES.length) return; void D.body.offsetWidth; // une seule mise à jour du style, avec la couleur finale et sans fondu
+      for (const el of CALMES.splice(0)) { const [v, pr] = el._gft; el._gft = null; if (v) el.style.setProperty('transition', v, pr); else el.style.removeProperty('transition'); }
+    };
     function rendre(el) {
-      el.classList.remove('gflat', 'gflatp');
+      calmer(el); el.classList.remove('gflat', 'gflatp');
       const o = el._gfo || {}; el._gfo = null;
       for (const k of PROPS) { if (o[k]) el.style.setProperty(k, o[k][0], o[k][1]); else el.style.removeProperty(k); }
     }
@@ -174,7 +183,7 @@
       if (flou(a)) { const r = el.getBoundingClientRect(); const k = [r.width, r.height, css(mat), b.boxShadow, flou(a), devicePixelRatio].join('|'); const kg = [k, b.borderTopLeftRadius, grad ? JSON.stringify(grad) : '', css(bg)].join('|'); const img = el._gfk === k ? el._gfu : (CUITS.get(kg) || cuireBande(el, b, a, mat, grad)); if (!img) return null; CUITS.set(kg, img); if (CUITS.size > 40) CUITS.delete(CUITS.keys().next().value); el._gfk = k; el._gfu = img; set.push(['--gfa', `url(${img})`, '']); }
       return { cls: 'gflatp', set };
     }
-    const poser = (el, dec) => { garder(el); for (const [k, v, pr] of dec.set) el.style.setProperty(k, v, pr); el.classList.add(dec.cls); };
+    const poser = (el, dec) => { garder(el); calmer(el); for (const [k, v, pr] of dec.set) el.style.setProperty(k, v, pr); el.classList.add(dec.cls); };
     // ce qui, chez une plaque déjà peinte, oblige à tout revoir : ses classes, l'apparence, sa taille
     const cle = (el) => { const r = el.getBoundingClientRect(); return el.className.replace(/\s*\bgflatp?\b/g, '') + '|' + matchMedia('(prefers-color-scheme: dark)').matches + '|' + Math.round(r.width) + 'x' + Math.round(r.height); };
     // ---- écran de veille : les tuiles de verre floutent le fond d'écran, qui ne bouge pas. On cuit une fois, pour chaque
@@ -247,8 +256,9 @@
       }
       if (revoir.length) { revoir.forEach(rendre); for (const el of revoir) { const dec = decider(el); if (dec) neufs.push([el, dec]); } }
       const cles = neufs.map(([el]) => el); for (const [el, dec] of neufs) poser(el, dec);
-      for (const el of cles) el._gfc = cle(el);
       const dans = new Set(cands); D.querySelectorAll('.gflat,.gflatp').forEach((el) => { if (!dans.has(el)) rendre(el); });
+      reveiller();
+      for (const el of cles) el._gfc = cle(el);
       veille();
       if (mo) mo.takeRecords(); // nos propres retouches ne relancent pas une passe
     }
