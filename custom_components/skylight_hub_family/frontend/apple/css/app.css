@@ -3296,3 +3296,31 @@ button.sl-r:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .gflatp::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--gfa,none) 0 0/100% 100% no-repeat!important}
 /* sous l'écran de veille, l'app est entièrement cachée : ses animations (emoji des colonnes) s'arrêtent, personne ne les voit */
 html.ambon .shell *{animation-play-state:paused!important}
+/* Fondu des fenêtres confié à la puce graphique (19 déc. 2026, tablette : « quand je clique sur un rendez-vous, il faut un
+   certain temps avant que ça ouvre la petite modale … pareil pour la nouvelle tâche »). Le fondu passait par la variable --fa :
+   le navigateur devait recalculer et repeindre la fenêtre et tout son contenu à chaque image, sur le processeur (13 images/s
+   sur la tablette). Même rendu, autrement : la fenêtre ne change toujours pas d'opacité (son flou reste là dès la première
+   image) ; son contenu et ses calques de matière (::before, ::after) font chacun leur propre fondu d'opacité, à la même durée
+   et avec la même courbe que la fenêtre (inherit), ce que la puce graphique anime seule. */
+@keyframes popin{from{transform:scale(.86)}}
+@keyframes shin{from{transform:translate(-50%,-46%) scale(.94)}}
+@keyframes spin{from{transform:translateX(-50%) translateY(-10px) scale(.97)}}
+@keyframes albin{from{transform:translateY(-120%)}}
+@keyframes albout{to{transform:translateY(-120%)}}
+@keyframes pfzin{from{transform:var(--zb) translate(var(--zx),var(--zy)) scale(var(--zs));border-radius:60px}}
+@keyframes shout{80%{opacity:1}to{opacity:0;transform:translate(-50%,-48%) scale(.96)}}
+@keyframes spout{80%{opacity:1}to{opacity:0;transform:translateX(-50%) scale(.97)}}
+@keyframes popout{80%{opacity:1}to{opacity:0;transform:scale(.72)}}
+@keyframes pfzout{80%{opacity:1}to{opacity:0;transform:var(--zb) translate(var(--zx),var(--zy)) scale(var(--zs));border-radius:60px}}
+@keyframes gfi{from{opacity:0}}
+@keyframes gfi4{from{opacity:0}25%{opacity:1}}
+@keyframes gfi40{from{opacity:0}40%{opacity:1}}
+@keyframes gfo{to{opacity:0}}
+@keyframes gfo4{75%{opacity:1}to{opacity:0}}
+:where(.pop:not(.tmp),.ask,.pkp,.alb,.sh)>*{animation-name:gfi;animation-duration:inherit;animation-timing-function:inherit;animation-delay:inherit}
+:where(.pop:not(.tmp),.ask,.pkp,.alb,.sh)::before,:where(.pop:not(.tmp),.ask,.pkp,.alb,.sh)::after{animation-name:gfi4;animation-duration:inherit;animation-timing-function:inherit;animation-delay:inherit}
+:where(.sh.pf.zm)>*{animation-name:gfi40}
+:where(#ov.out .pop:not(.tmp),#ov.out .sh,.askw.out .ask,#pk.out .pkp,.alb.out)>*{animation-name:gfo;animation-fill-mode:forwards}
+:where(#ov.out .pop:not(.tmp),#ov.out .sh,.askw.out .ask,#pk.out .pkp,.alb.out)::before,:where(#ov.out .pop:not(.tmp),#ov.out .sh,.askw.out .ask,#pk.out .pkp,.alb.out)::after{animation-name:gfo4;animation-fill-mode:forwards}
+/* téléphone : la feuille monte du bas sans fondu de son contenu (comme avant) */
+@media(max-width:820px){:where(#ov .sh)>*,:where(#ov .sh)::before,:where(#ov .sh)::after{animation-name:none}}

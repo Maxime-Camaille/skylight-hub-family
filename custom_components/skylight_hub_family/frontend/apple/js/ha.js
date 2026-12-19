@@ -78,13 +78,20 @@
     // derrière el : rien que le fond de l'app (renvoie sa couleur), sinon null
     function fondUni(el) {
       const w = D.defaultView, root = D.documentElement;
+      let socle = null;
       for (let e = el; e && e !== root; e = e.parentElement) {
         const cs = w.getComputedStyle(e);
+        // 19 déc. 2026 (Repas sur tablette : 14 tuiles gardaient leur vrai flou, posées sur une carte blanche) : un parent d'une
+        // seule couleur opaque, sans image, sans ombre intérieure ni pseudo-élément, est un fond uni aussi bien que celui de l'app
+        if (e !== el && e !== D.body && !vide(cs)) {
+          const c = parse(cs.backgroundColor);
+          if (c && c[3] === 1 && cs.backgroundImage === 'none' && cs.opacity === '1' && cs.filter === 'none' && cs.mixBlendMode === 'normal' && !ombres(cs.boxShadow).some((o) => !o || o.inset) && ['::before', '::after'].every((ps) => w.getComputedStyle(e, ps).content === 'none')) { socle = c; break; }
+          return null;
+        }
         if (/^(fixed|sticky|absolute)$/.test(cs.position) || cs.opacity !== '1' || cs.transform !== 'none' && e !== el || cs.filter !== 'none' || cs.mixBlendMode !== 'normal') return null;
-        if (e !== el && e !== D.body && !vide(cs)) return null;
       }
       const bc = parse(w.getComputedStyle(D.body).backgroundColor), hc = parse(w.getComputedStyle(root).backgroundColor);
-      const bg = bc && bc[3] === 1 ? bc : hc && hc[3] === 1 ? hc : null; if (!bg) return null;
+      const bg = socle || (bc && bc[3] === 1 ? bc : hc && hc[3] === 1 ? hc : null); if (!bg) return null;
       const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return null;
       const anc = new Set(); for (let e = el.parentElement; e; e = e.parentElement) anc.add(e);
       for (const [x, y] of [[.5, .5], [.08, .08], [.92, .08], [.08, .92], [.92, .92]]) {
@@ -134,6 +141,7 @@
       c.restore();
       try { return filtrer(S, W, H, k, flou(a)).toDataURL(); } catch (e) { return ''; }
     }
+    const CUITS = new Map(); // bandes déjà cuites, gardées d'une vue à l'autre (une vue redessinée a des éléments neufs)
     const HOTE = '.nav,.tabs,.tsrch,.nav3,.pop,.sh,.sp,.tt,.ask,.alb,.pkp,.wx,.tb .seg,.tb .flt';
     const PROPS = ['-webkit-backdrop-filter', 'backdrop-filter', 'background-color', '--gfb', '--gfa'];
     // on ne retire que ce qu'on a posé (et on remet une éventuelle valeur d'origine) : le reste du style de l'app n'est pas touché
@@ -163,7 +171,7 @@
       if (b.backgroundImage !== 'none') { const m = /^linear-gradient\((rgba?\([^)]*\)|color\([^)]*\)), rgba\(0, 0, 0, 0\) ([\d.]+)%\)$/.exec(b.backgroundImage); if (!m) return null; grad = [parse(m[1]), parseFloat(m[2]) / 100]; }
       // la bande (::after) : sans image exacte, on ne touche à rien (le vrai flou reste)
       const set = [['--gfb', css(mat), '']];
-      if (flou(a)) { const r = el.getBoundingClientRect(); const k = [r.width, r.height, css(mat), b.boxShadow, flou(a), devicePixelRatio].join('|'); const img = el._gfk === k ? el._gfu : cuireBande(el, b, a, mat, grad); if (!img) return null; el._gfk = k; el._gfu = img; set.push(['--gfa', `url(${img})`, '']); }
+      if (flou(a)) { const r = el.getBoundingClientRect(); const k = [r.width, r.height, css(mat), b.boxShadow, flou(a), devicePixelRatio].join('|'); const kg = [k, b.borderTopLeftRadius, grad ? JSON.stringify(grad) : '', css(bg)].join('|'); const img = el._gfk === k ? el._gfu : (CUITS.get(kg) || cuireBande(el, b, a, mat, grad)); if (!img) return null; CUITS.set(kg, img); if (CUITS.size > 40) CUITS.delete(CUITS.keys().next().value); el._gfk = k; el._gfu = img; set.push(['--gfa', `url(${img})`, '']); }
       return { cls: 'gflatp', set };
     }
     const poser = (el, dec) => { garder(el); for (const [k, v, pr] of dec.set) el.style.setProperty(k, v, pr); el.classList.add(dec.cls); };
@@ -245,8 +253,25 @@
       if (mo) mo.takeRecords(); // nos propres retouches ne relancent pas une passe
     }
     const plan = () => { if (!tid) tid = setTimeout(passe, 250); };
+    // Tablette (19 déc. 2026, « l'ouverture de la modale … c'est toujours pas fluide ») : la passe lit la page entière ; lancée
+    // 250 ms après chaque changement, elle tombait en plein milieu de l'animation d'ouverture des fiches et la faisait saccader.
+    // Ce qui se passe dans les fiches, menus et animations posés par-dessus (#ov, étoiles, célébration…) ne change rien aux
+    // plaques de la page : on l'ignore. Et quand une vue entière est redessinée, la passe se fait tout de suite, avant la
+    // première image : la vue apparaît directement avec son verre définitif, au lieu d'être peinte avec le vrai flou (très
+    // lourd pour la tablette) puis repeinte un quart de seconde plus tard.
+    const utile = (t) => t && t.nodeType === 1 && (t.closest('#shell') || t.closest('.amb'));
+    const observe = (recs) => {
+      let sur = false, maint = false;
+      for (const r of recs) {
+        const t = r.target;
+        if (t === D.body) { for (const n of [...r.addedNodes, ...r.removedNodes]) if (n.nodeType === 1 && (n.id === 'shell' || n.classList.contains('amb'))) sur = true; continue; }
+        if (!utile(t)) continue;
+        sur = true; if (r.type === 'childList' && (t.id === 'pane' || t.id === 'navcal')) maint = true;
+      }
+      if (maint) { if (tid) clearTimeout(tid); passe(); } else if (sur) plan();
+    };
     const go = () => {
-      mo = new MutationObserver(plan);
+      mo = new MutationObserver(observe);
       mo.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
       D.addEventListener('transitionend', (e) => { if (e.target.classList && e.target.classList.contains('slw')) plan(); }, true);
       addEventListener('resize', plan); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', plan); plan();
